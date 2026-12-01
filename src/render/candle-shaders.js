@@ -47,17 +47,23 @@ void main() {
   width += 0.008 * sin(uTime * 5.6 + y * 22.0 + uPhase)
     * bell * (0.40 + uInstability + 0.75 * uImpact);
   float spread = abs(dx) / max(width, 0.012);
-  float contour = 1.0 - smoothstep(0.68, 1.07, spread);
+  // Analytic chord through a notional elliptical plume. This is a cheap
+  // emission/absorption approximation, not a calibrated soot concentration.
+  // A single central sheet retains optical depth cues at low/minimum tiers.
+  if (spread >= 1.07) discard;
+  float chord = sqrt(max(0.0, 1.0 - (spread / 1.07) * (spread / 1.07)));
+  float opticalDepth = chord * (1.65 + 0.65 * sin(3.14159265 * y));
+  float contour = (1.0 - exp(-opticalDepth)) * (1.0 - smoothstep(0.92, 1.07, spread));
   float ends = smoothstep(0.0, 0.055, y) * (1.0 - smoothstep(0.960, 1.0, y));
   // Luminous soot zone, not a solid yellow disk: soften the edge and leave
   // the fuel-vapour region around the wick darker.
   float internalRipple = 0.94 + 0.06 * sin(uTime * 6.1 - y * 15.0 + vUv.x * 7.0 + uPhase);
-  float core = exp(-3.6 * spread * spread) * smoothstep(0.15, 0.39, y)
+  float core = chord * exp(-2.8 * spread * spread) * smoothstep(0.15, 0.39, y)
     * (1.0 - smoothstep(0.78, 0.98, y)) * internalRipple;
   float darkFoot = exp(-13.0 * spread * spread) * (1.0 - smoothstep(0.08, 0.26, y));
   vec3 orangeShell = vec3(0.94, 0.265, 0.035);
   vec3 honey = vec3(1.0, 0.68, 0.16);
-  vec3 whiteCore = vec3(1.0, 0.97, 0.80);
+  vec3 whiteCore = vec3(1.0, 0.98, 0.86);
   vec3 flame = mix(orangeShell, honey, 0.37 + 0.43 * smoothstep(0.08, 0.72, y));
   flame = mix(flame, whiteCore, core * 0.96 * (1.0 - uLayer));
   // Brief blue foot around the wick, rapidly giving way to warm incandescence.
@@ -65,7 +71,7 @@ void main() {
   flame = mix(flame, orangeShell, uLayer * 0.32);
   flame = mix(flame, vec3(0.12, 0.085, 0.06), darkFoot * 0.65);
   float breathe = 0.95 + 0.05 * sin(uTime * 7.9 + y * 7.0 + uPhase);
-  float layerOpacity = mix(0.96, 0.24, uLayer);
+  float layerOpacity = mix(1.0, 0.18, uLayer);
   float alpha = contour * ends * breathe * layerOpacity * uAlive * (1.0 - 0.27 * darkFoot);
   if (alpha < 0.008) discard;
   gl_FragColor = vec4(flame, alpha);

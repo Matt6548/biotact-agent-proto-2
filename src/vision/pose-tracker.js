@@ -1,5 +1,6 @@
+import {boundedInputSize} from './input-size.js';
 export class PoseTracker {
-  constructor({ video, onResult, onStatus, workerFactory = null, workerInit = {} }) {
+  constructor({ video, onResult, onStatus, workerFactory = null, workerInit = {}, maxInputEdge = null }) {
     this.video = video;
     this.onResult = onResult;
     this.onStatus = onStatus;
@@ -7,6 +8,7 @@ export class PoseTracker {
     // reuse the same camera lifecycle without opening a second stream.
     this.workerFactory = workerFactory ?? (() => new Worker(new URL("./pose-worker.js", import.meta.url), { type: "module" }));
     this.workerInit = workerInit;
+    this.maxInputEdge = maxInputEdge;
     this.worker = null;
     this.stream = null;
     this.running = false;
@@ -171,7 +173,8 @@ export class PoseTracker {
           this.lastSentAt = now;
           this.frameBusy = true;
           try {
-            const bitmap = await createImageBitmap(this.video);
+            const size=boundedInputSize(this.video.videoWidth,this.video.videoHeight,this.maxInputEdge);
+            const bitmap = size ? await createImageBitmap(this.video,size) : await createImageBitmap(this.video);
             if (!this.running || generation!==this.generation || !this.worker) {
               bitmap.close?.();
               return;

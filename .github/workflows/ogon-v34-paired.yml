@@ -1,0 +1,124 @@
+name: OGON V3.4 paired optics and active camera
+on:
+  pull_request:
+    branches: [integration/candle-v2-review-20261124]
+    paths:
+      - 'src/render/**'
+      - 'tests/ogon-lab/**'
+      - 'playwright.ogon-lab.config.js'
+      - '.github/workflows/ogon-v34-paired.yml'
+permissions:
+  contents: read
+jobs:
+  paired:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      BASELINE: '636de11b7f03dfd04fdb19c21a5d31dad56e5993'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Pin both trees and install identical lockfile
+        shell: bash
+        run: |
+          set -eu
+          git worktree add --detach "$RUNNER_TEMP/ogon-base" "$BASELINE"
+          cmp package-lock.json "$RUNNER_TEMP/ogon-base/package-lock.json"
+          cp playwright.ogon-lab.config.js "$RUNNER_TEMP/ogon-base/"
+          mkdir -p "$RUNNER_TEMP/ogon-base/tests/ogon-lab"
+          cp tests/ogon-lab/tier.spec.js "$RUNNER_TEMP/ogon-base/tests/ogon-lab/"
+          mkdir -p ogon-paired-evidence
+          printf 'baseline=%s\ncandidate=%s\n' "$BASELINE" "$(git rev-parse HEAD)" > ogon-paired-evidence/heads.txt
+          npm ci --no-audit --no-fund
+          (cd "$RUNNER_TEMP/ogon-base" && npm ci --no-audit --no-fund)
+          npx playwright install --with-deps chromium
+      - name: Baseline fixed tiers
+        id: base_tiers
+        continue-on-error: true
+        shell: bash
+        run: |
+          cd "$RUNNER_TEMP/ogon-base"
+          npx playwright test --config playwright.ogon-lab.config.js
+      - name: Candidate fixed tiers
+        id: candidate_tiers
+        continue-on-error: true
+        run: npx playwright test --config playwright.ogon-lab.config.js
+      - name: Public fixture integrity and identical local Hand preparation
+        shell: bash
+        run: |
+          set -eu
+          curl --fail --silent --show-error --max-time 60 https://storage.googleapis.com/mediapipe-tasks/gesture_recognizer/thumbs_up.jpg -o "$RUNNER_TEMP/hand-field-fixture.jpg"
+          echo "2aee0e3a69ba5f0d3287597e61d265f4f3ac2a44ccec198dddd2639b0c8ef7ba  $RUNNER_TEMP/hand-field-fixture.jpg" | sha256sum -c -
+          echo "HAND_FIELD_FIXTURE=$RUNNER_TEMP/hand-field-fixture.jpg" >> "$GITHUB_ENV"
+          node scripts/prepare-hand-landmarker-assets.mjs
+          VITE_CANDLE_HAND_FIELD=1 npx vite build --config tests/hand-field/vite.config.js
+          (cd "$RUNNER_TEMP/ogon-base" && node scripts/prepare-hand-landmarker-assets.mjs && VITE_CANDLE_HAND_FIELD=1 npx vite build --config tests/hand-field/vite.config.js)
+      - name: Baseline actual Hand chain
+        id: base_chain
+        continue-on-error: true
+        shell: bash
+        run: |
+          cd "$RUNNER_TEMP/ogon-base"
+          npx playwright test --config playwright.hand-field.config.js tests/hand-field/chain-field.spec.js
+      - name: Candidate actual Hand chain
+        id: candidate_chain
+        continue-on-error: true
+        run: npx playwright test --config playwright.hand-field.config.js tests/hand-field/chain-field.spec.js
+      - name: Preserve measured results and failures
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p ogon-paired-evidence
+          for version in baseline candidate; do
+            dir="$PWD"
+            if [ "$version" = baseline ]; then dir="$RUNNER_TEMP/ogon-base"; fi
+            mkdir -p "ogon-paired-evidence/$version"
+            for folder in ogon-tier-evidence hand-field-evidence; do
+              if [ -d "$dir/$folder" ]; then cp -R "$dir/$folder" "ogon-paired-evidence/$version/"; fi
+            done
+          done
+          printf 'base_tiers=%s\ncandidate_tiers=%s\nbase_chain=%s\ncandidate_chain=%s\n' '${{ steps.base_tiers.outcome }}' '${{ steps.candidate_tiers.outcome }}' '${{ steps.base_chain.outcome }}' '${{ steps.candidate_chain.outcome }}' > ogon-paired-evidence/outcomes.txt
+          python - <<'PY'
+          import json, pathlib, statistics
+          out=pathlib.Path('ogon-paired-evidence')
+          report={}
+          for name in ['baseline','candidate']:
+              files=list((out/name).rglob('chain.json'))
+              if not files: continue
+              d=json.loads(files[0].read_text())
+              s=d.get('stats') or {}
+              rows=s.get('samples',[])
+              tiers={}
+              def quantile(v,p):
+                  v=sorted(v)
+                  return v[max(0,__import__('math').ceil(len(v)*p)-1)] if v else None
+              for i,r in enumerate(rows):
+                  t=str(r.get('budget')); a=tiers.setdefault(t,{'gaps':[],'inference':[],'pixels':set(),'count':0})
+                  a['count']+=1
+                  if isinstance(r.get('ms'),(int,float)): a['inference'].append(r['ms'])
+                  if r.get('renderPixels') is not None:a['pixels'].add(r['renderPixels'])
+                  if i and rows[i-1].get('budget')==r.get('budget'): a['gaps'].append(r['t']-rows[i-1]['t'])
+              report[name]={'confirmed':d.get('confirmed'),'activeMs':d.get('activeMs'),'stationaryEvents':d.get('stationaryEvents'),'stopped':d.get('stopped'),'external':d.get('external'),'errors':d.get('errors'),'attempts':s.get('attempts'),'workerErrors':s.get('workerErrors'),'results':s.get('results'),'detected':s.get('detected'),'tiers':{k:{'samples':v['count'],'pixels':sorted(v['pixels']),'gapP50Ms':quantile(v['gaps'],.5),'gapP90Ms':quantile(v['gaps'],.9),'inferenceP50Ms':quantile(v['inference'],.5),'inferenceP90Ms':quantile(v['inference'],.9)} for k,v in tiers.items()}}
+          (out/'active-camera-summary.json').write_text(json.dumps(report,indent=2))
+          print(json.dumps(report))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ogon-v34-paired-evidence
+          path: ogon-paired-evidence/
+          retention-days: 14
+      - name: Do not hide failed or missing measurements
+        if: always()
+        shell: bash
+        run: |
+          cat ogon-paired-evidence/outcomes.txt
+          test '${{ steps.base_tiers.outcome }}' = success
+          test '${{ steps.candidate_tiers.outcome }}' = success
+          test '${{ steps.base_chain.outcome }}' = success
+          test '${{ steps.candidate_chain.outcome }}' = success
