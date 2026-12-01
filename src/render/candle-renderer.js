@@ -14,6 +14,10 @@ const CANDLE_FOCUS = [0, 0.74, 0];
 export function approachVisual(value, target, rate, dt) {
   return target + (value - target) * Math.exp(-rate * Math.max(0, dt));
 }
+// Preserve the existing tracking governor and its thresholds. Only visual detail changes.
+export function flameShellCount(tier) {
+  return tier === "minimum" || tier === "low" ? 0 : tier === "balanced" ? 1 : 2;
+}
 const finiteClamp = (value, min, max) => Number.isFinite(value) ? clamp(value, min, max) : 0;
 
 // Keep the full candle and tray in the default composition, including
@@ -35,6 +39,8 @@ export class CandleRenderer {
     this.pixelRatioCap = pixelRatio;
     this.trackingBudget = new TrackingRenderBudget();
     this.lastRenderAt = -Infinity;
+    this.renderFrameId = 0;
+    this.lastFrameCpuMs = 0;
     this.interactive = interactive;
     this.state = { tilt: 0, instability: 0, stability: 1, extinguished: false };
     this.wasExtinguished = false;
@@ -110,7 +116,14 @@ export class CandleRenderer {
             float flicker = 0.975 + 0.025 * sin(uTime * 7.6);
             vec3 graphite = vec3(0.073, 0.068, 0.070);
             vec3 reflectedAmber = vec3(0.185, 0.101, 0.048);
-            gl_FragColor = vec4(graphite + reflectedAmber * pool * flicker * uAlive, 1.0);
+            // Fold the existing soft contact shadow into the table pass.
+            // Local plane y maps to -world z after the floor rotation.
+            vec2 q = (vPosition - vec2(0.05, -0.035)) / vec2(3.15, 2.65) * vec2(1.25, 1.15);
+            float d = dot(q, q);
+            float shadow = (0.19 * exp(-8.5 * d) + 0.14 * exp(-28.0 * d))
+              * (1.0 - smoothstep(0.40, 0.50, max(abs(q.x / 1.25), abs(q.y / 1.15))));
+            vec3 lit = graphite + reflectedAmber * pool * flicker * uAlive;
+            gl_FragColor = vec4(mix(lit, vec3(0.023, 0.017, 0.014), shadow), 1.0);
           }`,
         toneMapped: false,
       }),
@@ -119,30 +132,6 @@ export class CandleRenderer {
     floor.position.y = -1.23;
     floor.receiveShadow = false;
     this.scene.add(floor);
-
-    const contactShadow = new THREE.Mesh(
-      new THREE.PlaneGeometry(3.15, 2.65),
-      new THREE.ShaderMaterial({
-        transparent: true,
-        depthWrite: false,
-        toneMapped: false,
-        vertexShader: "varying vec2 vUv; void main(){vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}",
-        fragmentShader: `
-          varying vec2 vUv;
-          void main() {
-            vec2 p = (vUv - vec2(0.5)) * vec2(1.25, 1.15);
-            float d = dot(p, p);
-            float broad = exp(-8.5 * d);
-            float nearBase = exp(-28.0 * d);
-            float alpha = 0.19 * broad + 0.14 * nearBase;
-            gl_FragColor = vec4(0.023, 0.017, 0.014, alpha);
-          }`,
-      }),
-    );
-    contactShadow.rotation.x = -Math.PI / 2;
-    // 0.011 above table avoids z-fighting while still below the tray.
-    contactShadow.position.set(0.05, -1.219, 0.035);
-    this.scene.add(contactShadow);
 
     const tray = new THREE.Mesh(
       new THREE.CylinderGeometry(0.80, 0.84, 0.11, 64),
@@ -213,7 +202,7 @@ export class CandleRenderer {
     this.flameGroup = new THREE.Group();
     // Root at the actual charred wick tip; yaw-only billboard preserves world vertical.
     this.flameGroup.position.copy(this.ember.position);
-    const glow = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 1.9, 10, 16), glowMaterial);
+    const glow = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 1.9, 4, 8), glowMaterial);
     glow.position.y = 0.65;
     glow.renderOrder = 2;
     this.flameGroup.add(glow);
@@ -225,7 +214,7 @@ export class CandleRenderer {
       [0.55, 1.15, 0, 0],
     ]) {
       const shell = new THREE.Mesh(
-        new THREE.PlaneGeometry(0.94, 1.31, 10, 18),
+        new THREE.PlaneGeometry(0.94, 1.31, 4, 12),
         new THREE.ShaderMaterial({
           vertexShader: flameVertexShader, fragmentShader: flameFragmentShader,
           uniforms: {
@@ -244,7 +233,7 @@ export class CandleRenderer {
       this.flameShells.push(shell);
       this.flameGroup.add(shell);
     }
-    this.flamePlane = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 1.30, 14, 24), flameMaterial);
+    this.flamePlane = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 1.30, 6, 16), flameMaterial);
     this.flamePlane.position.y = 0.65;
     this.flamePlane.renderOrder = 4;
     this.flameGroup.add(this.flamePlane);
@@ -400,6 +389,20 @@ export class CandleRenderer {
     this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(width, height, false);
+    this.applyVisualDetail();
+  }
+
+  applyVisualDetail() {
+    const tier = this.trackingBudget.active ? this.trackingBudget.tier.name : "off";
+    const count = flameShellCount(tier);
+    this.flameShells.forEach((shell, i) => { shell.visible = i < count; });
+  }
+
+  drawScene() {
+    const start = performance.now();
+    this.renderer.render(this.scene, this.camera);
+    this.lastFrameCpuMs = performance.now() - start;
+    this.renderFrameId += 1;
   }
 
   setTrackingBudget(active) {
@@ -431,7 +434,7 @@ export class CandleRenderer {
   renderOnce() {
     this.controls.update();
     this.flameGroup.rotation.set(0, Math.atan2(this.camera.position.x - this.flameGroup.position.x, this.camera.position.z - this.flameGroup.position.z), 0);
-    this.renderer.render(this.scene, this.camera);
+    this.drawScene();
   }
 
   animate = () => {
@@ -474,7 +477,7 @@ export class CandleRenderer {
 
     this.updateAirPulse(dt, elapsed);
     this.updateSmoke(dt, elapsed);
-    this.renderer.render(this.scene, this.camera);
+    this.drawScene();
   };
 
   getRenderMetrics() {
@@ -494,6 +497,9 @@ export class CandleRenderer {
       smokeOpacity: this.smokeUniforms?.uOpacity.value ?? 0,
       emberHeat: this.emberHeat ?? 0,
       cameraFov: this.camera?.fov ?? 46,
+      visibleShells: this.flameShells?.filter(shell => shell.visible).length ?? 0,
+      renderFrameId: this.renderFrameId ?? 0,
+      lastFrameCpuMs: this.lastFrameCpuMs ?? 0,
     };
   }
 
