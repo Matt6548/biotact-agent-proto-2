@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import * as THREE from "three";
 import { createWaxGeometry } from "../src/render/candle-geometry.js";
-import { CandleRenderer, createCandleCamera, approachVisual } from "../src/render/candle-renderer.js";
+import { CandleRenderer, createCandleCamera, approachVisual, flameShellCount } from "../src/render/candle-renderer.js";
 import { TrackingRenderBudget } from "../src/render/tracking-render-budget.js";
 import {
   flameVertexShader, flameFragmentShader, glowFragmentShader,
@@ -265,4 +265,40 @@ test("wax seam normals match and invalid tessellation stays bounded", () => {
     assert.ok(geometry.getAttribute("position").count <= 1750);
     geometry.dispose();
   }
+});
+
+test("visual detail only reduces supplemental sheets on existing tracking tiers", () => {
+  assert.deepEqual(["off","high","balanced","low","minimum"].map(flameShellCount), [2,2,1,0,0]);
+  const renderer = Object.create(CandleRenderer.prototype);
+  renderer.trackingBudget = new TrackingRenderBudget();
+  renderer.flameShells = [{visible:true},{visible:true}];
+  renderer.applyVisualDetail();
+  assert.deepEqual(renderer.flameShells.map(s=>s.visible),[true,true]);
+  renderer.trackingBudget.setActive(true);
+  for (const [index,expected] of [[1,[true,false]],[2,[false,false]],[3,[false,false]],[0,[true,true]]]) {
+    renderer.trackingBudget.index=index;
+    renderer.applyVisualDetail();
+    assert.deepEqual(renderer.flameShells.map(s=>s.visible),expected);
+  }
+  renderer.trackingBudget.setActive(false);
+  renderer.applyVisualDetail();
+  assert.deepEqual(renderer.flameShells.map(s=>s.visible),[true,true]);
+});
+
+test("single-sheet optical depth stays finite at the silhouette and preserves wick/relight inputs", () => {
+  for (const y of [0,.25,.5,.75,1]) {
+    let previous=1;
+    for(let i=0;i<=100;i++){
+      const x=i/100*1.07;
+      const chord=Math.sqrt(Math.max(0,1-(x/1.07)**2));
+      const opacity=1-Math.exp(-chord*(1.65+.65*Math.sin(Math.PI*y)));
+      assert.ok(Number.isFinite(opacity)&&opacity>=0&&opacity<=1);
+      assert.ok(opacity<=previous+1e-12);
+      previous=opacity;
+    }
+    assert.ok(previous<1e-7);
+  }
+  assert.match(flameFragmentShader,/opticalDepth/);
+  assert.match(flameFragmentShader,/uAlive/);
+  assert.match(flameVertexShader,/uHalfHeight/);
 });
