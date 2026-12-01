@@ -158,6 +158,18 @@ export class CandleRenderer {
         emissive: 0x57310f, emissiveIntensity: 0.085,
       }),
     );
+    // Cheap local wax transmission cue: warm emissive contribution is
+    // concentrated at the thinner rim/pool, not uniformly across the pillar.
+    // No screen-space refraction, texture, additional mesh or render pass.
+    this.candle.material.onBeforeCompile = shader => {
+      shader.vertexShader = shader.vertexShader
+        .replace("#include <common>", "#include <common>\nvarying float vWaxWarmth;")
+        .replace("#include <begin_vertex>", "#include <begin_vertex>\nvWaxWarmth = smoothstep(0.20, 1.08, position.y);");
+      shader.fragmentShader = shader.fragmentShader
+        .replace("#include <common>", "#include <common>\nvarying float vWaxWarmth;")
+        .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance *= mix(0.22, 1.55, vWaxWarmth);");
+    };
+    this.candle.material.customProgramCacheKey = () => "ogon-wax-warmth-v1";
     this.candle.castShadow = false;
     this.candle.receiveShadow = false;
     this.scene.add(this.candle);
@@ -350,7 +362,7 @@ export class CandleRenderer {
       positions[i * 3] = -0.015 + Math.sin(elapsed * 1.12 + seed.phase) * seed.spread * age
         + direction * age * age * 0.32;
       positions[i * 3 + 1] = 1.346 + age * (0.50 + seed.speed * 0.73);
-      positions[i * 3 + 2] = Math.cos(elapsed * 0.78 + seed.phase) * seed.spread * 0.65 * age;
+      positions[i * 3 + 2] = 0.018 + Math.cos(elapsed * 0.78 + seed.phase) * seed.spread * 0.65 * age;
     }
     this.smokeGeometry.attributes.position.needsUpdate = true;
     this.smokeGeometry.attributes.aAge.needsUpdate = true;
