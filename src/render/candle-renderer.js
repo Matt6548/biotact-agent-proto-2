@@ -39,8 +39,6 @@ export class CandleRenderer {
     this.pixelRatioCap = pixelRatio;
     this.trackingBudget = new TrackingRenderBudget();
     this.lastRenderAt = -Infinity;
-    this.renderFrameId = 0;
-    this.lastFrameCpuMs = 0;
     this.interactive = interactive;
     this.state = { tilt: 0, instability: 0, stability: 1, extinguished: false };
     this.wasExtinguished = false;
@@ -119,9 +117,13 @@ export class CandleRenderer {
             // Fold the existing soft contact shadow into the table pass.
             // Local plane y maps to -world z after the floor rotation.
             vec2 q = (vPosition - vec2(0.05, -0.035)) / vec2(3.15, 2.65) * vec2(1.25, 1.15);
-            float d = dot(q, q);
-            float shadow = (0.19 * exp(-8.5 * d) + 0.14 * exp(-28.0 * d))
-              * (1.0 - smoothstep(0.40, 0.50, max(abs(q.x / 1.25), abs(q.y / 1.15))));
+            float edge = max(abs(q.x / 1.25), abs(q.y / 1.15));
+            float shadow = 0.0;
+            if (edge < 0.50) {
+              float d = dot(q, q);
+              shadow = (0.19 * exp(-8.5 * d) + 0.14 * exp(-28.0 * d))
+                * (1.0 - smoothstep(0.40, 0.50, edge));
+            }
             vec3 lit = graphite + reflectedAmber * pool * flicker * uAlive;
             gl_FragColor = vec4(mix(lit, vec3(0.023, 0.017, 0.014), shadow), 1.0);
           }`,
@@ -398,13 +400,6 @@ export class CandleRenderer {
     this.flameShells.forEach((shell, i) => { shell.visible = i < count; });
   }
 
-  drawScene() {
-    const start = performance.now();
-    this.renderer.render(this.scene, this.camera);
-    this.lastFrameCpuMs = performance.now() - start;
-    this.renderFrameId += 1;
-  }
-
   setTrackingBudget(active) {
     if (!this.trackingBudget.setActive(active)) return;
     this.lastRenderAt = -Infinity;
@@ -434,7 +429,7 @@ export class CandleRenderer {
   renderOnce() {
     this.controls.update();
     this.flameGroup.rotation.set(0, Math.atan2(this.camera.position.x - this.flameGroup.position.x, this.camera.position.z - this.flameGroup.position.z), 0);
-    this.drawScene();
+    this.renderer.render(this.scene, this.camera);
   }
 
   animate = () => {
@@ -477,7 +472,7 @@ export class CandleRenderer {
 
     this.updateAirPulse(dt, elapsed);
     this.updateSmoke(dt, elapsed);
-    this.drawScene();
+    this.renderer.render(this.scene, this.camera);
   };
 
   getRenderMetrics() {
@@ -498,8 +493,6 @@ export class CandleRenderer {
       emberHeat: this.emberHeat ?? 0,
       cameraFov: this.camera?.fov ?? 46,
       visibleShells: this.flameShells?.filter(shell => shell.visible).length ?? 0,
-      renderFrameId: this.renderFrameId ?? 0,
-      lastFrameCpuMs: this.lastFrameCpuMs ?? 0,
     };
   }
 
