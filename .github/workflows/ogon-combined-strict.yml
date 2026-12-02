@@ -1,10 +1,11 @@
-name: OGON combined strict paired review
+name: OGON V3.5 stability paired review
 on:
   pull_request:
-    branches: [qa/bosh-v34-combined-20261201]
+    branches: [feature/ogon-v34-flame-efficiency-20261202]
     paths:
       - 'src/render/**'
       - 'tests/candle-render.test.js'
+      - 'tests/ogon-lab/**'
       - '.github/workflows/ogon-combined-strict.yml'
 permissions:
   contents: read
@@ -27,7 +28,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ogon-combined-visual
+          name: ogon-v35-visual
           path: test-results/
           if-no-files-found: warn
   paired:
@@ -38,7 +39,7 @@ jobs:
       matrix:
         pair: [a, b, c]
     env:
-      BASELINE: '6ccd9cf821906698ad4759d503c76702de5b22cc'
+      BASELINE: '8a64653563e958892dca158517619e021ca2e9fa'
       CV_PROFILE: candidate
     steps:
       - uses: actions/checkout@v4
@@ -54,6 +55,7 @@ jobs:
           set -eu
           git worktree add --detach "$RUNNER_TEMP/ogon-base" "$BASELINE"
           git diff --exit-code "$BASELINE" HEAD -- src/vision src/core src/features src/main.js src/style.css tests/hand-field scripts package.json package-lock.json playwright.hand-field.config.js src/render/tracking-render-budget.js
+          cp tests/ogon-lab/lifecycle.spec.js "$RUNNER_TEMP/ogon-base/tests/ogon-lab/"
           mkdir -p paired-evidence
           printf 'baseline=%s\ncandidate=%s\n' "$BASELINE" "$(git rev-parse HEAD)" > paired-evidence/heads.txt
           npm ci --no-audit --no-fund
@@ -91,7 +93,7 @@ jobs:
             fi
           done
           exit "$status"
-      - name: Same fixed-tier comparison on first pair
+      - name: Same fixed-tier and smoke chronology comparison on first pair
         if: always() && matrix.pair == 'a' && steps.chain.outcome != 'skipped'
         shell: bash
         run: |
@@ -99,12 +101,22 @@ jobs:
           for variant in baseline candidate; do
             dir="$PWD"
             if [ "$variant" = baseline ]; then dir="$RUNNER_TEMP/ogon-base"; fi
-            (cd "$dir" && npx playwright test --config playwright.ogon-lab.config.js) || status=1
+            visibility=1
+            if [ "$variant" = baseline ]; then visibility=0; fi
+            (cd "$dir" && OGON_LIFECYCLE_REQUIRE_VISIBLE="$visibility" npx playwright test --config playwright.ogon-lab.config.js) || status=1
             if [ -d "$dir/ogon-tier-evidence" ]; then
               mkdir -p "paired-evidence/$variant"
               cp -R "$dir/ogon-tier-evidence" "paired-evidence/$variant/"
             fi
           done
+          python - <<'PY'
+          import json,pathlib
+          for version in ["baseline","candidate"]:
+              for p in (pathlib.Path("paired-evidence")/version).rglob("smoke-chronology.json"):
+                  d=json.loads(p.read_text()); print("OGON_SMOKE "+json.dumps({"version":version,"tiers":[{"tier":e["tier"],"pixels":e["pixels"]} for e in d["evidence"]],"errors":d["errors"]}))
+              for p in (pathlib.Path("paired-evidence")/version).rglob("tier-metrics.json"):
+                  d=json.loads(p.read_text()); print("OGON_TIERS "+json.dumps({"version":version,"all":d["all"],"errors":d["errors"]}))
+          PY
           exit "$status"
       - name: Numeric evidence and strict gate
         if: always()
@@ -130,7 +142,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ogon-strict-pair-${{ matrix.pair }}
+          name: ogon-v35-strict-pair-${{ matrix.pair }}
           path: paired-evidence/
           if-no-files-found: warn
           retention-days: 14
