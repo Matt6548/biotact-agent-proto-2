@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import * as THREE from "three";
 import { createWaxGeometry } from "../src/render/candle-geometry.js";
-import { CandleRenderer, createCandleCamera, approachVisual, flameShellCount } from "../src/render/candle-renderer.js";
+import { CandleRenderer, createCandleCamera, approachVisual, flameShellCount, smokePosition } from "../src/render/candle-renderer.js";
 import { TrackingRenderBudget } from "../src/render/tracking-render-budget.js";
 import {
   flameVertexShader, flameFragmentShader, glowFragmentShader,
@@ -301,4 +301,26 @@ test("single-sheet optical depth stays finite at the silhouette and preserves wi
   assert.match(flameFragmentShader,/opticalDepth/);
   assert.match(flameFragmentShader,/uAlive/);
   assert.match(flameVertexShader,/uHalfHeight/);
+});
+
+test("smoke plume has exact wick root, coherent nearby particles and signed drift",()=>{
+  const seed={phase:1.2,spread:.18,speed:.9}, out=new Float64Array(9);
+  smokePosition(0,3,1,seed,out,0);
+  assert.deepEqual(Array.from(out.slice(0,3)),[-.015,1.346,.018]);
+  for(const a of [.1,.4,.7,1]){
+    smokePosition(a,3,1,seed,out,0);
+    smokePosition(a,3,-1,seed,out,3);
+    smokePosition(a,3,1,{...seed,phase:2.4},out,6);
+    assert.ok(Array.from(out).every(Number.isFinite));
+    assert.ok(Math.abs(out[0]-out[3]-.64*a*a)<1e-12);
+    assert.equal(out[1],out[4]);
+    assert.ok(Math.hypot(out[0]-out[6],out[2]-out[8])<=.2*a*a);
+  }
+});
+test("longitudinal profile is computed per vertex and interpolated in fragment",()=>{
+  assert.match(flameVertexShader,/varying vec4 vFlameProfile/);
+  assert.match(flameVertexShader,/vFlameProfile = vec4/);
+  assert.match(flameFragmentShader,/varying vec4 vFlameProfile/);
+  assert.match(flameFragmentShader,/chord \* vFlameProfile\.w/);
+  assert.doesNotMatch(flameFragmentShader,/sin\(uTime \* 5\.6/);
 });
