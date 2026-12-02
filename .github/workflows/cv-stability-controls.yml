@@ -1,0 +1,55 @@
+name: CV V3.5 full-fit and real dual controls
+on:
+  pull_request:
+    branches: [cv/combined-resolution-lab-20261202, qa/bosh-v34-combined-20261201]
+    paths:
+      - 'tests/cv-stability-controls/**'
+      - '.github/workflows/cv-stability-controls.yml'
+      - 'playwright.cv-stability-controls.config.js'
+permissions:
+  contents: read
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [640, 480, 320]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: Verify exact HEAD
+        run: test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha }}"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund
+      - run: npm test
+      - run: npm run build
+      - run: node scripts/prepare-hand-landmarker-assets.mjs
+      - run: npx vite build --config tests/cv-stability-lab/vite.config.js
+      - name: Fetch pinned official public test fixtures
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/stability"
+          root=https://raw.githubusercontent.com/google-ai-edge/mediapipe-samples/ae95ddbdc3b1d892301cd9656d93ea0e1f6423e6/examples/gesture_recognizer/ios/GestureRecognizer/images
+          for name in thumbs_up pointing_up victory thumbs_down; do
+            curl --fail --silent --show-error --max-time 60 "$root/$name.jpg" -o "$RUNNER_TEMP/stability/$name.jpg"
+          done
+          echo "STABILITY_FIXTURES=$RUNNER_TEMP/stability" >> "$GITHUB_ENV"
+          curl --fail --silent --show-error --max-time 60 https://raw.githubusercontent.com/google-ai-edge/mediapipe-samples/ae95ddbdc3b1d892301cd9656d93ea0e1f6423e6/examples/hand_landmarker/ios/HandLandmarker/images/woman_hands.jpg -o "$RUNNER_TEMP/stability/woman_hands.jpg"
+      - run: npx playwright install --with-deps chromium
+      - name: Real local worker, size sweep, actual timestamps
+        shell: bash
+        run: |
+          profile=${{ matrix.profile }}
+          STABILITY_EDGE="$profile" npx playwright test --config playwright.cv-stability-controls.config.js
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cv-stability-controls-${{ matrix.profile }}
+          path: cv-stability-controls-evidence/*.json
+          if-no-files-found: warn
+          retention-days: 7
