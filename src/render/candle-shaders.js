@@ -1,6 +1,7 @@
 // Original, compact GLSL for the existing Three.js renderer. No third-party shader code.
 export const flameVertexShader = `
 varying vec2 vUv;
+varying vec4 vFlameProfile;
 uniform float uTime;
 uniform float uTilt;
 uniform float uInstability;
@@ -11,6 +12,18 @@ uniform float uAlive;
 uniform float uHalfHeight;
 void main() {
   vUv = uv;
+  // The y-only optical profile is smooth along the existing 12/16 mesh rows.
+  // Interpolate it in rasterization rather than recomputing its trigonometry
+  // at each covered fragment. x-dependent asymmetry stays in the fragment.
+  float y = clamp(uv.y, 0.0, 1.0);
+  float centre = 0.5 - 0.045 * y * y
+    + 0.031 * sin(uTime * 3.4 + y * 4.5 + uPhase) * y * y
+    + 0.010 * sin(uTime * 8.3 + y * 13.2 + uPhase) * y;
+  float bell = pow(max(0.0, sin(3.14159265 * y)), 0.82);
+  float width = 0.013 + 0.30 * bell * (1.0 - 0.44 * smoothstep(0.40, 1.0, y));
+  float ripple = 0.008 * sin(uTime * 5.6 + y * 22.0 + uPhase)
+    * bell * (0.40 + uInstability + 0.75 * uImpact);
+  vFlameProfile = vec4(centre, width, ripple, 1.65 + 0.65 * sin(3.14159265 * y));
   vec3 p = position;
   float rise = smoothstep(0.02, 1.0, uv.y);
   // The tip bends independently of the base and no longer traces a fixed centreline.
@@ -28,6 +41,7 @@ void main() {
 
 export const flameFragmentShader = `
 varying vec2 vUv;
+varying vec4 vFlameProfile;
 uniform float uTime;
 uniform float uInstability;
 uniform float uImpact;
@@ -36,23 +50,17 @@ uniform float uLayer;
 uniform float uPhase;
 void main() {
   float y = clamp(vUv.y, 0.0, 1.0);
-  // Unequal left/right contour and a drifting, irregular tip (not a symmetric teardrop).
-  float centre = 0.5 - 0.045 * y * y
-    + 0.031 * sin(uTime * 3.4 + y * 4.5 + uPhase) * y * y
-    + 0.010 * sin(uTime * 8.3 + y * 13.2 + uPhase) * y;
-  float dx = vUv.x - centre;
-  float bell = pow(max(0.0, sin(3.14159265 * y)), 0.82);
+  // Preserve the unequal left/right contour and independent x response.
+  float dx = vUv.x - vFlameProfile.x;
   float rightBias = mix(0.78, 1.16, smoothstep(-0.012, 0.012, dx));
-  float width = (0.013 + 0.30 * bell * (1.0 - 0.44 * smoothstep(0.40, 1.0, y))) * rightBias;
-  width += 0.008 * sin(uTime * 5.6 + y * 22.0 + uPhase)
-    * bell * (0.40 + uInstability + 0.75 * uImpact);
+  float width = vFlameProfile.y * rightBias + vFlameProfile.z;
   float spread = abs(dx) / max(width, 0.012);
   // Analytic chord through a notional elliptical plume. This is a cheap
   // emission/absorption approximation, not a calibrated soot concentration.
   // A single central sheet retains optical depth cues at low/minimum tiers.
   if (spread >= 1.07) discard;
   float chord = sqrt(max(0.0, 1.0 - (spread / 1.07) * (spread / 1.07)));
-  float opticalDepth = chord * (1.65 + 0.65 * sin(3.14159265 * y));
+  float opticalDepth = chord * vFlameProfile.w;
   float contour = (1.0 - exp(-opticalDepth)) * (1.0 - smoothstep(0.92, 1.07, spread));
   float ends = smoothstep(0.0, 0.055, y) * (1.0 - smoothstep(0.960, 1.0, y));
   // Luminous soot zone, not a solid yellow disk: soften the edge and leave
