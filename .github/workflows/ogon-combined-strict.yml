@@ -1,0 +1,136 @@
+name: OGON combined strict paired review
+on:
+  pull_request:
+    branches: [qa/bosh-v34-combined-20261201]
+    paths:
+      - 'src/render/**'
+      - 'tests/candle-render.test.js'
+      - '.github/workflows/ogon-combined-strict.yml'
+permissions:
+  contents: read
+jobs:
+  visual:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund
+      - run: npm test
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test --project=candle-visual-chromium
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ogon-combined-visual
+          path: test-results/
+          if-no-files-found: warn
+  paired:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        pair: [a, b, c]
+    env:
+      BASELINE: '6ccd9cf821906698ad4759d503c76702de5b22cc'
+      CV_PROFILE: candidate
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Pin both trees and assert identical CV and lockfile
+        shell: bash
+        run: |
+          set -eu
+          git worktree add --detach "$RUNNER_TEMP/ogon-base" "$BASELINE"
+          git diff --exit-code "$BASELINE" HEAD -- src/vision src/core src/features src/main.js src/style.css tests/hand-field scripts package.json package-lock.json playwright.hand-field.config.js src/render/tracking-render-budget.js
+          mkdir -p paired-evidence
+          printf 'baseline=%s\ncandidate=%s\n' "$BASELINE" "$(git rev-parse HEAD)" > paired-evidence/heads.txt
+          npm ci --no-audit --no-fund
+          (cd "$RUNNER_TEMP/ogon-base" && npm ci --no-audit --no-fund)
+          npx playwright install --with-deps chromium
+      - name: Build both with identical pinned local model
+        shell: bash
+        run: |
+          set -eu
+          curl --fail --silent --show-error --max-time 60 https://storage.googleapis.com/mediapipe-tasks/gesture_recognizer/thumbs_up.jpg -o "$RUNNER_TEMP/hand-field-fixture.jpg"
+          echo "2aee0e3a69ba5f0d3287597e61d265f4f3ac2a44ccec198dddd2639b0c8ef7ba  $RUNNER_TEMP/hand-field-fixture.jpg" | sha256sum -c -
+          echo "HAND_FIELD_FIXTURE=$RUNNER_TEMP/hand-field-fixture.jpg" >> "$GITHUB_ENV"
+          node scripts/prepare-hand-landmarker-assets.mjs
+          VITE_CANDLE_HAND_FIELD=1 npx vite build --config tests/hand-field/vite.config.js
+          (cd "$RUNNER_TEMP/ogon-base" && node scripts/prepare-hand-landmarker-assets.mjs && VITE_CANDLE_HAND_FIELD=1 npx vite build --config tests/hand-field/vite.config.js)
+      - name: Two strict full-chain runs (order alternates by pair)
+        id: chain
+        shell: bash
+        run: |
+          set -eu
+          status=0
+          order="baseline candidate"
+          if [ "${{ matrix.pair }}" = b ]; then order="candidate baseline"; fi
+          for variant in $order; do
+            dir="$PWD"
+            if [ "$variant" = baseline ]; then dir="$RUNNER_TEMP/ogon-base"; fi
+            mkdir -p "paired-evidence/$variant"
+            outcome=PASS
+            (cd "$dir" && CV_PROFILE=candidate npx playwright test --config playwright.hand-field.config.js chain-field.spec.js) || { status=1; outcome=FAIL; }
+            echo "$outcome" > "paired-evidence/$variant/outcome.txt"
+            if [ -f "$dir/hand-field-evidence/chain-candidate.json" ]; then
+              cp "$dir/hand-field-evidence/chain-candidate.json" "paired-evidence/$variant/chain.json"
+            else
+              status=1
+            fi
+          done
+          exit "$status"
+      - name: Same fixed-tier comparison on first pair
+        if: always() && matrix.pair == 'a' && steps.chain.outcome != 'skipped'
+        shell: bash
+        run: |
+          status=0
+          for variant in baseline candidate; do
+            dir="$PWD"
+            if [ "$variant" = baseline ]; then dir="$RUNNER_TEMP/ogon-base"; fi
+            (cd "$dir" && npx playwright test --config playwright.ogon-lab.config.js) || status=1
+            if [ -d "$dir/ogon-tier-evidence" ]; then
+              mkdir -p "paired-evidence/$variant"
+              cp -R "$dir/ogon-tier-evidence" "paired-evidence/$variant/"
+            fi
+          done
+          exit "$status"
+      - name: Numeric evidence and strict gate
+        if: always()
+        shell: bash
+        run: |
+          python - <<'PY'
+          import json, pathlib, math
+          out=pathlib.Path('paired-evidence')
+          summary={}
+          for variant in ['baseline','candidate']:
+              path=out/variant/'chain.json'
+              if not path.exists(): continue
+              d=json.loads(path.read_text())
+              s=d.get('stats') or {}
+              o=d.get('observed') or {}
+              summary[variant]={'activeMs':d.get('activeMs'),'hz':d.get('stationaryHz'),'pulses':[p['confirmed'] for p in d.get('pulses',[])],'stationaryEvents':d.get('stationaryEvents'),'loss':d.get('lossVerified'),'stop':d.get('stopped'),'requests':d.get('external'),'errors':d.get('errors'),'attempts':s.get('attempts'),'workerErrors':s.get('workerErrors'),'results':s.get('results'),'detected':s.get('detected'),'overlaps':s.get('overlaps'),'maxInFlight':s.get('maxInFlight'),'terminated':s.get('terminated'),'observed':o}
+          print('OGON_STRICT_PAIR '+json.dumps(summary))
+          (out/'summary.json').write_text(json.dumps(summary,indent=2))
+          def ok(x):
+              return (x.get('activeMs',0)>=65000 and x.get('hz',0)>=7 and x.get('pulses')==[1,1,1] and x.get('stationaryEvents')==0 and x.get('loss') is True and x.get('stop') is True and all(x.get(k)==[] for k in ['requests','errors','attempts','workerErrors']) and x.get('overlaps')==0 and x.get('maxInFlight')==1 and x.get('terminated')==1 and x.get('observed',{}).get('dimensions')==['480x360'])
+          assert set(summary)=={'baseline','candidate'} and all(ok(x) for x in summary.values()), 'Missing or failed strict pair; retain failures'
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ogon-strict-pair-${{ matrix.pair }}
+          path: paired-evidence/
+          if-no-files-found: warn
+          retention-days: 14
