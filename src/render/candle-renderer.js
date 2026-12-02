@@ -20,6 +20,18 @@ export function flameShellCount(tier) {
 }
 const finiteClamp = (value, min, max) => Number.isFinite(value) ? clamp(value, min, max) : 0;
 
+// Four seconds of bounded visual smoke, with a finite emission window.
+// Progress is elapsed fraction after flame collapse, not a real combustion rate.
+export function smokeAge(progress, index, count) {
+  const phase = index / Math.max(1, count - 1);
+  return finiteClamp(progress * 1.65 - phase * 0.55, 0, 1);
+}
+export function smokeOpacityAt(progress) {
+  const t = finiteClamp(progress, 0, 1);
+  const ramp = clamp(t / 0.12, 0, 1);
+  return 0.58 * (1 - t) * ramp * ramp * (3 - 2 * ramp);
+}
+
 // Normalized visual plume, not real fluid/airflow measurements. A shared
 // centreline gives adjacent sprites a continuous rising strand; diffusion
 // grows with age rather than independent wide oscillation at the root.
@@ -183,10 +195,10 @@ export class CandleRenderer {
         .replace("#include <begin_vertex>", "#include <begin_vertex>\nvWaxWarmth = smoothstep(0.20, 1.08, position.y);");
       shader.fragmentShader = shader.fragmentShader
         .replace("#include <common>", "#include <common>\nvarying float vWaxWarmth;")
-        .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor *= mix(1.0, 0.68, vWaxWarmth * vWaxWarmth);")
+        .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor *= mix(1.0, 0.58, vWaxWarmth * vWaxWarmth);")
         .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance *= mix(0.22, 1.55, vWaxWarmth);");
     };
-    this.candle.material.customProgramCacheKey = () => "ogon-wax-warmth-v2";
+    this.candle.material.customProgramCacheKey = () => "ogon-wax-warmth-v3";
     this.candle.castShadow = false;
     this.candle.receiveShadow = false;
     this.scene.add(this.candle);
@@ -373,13 +385,14 @@ export class CandleRenderer {
     const ages = this.smokeGeometry.attributes.aAge.array;
     for (let i = 0; i < this.smokeSeeds.length; i += 1) {
       const seed = this.smokeSeeds[i];
-      const age = clamp(progress * 1.45 - i / this.smokeSeeds.length * 0.67, 0, 1);
+      const age = smokeAge(progress, i, this.smokeSeeds.length);
       ages[i] = age;
       smokePosition(age, elapsed, this.smokeDirection, seed, positions, i * 3);
     }
     this.smokeGeometry.attributes.position.needsUpdate = true;
     this.smokeGeometry.attributes.aAge.needsUpdate = true;
-    this.smokeUniforms.uOpacity.value = this.smokeLife * 0.44;
+    this.smokeUniforms.uOpacity.value = smokeOpacityAt(progress);
+    if (this.smoke) this.smoke.visible = this.smokeLife > 0;
   }
 
   updateAirPulse(dt, elapsed) {
