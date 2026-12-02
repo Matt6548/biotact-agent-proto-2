@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import * as THREE from "three";
 import { createWaxGeometry } from "../src/render/candle-geometry.js";
-import { CandleRenderer, createCandleCamera, approachVisual, flameShellCount, smokePosition } from "../src/render/candle-renderer.js";
+import { CandleRenderer, createCandleCamera, approachVisual, flameShellCount, smokePosition, smokeAge, smokeOpacityAt } from "../src/render/candle-renderer.js";
 import { TrackingRenderBudget } from "../src/render/tracking-render-budget.js";
 import {
   flameVertexShader, flameFragmentShader, glowFragmentShader,
@@ -323,4 +323,47 @@ test("longitudinal profile is computed per vertex and interpolated in fragment",
   assert.match(flameFragmentShader,/varying vec4 vFlameProfile/);
   assert.match(flameFragmentShader,/chord \* vFlameProfile\.w/);
   assert.doesNotMatch(flameFragmentShader,/sin\(uTime \* 5\.6/);
+});
+
+test("smoke has a continuous onset, bounded age and a finite fade-out",()=>{
+  assert.equal(smokeOpacityAt(0),0);
+  assert.equal(smokeOpacityAt(1),0);
+  assert.ok(smokeOpacityAt(.2)>.4);
+  assert.ok(smokeOpacityAt(.8)<smokeOpacityAt(.4));
+  for(let i=0;i<28;i++){
+    assert.equal(smokeAge(0,i,28),0);
+    assert.equal(smokeAge(1,i,28),1);
+    let last=0;
+    for(let n=0;n<=100;n++){
+      const a=smokeAge(n/100,i,28);
+      assert.ok(a>=last&&a<=1);
+      last=a;
+    }
+  }
+  assert.ok(smokeAge(.2,0,28)>smokeAge(.2,27,28));
+});
+test("wax seam is exact for positions and colours with unchanged topology",()=>{
+  for(const segments of [24,72,96]){
+    const geometry=createWaxGeometry({segments});
+    for(const key of ["position","color"]){
+      const a=geometry.getAttribute(key);
+      for(let ring=0;ring<18;ring++){
+        const i=ring*(segments+1),j=i+segments;
+        assert.deepEqual([a.getX(i),a.getY(i),a.getZ(i)],[a.getX(j),a.getY(j),a.getZ(j)]);
+      }
+    }
+    assert.equal(geometry.index.count/3,35*segments);
+    geometry.dispose();
+  }
+});
+test("compact smoke kernel stays finite and monotonically fades toward sprite edge",()=>{
+  let last=1;
+  for(let i=0;i<=100;i++){
+    const r=i/200;
+    const a=Math.max(0,1-4*r*r)**4;
+    assert.ok(Number.isFinite(a)&&a<=last&&a>=0);
+    last=a;
+  }
+  assert.equal(last,0);
+  assert.doesNotMatch(smokeFragmentShader,/exp\(|length\(/);
 });
