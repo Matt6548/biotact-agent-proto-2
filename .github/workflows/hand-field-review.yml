@@ -5,6 +5,11 @@ on:
     paths:
       - 'src/main.js'
       - 'src/vision/**'
+      - 'src/render/**'
+      - 'src/core/**'
+      - 'src/features/free-practice.js'
+      - 'src/style.css'
+      - 'package*.json'
       - 'tests/input-size.test.js'
       - 'tests/hand-field/**'
       - 'playwright.hand-field.config.js'
@@ -21,6 +26,11 @@ jobs:
         trial: [candidate-a, candidate-b, candidate-c, baseline, profiles]
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: Verify exact candidate HEAD
+        shell: bash
+        run: test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha }}"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
