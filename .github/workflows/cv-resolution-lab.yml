@@ -1,0 +1,71 @@
+name: CV combined resolution repeatability lab
+on:
+  pull_request:
+    branches: [qa/bosh-v34-combined-20261201, integration/candle-v2-review-20261124]
+    paths:
+      - 'tests/cv-resolution-lab/**'
+      - 'playwright.cv-resolution.config.js'
+      - '.github/workflows/cv-resolution-lab.yml'
+permissions:
+  contents: read
+jobs:
+  matched:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        block: [a, b, c]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: Exact specialist HEAD
+        shell: bash
+        run: |
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha }}"
+          echo "CV_EXACT_HEAD $(git rev-parse HEAD)"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund
+      - run: npm test
+      - run: npm run build
+      - run: node scripts/prepare-hand-landmarker-assets.mjs
+      - name: Existing combined app, explicit isolated Hand build
+        env:
+          VITE_CANDLE_HAND_FIELD: '1'
+        run: npx vite build --config tests/hand-field/vite.config.js
+      - name: Pinned public photo
+        shell: bash
+        run: |
+          curl --fail --silent --show-error --max-time 60 https://storage.googleapis.com/mediapipe-tasks/gesture_recognizer/thumbs_up.jpg -o "$RUNNER_TEMP/hand-field-fixture.jpg"
+          echo "2aee0e3a69ba5f0d3287597e61d265f4f3ac2a44ccec198dddd2639b0c8ef7ba  $RUNNER_TEMP/hand-field-fixture.jpg" | sha256sum -c -
+          echo "HAND_FIELD_FIXTURE=$RUNNER_TEMP/hand-field-fixture.jpg" >> "$GITHUB_ENV"
+      - run: npx playwright install --with-deps chromium
+      - name: Record runner and browser environment
+        run: |
+          mkdir -p cv-resolution-evidence
+          { uname -a; lscpu; free -m; node -v; npx playwright --version; } > cv-resolution-evidence/runner.txt
+      - name: Counterbalanced matched long trials and renderer controls
+        env:
+          CV_RESOLUTION_BLOCK: ${{ matrix.block }}
+        shell: bash
+        run: |
+          case "$CV_RESOLUTION_BLOCK" in
+            a) order="640 480 320 render-webgl render-fallback";;
+            b) order="480 320 640 render-fallback render-webgl";;
+            c) order="320 640 480 render-webgl render-fallback";;
+          esac
+          status=0
+          for mode in $order; do
+            CV_RESOLUTION_PROFILE="$mode" npx playwright test --config playwright.cv-resolution.config.js || status=1
+          done
+          exit "$status"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cv-resolution-block-${{ matrix.block }}
+          path: cv-resolution-evidence/
+          if-no-files-found: error
+          retention-days: 7
