@@ -20,6 +20,22 @@ export function flameShellCount(tier) {
 }
 const finiteClamp = (value, min, max) => Number.isFinite(value) ? clamp(value, min, max) : 0;
 
+// Normalized visual plume, not real fluid/airflow measurements. A shared
+// centreline gives adjacent sprites a continuous rising strand; diffusion
+// grows with age rather than independent wide oscillation at the root.
+export function smokePosition(age, elapsed, direction, seed, out, offset) {
+  const a = finiteClamp(age, 0, 1);
+  const d = finiteClamp(direction, -1, 1);
+  const t = Number.isFinite(elapsed) ? elapsed : 0;
+  const bend = Math.sin(t * 1.12 - a * 5.2);
+  const spread = a * a * seed.spread * 0.45;
+  out[offset] = -0.015 + d * a * a * 0.32
+    + 0.15 * a * a * bend + Math.sin(seed.phase) * spread;
+  out[offset + 1] = 1.346 + a * (1.12 + 0.10 * (seed.speed - 0.9));
+  out[offset + 2] = 0.018 + 0.09 * a * a * Math.cos(t * 0.78 - a * 4.1)
+    + Math.cos(seed.phase) * spread * 0.65;
+}
+
 // Keep the full candle and tray in the default composition, including
 // a reserve for the shader's bending flame. Manual orbit/zoom is unchanged.
 export function createCandleCamera(aspect = 1) {
@@ -167,9 +183,10 @@ export class CandleRenderer {
         .replace("#include <begin_vertex>", "#include <begin_vertex>\nvWaxWarmth = smoothstep(0.20, 1.08, position.y);");
       shader.fragmentShader = shader.fragmentShader
         .replace("#include <common>", "#include <common>\nvarying float vWaxWarmth;")
+        .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor *= mix(1.0, 0.68, vWaxWarmth * vWaxWarmth);")
         .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance *= mix(0.22, 1.55, vWaxWarmth);");
     };
-    this.candle.material.customProgramCacheKey = () => "ogon-wax-warmth-v1";
+    this.candle.material.customProgramCacheKey = () => "ogon-wax-warmth-v2";
     this.candle.castShadow = false;
     this.candle.receiveShadow = false;
     this.scene.add(this.candle);
@@ -358,11 +375,7 @@ export class CandleRenderer {
       const seed = this.smokeSeeds[i];
       const age = clamp(progress * 1.45 - i / this.smokeSeeds.length * 0.67, 0, 1);
       ages[i] = age;
-      const direction = finiteClamp(this.smokeDirection, -1, 1);
-      positions[i * 3] = -0.015 + Math.sin(elapsed * 1.12 + seed.phase) * seed.spread * age
-        + direction * age * age * 0.32;
-      positions[i * 3 + 1] = 1.346 + age * (0.50 + seed.speed * 0.73);
-      positions[i * 3 + 2] = 0.018 + Math.cos(elapsed * 0.78 + seed.phase) * seed.spread * 0.65 * age;
+      smokePosition(age, elapsed, this.smokeDirection, seed, positions, i * 3);
     }
     this.smokeGeometry.attributes.position.needsUpdate = true;
     this.smokeGeometry.attributes.aAge.needsUpdate = true;
