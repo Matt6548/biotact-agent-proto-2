@@ -66,12 +66,12 @@ void main() {
   // Luminous soot zone, not a solid yellow disk: soften the edge and leave
   // the fuel-vapour region around the wick darker.
   float internalRipple = 0.94 + 0.06 * sin(uTime * 6.1 - y * 15.0 + vUv.x * 7.0 + uPhase);
-  float core = chord * exp(-2.8 * spread * spread) * smoothstep(0.15, 0.39, y)
+  float core = chord * exp(-2.4 * spread * spread) * smoothstep(0.13, 0.35, y)
     * (1.0 - smoothstep(0.78, 0.98, y)) * internalRipple;
   float darkFoot = exp(-13.0 * spread * spread) * (1.0 - smoothstep(0.08, 0.26, y));
   vec3 orangeShell = vec3(0.94, 0.265, 0.035);
-  vec3 honey = vec3(1.0, 0.68, 0.16);
-  vec3 whiteCore = vec3(1.0, 0.98, 0.86);
+  vec3 honey = vec3(1.0, 0.72, 0.22);
+  vec3 whiteCore = vec3(1.0, 0.99, 0.90);
   vec3 flame = mix(orangeShell, honey, 0.37 + 0.43 * smoothstep(0.08, 0.72, y));
   flame = mix(flame, whiteCore, core * 0.96 * (1.0 - uLayer));
   // Brief blue foot around the wick, rapidly giving way to warm incandescence.
@@ -104,7 +104,7 @@ varying float vFade;
 void main() {
   vec4 view = modelViewMatrix * vec4(position, 1.0);
   float age = clamp(aAge, 0.0, 1.0);
-  vFade = smoothstep(0.00, 0.22, age) * (1.0 - smoothstep(0.73, 1.0, age));
+  vFade = smoothstep(0.015, 0.12, age) * (1.0 - smoothstep(0.68, 1.0, age));
   gl_PointSize = min(40.0, (6.0 + age * 29.0) * uPixelRatio * 5.0 / max(2.0, -view.z));
   gl_Position = projectionMatrix * view;
 }`;
@@ -114,10 +114,11 @@ uniform float uOpacity;
 varying float vFade;
 void main() {
   vec2 centre = gl_PointCoord - vec2(0.5);
-  float distanceFromCentre = length(centre);
-  float feather = exp(-16.0 * distanceFromCentre * distanceFromCentre)
-    * (1.0 - smoothstep(0.34, 0.50, distanceFromCentre));
+  // Compact polynomial radial kernel: finite support, no sqrt or exp.
+  float feather = max(0.0, 1.0 - 4.0 * dot(centre, centre));
+  feather *= feather;
+  feather *= feather;
   float alpha = feather * vFade * uOpacity;
   if (alpha < 0.002) discard;
-  gl_FragColor = vec4(0.56, 0.57, 0.57, alpha);
+  gl_FragColor = vec4(0.64, 0.65, 0.66, alpha);
 }`;
