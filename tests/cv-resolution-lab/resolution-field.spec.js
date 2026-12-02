@@ -29,12 +29,13 @@ test('combined renderer and actual Hand model: matched resolution, small and mul
    window.createImageBitmap=async(source,...args)=>{
      if(!(source instanceof HTMLVideoElement))return nativeBitmap(source,...args);
      const before=performance.now();
+     const {mode:phase,scale,dual}=window.__fieldQA;
      if(edge!==null){
        const scale=edge>0?Math.min(1,edge/Math.max(source.videoWidth,source.videoHeight)):1;
        args=scale<1?[{resizeWidth:Math.round(source.videoWidth*scale),resizeHeight:Math.round(source.videoHeight*scale),resizeQuality:'medium'}]:[];
      }
      const bitmap=await nativeBitmap(source,...args);
-     lastCapture={bitmapMs:performance.now()-before,width:bitmap.width,height:bitmap.height,phase:window.__fieldQA.mode,scale:window.__fieldQA.scale,dual:window.__fieldQA.dual};
+     lastCapture={bitmapMs:performance.now()-before,width:bitmap.width,height:bitmap.height,phase,scale,dual};
      return bitmap;
    };
    const raf=window.requestAnimationFrame.bind(window);
@@ -182,6 +183,7 @@ test('combined renderer and actual Hand model: matched resolution, small and mul
      for(const scene of [{name:'small',scale:.40,dual:false},{name:'very-small',scale:.25,dual:false},{name:'two-hands',scale:.70,dual:true}]){
        await page.evaluate(()=>{window.__fieldQA.mode='blank';});
        await page.waitForTimeout(1400);
+       const entryCount=await count();
        await page.evaluate(scene=>Object.assign(window.__fieldQA,{mode:'stationary',scale:scene.scale,dual:scene.dual}),scene);
        await page.waitForTimeout(1500);
        const before=await count();
@@ -201,7 +203,8 @@ test('combined renderer and actual Hand model: matched resolution, small and mul
        const rows=await page.evaluate(({first,stationaryEnd,sampleEnd})=>({stationary:window.__fieldQA.stats.samples.slice(first,stationaryEnd),all:window.__fieldQA.stats.samples.slice(first,sampleEnd)}),{first,stationaryEnd,sampleEnd});
        const matching=rows.stationary.filter(x=>x.count===(scene.dual?2:1)).length;
        const area=rows.stationary.map(x=>x.handBoxArea).filter(Number.isFinite).sort((a,b)=>a-b);
-       const item={...scene,stationaryFrames:rows.stationary.length,matching,coverage:rows.stationary.length?matching/rows.stationary.length:0,
+       const totalSceneEvents=(await count())-entryCount;
+       const item={...scene,totalSceneEvents,stationaryFrames:rows.stationary.length,matching,coverage:rows.stationary.length?matching/rows.stationary.length:0,
           medianHandBoxArea:area.length?area[Math.floor(area.length/2)]:null,stationaryEvents,pulses,
           allFrames:rows.all.length,twoHandFrames:rows.all.filter(x=>x.count===2).length,
           ambiguityRejects:rows.all.filter(x=>x.reason==='ambiguous-hands').length,
@@ -212,6 +215,7 @@ test('combined renderer and actual Hand model: matched resolution, small and mul
        expect.soft(item.coverage,scene.name+' detection coverage (predeclared 80% diagnostic target)').toBeGreaterThanOrEqual(.8);
        if(scene.dual){
          expect.soft(pulses,scene.name+' false confirmations').toEqual([0,0,0]);
+         expect.soft(totalSceneEvents,scene.name+' entire scene including entry/warmup').toBe(0);
          expect.soft(item.ambiguityRejects,scene.name+' actual ambiguity rejection').toBeGreaterThan(0);
        }else{
          expect.soft(pulses,scene.name+' exactly once controlled gestures').toEqual([1,1,1]);

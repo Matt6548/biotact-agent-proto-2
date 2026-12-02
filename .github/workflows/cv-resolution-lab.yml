@@ -18,6 +18,13 @@ jobs:
         block: [a, b, c]
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: Exact specialist HEAD
+        shell: bash
+        run: |
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha }}"
+          echo "CV_EXACT_HEAD $(git rev-parse HEAD)"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
