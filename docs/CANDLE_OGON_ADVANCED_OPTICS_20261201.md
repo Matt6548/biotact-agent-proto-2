@@ -1,0 +1,19 @@
+# OGON V3.4 — optical depth / render competition lab
+
+Assignment: PR #9 comment 7253380440; exact base 636de11b7f03dfd04fdb19c21a5d31dad56e5993. Read Advanced Labs and BOSH Engineer V2. P1 scoped optimization, not a new engine or product. Baseline field run 46166699239 failed 0/3 pulses; 502/502 detected, median result gap 152.9 ms, 121 low-fps rejects, 65.053s stationary zero events, no egress (BOSH report). No causal attribution to renderer.
+
+## Research and design decision
+- Thomsen et al., Soot measurements in candle flames, Experimental Thermal and Fluid Science 82 (2017), 116–123: https://www.sciencedirect.com/science/article/abs/pii/S0894177716303053 ; Consensus search and record fetch also used.
+- Verdugo et al., Scientific Reports 10, 11364 (2020), https://doi.org/10.1038/s41598-020-68256-z : incandescent soot and spatial variations. Qualitative inspiration only; our normalized values are NOT temperatures or soot concentration.
+- gddickinson/candle_flame @ d17ee4defde1b4bb8c1ad76c85aa77f5f955418a, full MIT LICENSE checked; inspected candle/web/static/flame_shaders.js (temperature/age-driven particle color and opacity). https://github.com/gddickinson/candle_flame/tree/d17ee4defde1b4bb8c1ad76c85aa77f5f955418a
+- LucaAngioloni/SmokeGL @ e6d7ed7c5dca32ff681f270afbef1313abde0818, full MIT LICENSE checked; source tree and prior BOSH research used. https://github.com/LucaAngioloni/SmokeGL/tree/e6d7ed7c5dca32ff681f270afbef1313abde0818
+- No third-party code, models, textures or assets copied. Particle volume and ray marching rejected for this scoped iteration: unknown overdraw and competition with CV. No architecture approval claimed.
+
+Analytic chord through an elliptical cross-section: c=sqrt(max(0,1-(r/1.07)^2)), alpha=1-exp(-k*c). This is a normalized optical heuristic inspired by emission/absorption, not CFD or physical radiometry. Early discard outside silhouette. Existing root, bend, compression, extinction, dark base and blue foot stay. Supplementary shell count: off/high=2, balanced=1, low/minimum=0. Core and glow remain at every tier. Smaller tessellation (not lower pixel budget), contact shadow integrated into table fragment only within its footprint, local warm wax cue via existing material's emissive term, smoke anchored to actual wick. No CV/gates/governor/FOV/API changes. The 46° composition is retained.
+
+## Evidence
+- Existing scoped visual CI: full unit/build + four viewport and lifecycle tests.
+- Paired lab on one CI runner: exact baseline and candidate, same lockfile, Chromium and same fixed scene at 390x589 / 1094x639, balanced/low/minimum, 24 actual render calls per condition. Screenshots + draw calls/triangles/pixels, CPU submit p50/p90 and actual render-gap p90 (NOT GPU timing). Forced tier only in isolated QA; runtime governor unchanged.
+- Same runner sequential actual CPU Hand model field chain using existing test and pinned public transformed photo; same preparation, no changed CV tests. Retain failures and per-tier p50/p90 inference/gap, pixels, coverage, stationarity, external attempts/traffic, confirmed pulses and stop outcome. One pair is insufficient to establish run-to-run variability. No claim of cadence improvement unless evidence supports it; release HOLD if inconclusive. Existing 65s gate not weakened.
+- Real Redmi, actual human motion, hardware GPU/optical latency and wax/combustion physical validation BLOCKED. No private screenshots. No deploy or merge.
+- Tools actually used: Agent Reach skill via native web/GitHub, GitHub, Consensus search/fetch, GitHub Actions + Playwright test code. Undermind not used (no workspace verified); Context7, Chrome DevTools, Superpowers and independent Elephant/Goldfish not available as verified tools; optional Higgsfield not needed (not evidence). No claim of independent EGM review.

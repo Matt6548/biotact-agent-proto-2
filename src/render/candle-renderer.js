@@ -14,7 +14,39 @@ const CANDLE_FOCUS = [0, 0.74, 0];
 export function approachVisual(value, target, rate, dt) {
   return target + (value - target) * Math.exp(-rate * Math.max(0, dt));
 }
+// Preserve the existing tracking governor and its thresholds. Only visual detail changes.
+export function flameShellCount(tier) {
+  return tier === "minimum" || tier === "low" ? 0 : tier === "balanced" ? 1 : 2;
+}
 const finiteClamp = (value, min, max) => Number.isFinite(value) ? clamp(value, min, max) : 0;
+
+// Four seconds of bounded visual smoke, with a finite emission window.
+// Progress is elapsed fraction after flame collapse, not a real combustion rate.
+export function smokeAge(progress, index, count) {
+  const phase = index / Math.max(1, count - 1);
+  return finiteClamp(progress * 1.65 - phase * 0.55, 0, 1);
+}
+export function smokeOpacityAt(progress) {
+  const t = finiteClamp(progress, 0, 1);
+  const ramp = clamp(t / 0.12, 0, 1);
+  return 0.58 * (1 - t) * ramp * ramp * (3 - 2 * ramp);
+}
+
+// Normalized visual plume, not real fluid/airflow measurements. A shared
+// centreline gives adjacent sprites a continuous rising strand; diffusion
+// grows with age rather than independent wide oscillation at the root.
+export function smokePosition(age, elapsed, direction, seed, out, offset) {
+  const a = finiteClamp(age, 0, 1);
+  const d = finiteClamp(direction, -1, 1);
+  const t = Number.isFinite(elapsed) ? elapsed : 0;
+  const bend = Math.sin(t * 1.12 - a * 5.2);
+  const spread = a * a * seed.spread * 0.45;
+  out[offset] = -0.015 + d * a * a * 0.32
+    + 0.15 * a * a * bend + Math.sin(seed.phase) * spread;
+  out[offset + 1] = 1.346 + a * (1.12 + 0.10 * (seed.speed - 0.9));
+  out[offset + 2] = 0.018 + 0.09 * a * a * Math.cos(t * 0.78 - a * 4.1)
+    + Math.cos(seed.phase) * spread * 0.65;
+}
 
 // Keep the full candle and tray in the default composition, including
 // a reserve for the shader's bending flame. Manual orbit/zoom is unchanged.
@@ -110,7 +142,18 @@ export class CandleRenderer {
             float flicker = 0.975 + 0.025 * sin(uTime * 7.6);
             vec3 graphite = vec3(0.073, 0.068, 0.070);
             vec3 reflectedAmber = vec3(0.185, 0.101, 0.048);
-            gl_FragColor = vec4(graphite + reflectedAmber * pool * flicker * uAlive, 1.0);
+            // Fold the existing soft contact shadow into the table pass.
+            // Local plane y maps to -world z after the floor rotation.
+            vec2 q = (vPosition - vec2(0.05, -0.035)) / vec2(3.15, 2.65) * vec2(1.25, 1.15);
+            float edge = max(abs(q.x / 1.25), abs(q.y / 1.15));
+            float shadow = 0.0;
+            if (edge < 0.50) {
+              float d = dot(q, q);
+              shadow = (0.19 * exp(-8.5 * d) + 0.14 * exp(-28.0 * d))
+                * (1.0 - smoothstep(0.40, 0.50, edge));
+            }
+            vec3 lit = graphite + reflectedAmber * pool * flicker * uAlive;
+            gl_FragColor = vec4(mix(lit, vec3(0.023, 0.017, 0.014), shadow), 1.0);
           }`,
         toneMapped: false,
       }),
@@ -119,30 +162,6 @@ export class CandleRenderer {
     floor.position.y = -1.23;
     floor.receiveShadow = false;
     this.scene.add(floor);
-
-    const contactShadow = new THREE.Mesh(
-      new THREE.PlaneGeometry(3.15, 2.65),
-      new THREE.ShaderMaterial({
-        transparent: true,
-        depthWrite: false,
-        toneMapped: false,
-        vertexShader: "varying vec2 vUv; void main(){vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}",
-        fragmentShader: `
-          varying vec2 vUv;
-          void main() {
-            vec2 p = (vUv - vec2(0.5)) * vec2(1.25, 1.15);
-            float d = dot(p, p);
-            float broad = exp(-8.5 * d);
-            float nearBase = exp(-28.0 * d);
-            float alpha = 0.19 * broad + 0.14 * nearBase;
-            gl_FragColor = vec4(0.023, 0.017, 0.014, alpha);
-          }`,
-      }),
-    );
-    contactShadow.rotation.x = -Math.PI / 2;
-    // 0.011 above table avoids z-fighting while still below the tray.
-    contactShadow.position.set(0.05, -1.219, 0.035);
-    this.scene.add(contactShadow);
 
     const tray = new THREE.Mesh(
       new THREE.CylinderGeometry(0.80, 0.84, 0.11, 64),
@@ -167,6 +186,19 @@ export class CandleRenderer {
         emissive: 0x57310f, emissiveIntensity: 0.085,
       }),
     );
+    // Cheap local wax transmission cue: warm emissive contribution is
+    // concentrated at the thinner rim/pool, not uniformly across the pillar.
+    // No screen-space refraction, texture, additional mesh or render pass.
+    this.candle.material.onBeforeCompile = shader => {
+      shader.vertexShader = shader.vertexShader
+        .replace("#include <common>", "#include <common>\nvarying float vWaxWarmth;")
+        .replace("#include <begin_vertex>", "#include <begin_vertex>\nvWaxWarmth = smoothstep(0.20, 1.08, position.y);");
+      shader.fragmentShader = shader.fragmentShader
+        .replace("#include <common>", "#include <common>\nvarying float vWaxWarmth;")
+        .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor *= mix(1.0, 0.58, vWaxWarmth * vWaxWarmth);")
+        .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance *= mix(0.22, 1.55, vWaxWarmth);");
+    };
+    this.candle.material.customProgramCacheKey = () => "ogon-wax-warmth-v3";
     this.candle.castShadow = false;
     this.candle.receiveShadow = false;
     this.scene.add(this.candle);
@@ -213,7 +245,7 @@ export class CandleRenderer {
     this.flameGroup = new THREE.Group();
     // Root at the actual charred wick tip; yaw-only billboard preserves world vertical.
     this.flameGroup.position.copy(this.ember.position);
-    const glow = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 1.9, 10, 16), glowMaterial);
+    const glow = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 1.9, 4, 8), glowMaterial);
     glow.position.y = 0.65;
     glow.renderOrder = 2;
     this.flameGroup.add(glow);
@@ -225,7 +257,7 @@ export class CandleRenderer {
       [0.55, 1.15, 0, 0],
     ]) {
       const shell = new THREE.Mesh(
-        new THREE.PlaneGeometry(0.94, 1.31, 10, 18),
+        new THREE.PlaneGeometry(0.94, 1.31, 4, 12),
         new THREE.ShaderMaterial({
           vertexShader: flameVertexShader, fragmentShader: flameFragmentShader,
           uniforms: {
@@ -244,7 +276,7 @@ export class CandleRenderer {
       this.flameShells.push(shell);
       this.flameGroup.add(shell);
     }
-    this.flamePlane = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 1.30, 14, 24), flameMaterial);
+    this.flamePlane = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 1.30, 6, 16), flameMaterial);
     this.flamePlane.position.y = 0.65;
     this.flamePlane.renderOrder = 4;
     this.flameGroup.add(this.flamePlane);
@@ -353,17 +385,14 @@ export class CandleRenderer {
     const ages = this.smokeGeometry.attributes.aAge.array;
     for (let i = 0; i < this.smokeSeeds.length; i += 1) {
       const seed = this.smokeSeeds[i];
-      const age = clamp(progress * 1.45 - i / this.smokeSeeds.length * 0.67, 0, 1);
+      const age = smokeAge(progress, i, this.smokeSeeds.length);
       ages[i] = age;
-      const direction = finiteClamp(this.smokeDirection, -1, 1);
-      positions[i * 3] = -0.015 + Math.sin(elapsed * 1.12 + seed.phase) * seed.spread * age
-        + direction * age * age * 0.32;
-      positions[i * 3 + 1] = 1.346 + age * (0.50 + seed.speed * 0.73);
-      positions[i * 3 + 2] = Math.cos(elapsed * 0.78 + seed.phase) * seed.spread * 0.65 * age;
+      smokePosition(age, elapsed, this.smokeDirection, seed, positions, i * 3);
     }
     this.smokeGeometry.attributes.position.needsUpdate = true;
     this.smokeGeometry.attributes.aAge.needsUpdate = true;
-    this.smokeUniforms.uOpacity.value = this.smokeLife * 0.44;
+    this.smokeUniforms.uOpacity.value = smokeOpacityAt(progress);
+    if (this.smoke) this.smoke.visible = this.smokeLife > 0;
   }
 
   updateAirPulse(dt, elapsed) {
@@ -400,6 +429,13 @@ export class CandleRenderer {
     this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(width, height, false);
+    this.applyVisualDetail();
+  }
+
+  applyVisualDetail() {
+    const tier = this.trackingBudget.active ? this.trackingBudget.tier.name : "off";
+    const count = flameShellCount(tier);
+    this.flameShells.forEach((shell, i) => { shell.visible = i < count; });
   }
 
   setTrackingBudget(active) {
@@ -494,6 +530,7 @@ export class CandleRenderer {
       smokeOpacity: this.smokeUniforms?.uOpacity.value ?? 0,
       emberHeat: this.emberHeat ?? 0,
       cameraFov: this.camera?.fov ?? 46,
+      visibleShells: this.flameShells?.filter(shell => shell.visible).length ?? 0,
     };
   }
 

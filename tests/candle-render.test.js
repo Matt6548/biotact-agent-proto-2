@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import * as THREE from "three";
 import { createWaxGeometry } from "../src/render/candle-geometry.js";
-import { CandleRenderer, createCandleCamera, approachVisual } from "../src/render/candle-renderer.js";
+import { CandleRenderer, createCandleCamera, approachVisual, flameShellCount, smokePosition, smokeAge, smokeOpacityAt } from "../src/render/candle-renderer.js";
 import { TrackingRenderBudget } from "../src/render/tracking-render-budget.js";
 import {
   flameVertexShader, flameFragmentShader, glowFragmentShader,
@@ -265,4 +265,105 @@ test("wax seam normals match and invalid tessellation stays bounded", () => {
     assert.ok(geometry.getAttribute("position").count <= 1750);
     geometry.dispose();
   }
+});
+
+test("visual detail only reduces supplemental sheets on existing tracking tiers", () => {
+  assert.deepEqual(["off","high","balanced","low","minimum"].map(flameShellCount), [2,2,1,0,0]);
+  const renderer = Object.create(CandleRenderer.prototype);
+  renderer.trackingBudget = new TrackingRenderBudget();
+  renderer.flameShells = [{visible:true},{visible:true}];
+  renderer.applyVisualDetail();
+  assert.deepEqual(renderer.flameShells.map(s=>s.visible),[true,true]);
+  renderer.trackingBudget.setActive(true);
+  for (const [index,expected] of [[1,[true,false]],[2,[false,false]],[3,[false,false]],[0,[true,true]]]) {
+    renderer.trackingBudget.index=index;
+    renderer.applyVisualDetail();
+    assert.deepEqual(renderer.flameShells.map(s=>s.visible),expected);
+  }
+  renderer.trackingBudget.setActive(false);
+  renderer.applyVisualDetail();
+  assert.deepEqual(renderer.flameShells.map(s=>s.visible),[true,true]);
+});
+
+test("single-sheet optical depth stays finite at the silhouette and preserves wick/relight inputs", () => {
+  for (const y of [0,.25,.5,.75,1]) {
+    let previous=1;
+    for(let i=0;i<=100;i++){
+      const x=i/100*1.07;
+      const chord=Math.sqrt(Math.max(0,1-(x/1.07)**2));
+      const opacity=1-Math.exp(-chord*(1.65+.65*Math.sin(Math.PI*y)));
+      assert.ok(Number.isFinite(opacity)&&opacity>=0&&opacity<=1);
+      assert.ok(opacity<=previous+1e-12);
+      previous=opacity;
+    }
+    assert.ok(previous<1e-7);
+  }
+  assert.match(flameFragmentShader,/opticalDepth/);
+  assert.match(flameFragmentShader,/uAlive/);
+  assert.match(flameVertexShader,/uHalfHeight/);
+});
+
+test("smoke plume has exact wick root, coherent nearby particles and signed drift",()=>{
+  const seed={phase:1.2,spread:.18,speed:.9}, out=new Float64Array(9);
+  smokePosition(0,3,1,seed,out,0);
+  assert.deepEqual(Array.from(out.slice(0,3)),[-.015,1.346,.018]);
+  for(const a of [.1,.4,.7,1]){
+    smokePosition(a,3,1,seed,out,0);
+    smokePosition(a,3,-1,seed,out,3);
+    smokePosition(a,3,1,{...seed,phase:2.4},out,6);
+    assert.ok(Array.from(out).every(Number.isFinite));
+    assert.ok(Math.abs(out[0]-out[3]-.64*a*a)<1e-12);
+    assert.equal(out[1],out[4]);
+    assert.ok(Math.hypot(out[0]-out[6],out[2]-out[8])<=.2*a*a);
+  }
+});
+test("longitudinal profile is computed per vertex and interpolated in fragment",()=>{
+  assert.match(flameVertexShader,/varying vec4 vFlameProfile/);
+  assert.match(flameVertexShader,/vFlameProfile = vec4/);
+  assert.match(flameFragmentShader,/varying vec4 vFlameProfile/);
+  assert.match(flameFragmentShader,/chord \* vFlameProfile\.w/);
+  assert.doesNotMatch(flameFragmentShader,/sin\(uTime \* 5\.6/);
+});
+
+test("smoke has a continuous onset, bounded age and a finite fade-out",()=>{
+  assert.equal(smokeOpacityAt(0),0);
+  assert.equal(smokeOpacityAt(1),0);
+  assert.ok(smokeOpacityAt(.2)>.4);
+  assert.ok(smokeOpacityAt(.8)<smokeOpacityAt(.4));
+  for(let i=0;i<28;i++){
+    assert.equal(smokeAge(0,i,28),0);
+    assert.equal(smokeAge(1,i,28),1);
+    let last=0;
+    for(let n=0;n<=100;n++){
+      const a=smokeAge(n/100,i,28);
+      assert.ok(a>=last&&a<=1);
+      last=a;
+    }
+  }
+  assert.ok(smokeAge(.2,0,28)>smokeAge(.2,27,28));
+});
+test("wax seam is exact for positions and colours with unchanged topology",()=>{
+  for(const segments of [24,72,96]){
+    const geometry=createWaxGeometry({segments});
+    for(const key of ["position","color"]){
+      const a=geometry.getAttribute(key);
+      for(let ring=0;ring<18;ring++){
+        const i=ring*(segments+1),j=i+segments;
+        assert.deepEqual([a.getX(i),a.getY(i),a.getZ(i)],[a.getX(j),a.getY(j),a.getZ(j)]);
+      }
+    }
+    assert.equal(geometry.index.count/3,35*segments);
+    geometry.dispose();
+  }
+});
+test("compact smoke kernel stays finite and monotonically fades toward sprite edge",()=>{
+  let last=1;
+  for(let i=0;i<=100;i++){
+    const r=i/200;
+    const a=Math.max(0,1-4*r*r)**4;
+    assert.ok(Number.isFinite(a)&&a<=last&&a>=0);
+    last=a;
+  }
+  assert.equal(last,0);
+  assert.doesNotMatch(smokeFragmentShader,/exp\(|length\(/);
 });

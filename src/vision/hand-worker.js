@@ -96,6 +96,7 @@ self.onmessage=async({data})=>{
   if(!landmarker||processing||disposed||guard?.blocked){bitmap?.close?.();return;}
   processing=true;
   const started=performance.now();
+  const workerReceivedAt=performance.timeOrigin+started;
   try{
     phase='inference';
     const delegateUsed=activeDelegate;
@@ -124,6 +125,7 @@ self.onmessage=async({data})=>{
     // Only transient numeric landmarks cross to the main thread, never pixels.
     self.postMessage({type:'result',timestampMs:data.timestampMs,
       inferenceMs,delegateUsed,delegate:activeDelegate,delegateChanged,switchInitMs,
+      workerReceivedAt,workerFinishedAt:performance.timeOrigin+performance.now(),
       hands:delegateChanged?[]:(result.landmarks??[]),
       landmarks:null,worldLandmarks:null});
   }catch(error){self.postMessage({type:'detect-error',error:String(error?.message||error)});}
