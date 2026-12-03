@@ -9,6 +9,8 @@ const within = (n, lo, hi) => Number.isFinite(n) && n >= lo && n <= hi;
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const MAX_GAP_MS = 180;
 const MIN_PALM_WIDTH = .028, MIN_PALM_HEIGHT = .035;
+// Conservative re-acquisition after OBSERVED multiple hands, not identity tracking.
+const AMBIGUITY_SETTLE_MS = 650;
 // A bounded timing allowance compensates for sparse samples, not slow motion.
 const windowMs = cadence => clamp(650 + 5 * Math.max(0,cadence-33),650,1250);
 
@@ -61,11 +63,16 @@ export class HandForwardAnalyzer {
     this.peakCenter = null;
     this.cadenceMs = 33;
     this.lastFrameAt = null;
+    this.ambiguityRecovery = null;
   }
-  reject(reason) {
+  reject(reason, keepRecoveryAnchor = false) {
     const lastStrikeAt = this.lastStrikeAt;
     const lastFrameAt = this.lastFrameAt;
+    const recovery = this.ambiguityRecovery;
     this.resetMotionState();
+    // Missing/invalid/rewound frames never clear a known ambiguity or accrue
+    // settling time. Explicit session reset is the only external reset.
+    if(recovery) this.ambiguityRecovery = keepRecoveryAnchor ? recovery : {anchor:null,lastAt:null};
     this.lastFrameAt = lastFrameAt;
     this.lastStrikeAt = lastStrikeAt; // a lost hand must not bypass cooldown
     return {quality:{ok:false,reasons:[reason]}, strike:null, previewMotion:null, metrics:null, trackingReset:true};
@@ -81,7 +88,10 @@ export class HandForwardAnalyzer {
     if (this.lastFrameAt!==null && timestampMs<=this.lastFrameAt) return this.reject('tracking-gap');
     this.lastFrameAt=timestampMs;
     // Two hands can belong to separate people, and the API has no identity guarantee.
-    if (!Array.isArray(hands) || hands.length !== 1) return this.reject(hands?.length > 1 ? 'ambiguous-hands' : 'hand-not-visible');
+    if (!Array.isArray(hands) || hands.length !== 1) {
+      if(Array.isArray(hands) && hands.length>1) this.ambiguityRecovery={anchor:null,lastAt:null};
+      return this.reject(hands?.length > 1 ? 'ambiguous-hands' : 'hand-not-visible');
+    }
     const geom = handGeometry(hands[0]);
     if (!geom) {
       const rejected=this.reject('hand-partly-hidden');
@@ -89,6 +99,26 @@ export class HandForwardAnalyzer {
       return rejected;
     }
     if (Number.isFinite(fps) && fps < 7) return this.reject('low-tracking-fps');
+    if (this.ambiguityRecovery) {
+      const recovery=this.ambiguityRecovery, anchor=recovery.anchor;
+      // Require a continuous, observed, quiet single-hand interval. Reuse
+      // the existing recovery scale tolerance and direction dead zone.
+      // No assumption that a second hand is physically absent.
+      const stable=anchor && Number.isFinite(fps) && fps>=7 &&
+        timestampMs-recovery.lastAt<=MAX_GAP_MS &&
+        Math.abs(Math.log(geom.width/anchor.width))<=Math.log(1.085) &&
+        Math.abs(Math.log(geom.height/anchor.height))<=Math.log(1.085) &&
+        dist(geom.center,anchor.center)<=.025;
+      if(!stable){
+        recovery.anchor=Number.isFinite(fps)&&fps>=7?{...geom,t:timestampMs}:null;
+        recovery.lastAt=timestampMs;
+        return this.reject('ambiguous-hands',true);
+      }
+      recovery.lastAt=timestampMs;
+      if(timestampMs-anchor.t<AMBIGUITY_SETTLE_MS)return this.reject('ambiguous-hands',true);
+      this.ambiguityRecovery=null;
+      // Re-prime on this observation only; no accumulated movement.
+    }
     if (!this.prev) {
       this.prev = {...geom,t:timestampMs};
       return {quality:{ok:true,reasons:[]},strike:null,metrics:{relativeScale:1},trackingPrimed:true};

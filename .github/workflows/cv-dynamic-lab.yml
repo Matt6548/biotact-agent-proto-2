@@ -1,0 +1,72 @@
+name: CV V3.5 dynamic ambiguity and recovery
+on:
+  pull_request:
+    branches: [qa/bosh-v35-combined-20261203]
+    paths:
+      - 'src/vision/hand-forward-analyzer.js'
+      - 'tests/hand-dynamic-recovery.test.js'
+      - 'tests/cv-dynamic-lab/**'
+      - 'tests/fixtures/hand-v35-combined-baseline.js'
+      - 'playwright.cv-dynamic.config.js'
+      - '.github/workflows/cv-dynamic-lab.yml'
+permissions:
+  contents: read
+jobs:
+  dynamic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        edge: [640, 480, 320]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: Verify exact HEAD
+        run: test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha }}"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund
+      - name: Unit tests
+        shell: bash
+        run: |
+          set -o pipefail
+          mkdir -p cv-dynamic-evidence
+          npm test | tee cv-dynamic-evidence/node.log
+      - run: npm run build
+      - run: node scripts/prepare-hand-landmarker-assets.mjs
+      - name: Pinned public photo
+        shell: bash
+        run: |
+          curl --fail --silent --show-error --max-time 60 https://storage.googleapis.com/mediapipe-tasks/gesture_recognizer/thumbs_up.jpg -o "$RUNNER_TEMP/hand-field-fixture.jpg"
+          echo "2aee0e3a69ba5f0d3287597e61d265f4f3ac2a44ccec198dddd2639b0c8ef7ba  $RUNNER_TEMP/hand-field-fixture.jpg" | sha256sum -c -
+          echo "HAND_FIELD_FIXTURE=$RUNNER_TEMP/hand-field-fixture.jpg" >> "$GITHUB_ENV"
+      - run: npx playwright install --with-deps chromium
+      - run: npx vite build --config tests/cv-dynamic-lab/vite.config.js
+      - name: Actual local worker dynamic cases
+        env:
+          DYNAMIC_EDGE: ${{ matrix.edge }}
+        run: npx playwright test --config playwright.cv-dynamic.config.js
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cv-dynamic-${{ matrix.edge }}
+          path: cv-dynamic-evidence/
+          retention-days: 7
+      - name: Existing combined renderer / camera full-chain strict gate
+        if: always()
+        env:
+          VITE_CANDLE_HAND_FIELD: '1'
+          CV_PROFILE: candidate
+        run: |
+          npx vite build --config tests/hand-field/vite.config.js
+          npx playwright test --config playwright.hand-field.config.js chain-field.spec.js
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cv-dynamic-combined-${{ matrix.edge }}
+          path: hand-field-evidence/
+          if-no-files-found: warn
+          retention-days: 7
