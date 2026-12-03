@@ -61,12 +61,15 @@ export class HandForwardAnalyzer {
     this.peakCenter = null;
     this.cadenceMs = 33;
     this.lastFrameAt = null;
+    this.ambiguityUntil = -Infinity;
   }
   reject(reason) {
     const lastStrikeAt = this.lastStrikeAt;
     const lastFrameAt = this.lastFrameAt;
+    const ambiguityUntil = this.ambiguityUntil;
     this.resetMotionState();
     this.lastFrameAt = lastFrameAt;
+    this.ambiguityUntil = ambiguityUntil;
     this.lastStrikeAt = lastStrikeAt; // a lost hand must not bypass cooldown
     return {quality:{ok:false,reasons:[reason]}, strike:null, previewMotion:null, metrics:null, trackingReset:true};
   }
@@ -81,7 +84,14 @@ export class HandForwardAnalyzer {
     if (this.lastFrameAt!==null && timestampMs<=this.lastFrameAt) return this.reject('tracking-gap');
     this.lastFrameAt=timestampMs;
     // Two hands can belong to separate people, and the API has no identity guarantee.
-    if (!Array.isArray(hands) || hands.length !== 1) return this.reject(hands?.length > 1 ? 'ambiguous-hands' : 'hand-not-visible');
+    if (Array.isArray(hands) && hands.length > 1) {
+      this.ambiguityUntil = Math.max(this.ambiguityUntil, timestampMs + 450);
+      return this.reject('ambiguous-hands');
+    }
+    if (!Array.isArray(hands) || hands.length !== 1) return this.reject('hand-not-visible');
+    // A brief single-hand output after observed ambiguity is not evidence
+    // that the other hand actually left. Never carry motion across this gap.
+    if (timestampMs < this.ambiguityUntil) return this.reject('ambiguous-hands');
     const geom = handGeometry(hands[0]);
     if (!geom) {
       const rejected=this.reject('hand-partly-hidden');

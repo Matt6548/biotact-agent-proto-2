@@ -1,0 +1,40 @@
+name: CV V3.5 ambiguity recovery lab
+on:
+  pull_request:
+    branches: [qa/bosh-v35-combined-20261203]
+permissions:
+  contents: read
+jobs:
+  paired:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        edge: [320, 480, 640]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - run: test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha }}"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund
+      - run: npm test
+      - run: npm run build
+      - run: node scripts/prepare-hand-landmarker-assets.mjs
+      - run: |
+          curl --fail --silent --show-error --max-time 60 https://storage.googleapis.com/mediapipe-tasks/gesture_recognizer/thumbs_up.jpg -o "$RUNNER_TEMP/hand-fixture.jpg"
+          echo "HAND_FIXTURE_PATH=$RUNNER_TEMP/hand-fixture.jpg" >> "$GITHUB_ENV"
+      - run: npx playwright install --with-deps chromium
+      - run: npx vite build --config tests/cv-ambiguity/vite.config.js
+      - run: npx playwright test --config playwright.cv-ambiguity.config.js
+        env:
+          CV_EDGE: ${{ matrix.edge }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cv-ambiguity-${{ matrix.edge }}
+          path: cv-ambiguity-evidence/
+          if-no-files-found: warn
