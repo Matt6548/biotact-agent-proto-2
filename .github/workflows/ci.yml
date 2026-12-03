@@ -8,6 +8,7 @@ on:
     branches:
       - main
       - martial-training-lab
+      - integration/candle-v2-review-20261124
 
 permissions:
   contents: read

@@ -12,7 +12,7 @@ export function createHandForwardPractice({mirrorX=true,delegate='CPU',engine,tr
     ...options,
     engine:engine??new FreePracticeEngine({analyzer:new HandForwardAnalyzer({mirrorX})}),
     trackerFactory:trackerFactory??((args)=>new PoseTracker({
-      ...args,workerInit:{delegate},workerFactory:()=>new Worker(new URL('./hand-worker.js',import.meta.url),{type:'module'}),
+      ...args,maxInputEdge:480,workerInit:{delegate},workerFactory:()=>new Worker(new URL('./hand-worker.js',import.meta.url),{type:'module'}),
     })),
   });
 }

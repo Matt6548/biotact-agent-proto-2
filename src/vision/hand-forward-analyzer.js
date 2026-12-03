@@ -8,6 +8,9 @@ const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const within = (n, lo, hi) => Number.isFinite(n) && n >= lo && n <= hi;
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const MAX_GAP_MS = 180;
+const MIN_PALM_WIDTH = .028, MIN_PALM_HEIGHT = .035;
+// Conservative re-acquisition after OBSERVED multiple hands, not identity tracking.
+const AMBIGUITY_SETTLE_MS = 650;
 // A bounded timing allowance compensates for sparse samples, not slow motion.
 const windowMs = cadence => clamp(650 + 5 * Math.max(0,cadence-33),650,1250);
 
@@ -18,12 +21,26 @@ function handGeometry(points) {
   if (core.some((p) => !within(p.x, 0.025, .975) || !within(p.y, .025, .975))) return null;
   const width = dist(points[5], points[17]);
   const height = dist(points[0], points[9]);
-  if (!within(width, .028, .62) || !within(height, .035, .67) ||
+  if (!within(width, MIN_PALM_WIDTH, .62) || !within(height, MIN_PALM_HEIGHT, .67) ||
       !within(width / height, .42, 2.45)) return null;
   const center = {x:(points[0].x+points[5].x+points[9].x+points[17].x)/4,
     y:(points[0].y+points[5].y+points[9].y+points[17].y)/4};
   if (!within(center.x, .12, .88) || !within(center.y, .12, .88)) return null;
   return {center, width, height, scale: Math.sqrt(width * height)};
+}
+
+// Advisory only: never infer size from a missing hand or admit rejected input.
+export function inspectHandFraming(hands) {
+  if (!Array.isArray(hands) || hands.length === 0) return {hint:'not-visible'};
+  if (hands.length !== 1) return {hint:'ambiguous'};
+  const p=hands[0];
+  if (!Array.isArray(p)||p.length!==21||p.some(v=>!v||!within(v.x,-.04,1.04)||!within(v.y,-.04,1.04)||!Number.isFinite(v.z))) return {hint:'uncertain'};
+  const core=[0,5,9,17].map(i=>p[i]);
+  if(core.some(v=>!within(v.x,.025,.975)||!within(v.y,.025,.975))) return {hint:'uncertain'};
+  const width=dist(p[5],p[17]),height=dist(p[0],p[9]);
+  const cx=core.reduce((s,v)=>s+v.x,0)/4,cy=core.reduce((s,v)=>s+v.y,0)/4;
+  const validShape=within(width/height,.42,2.45)&&within(cx,.12,.88)&&within(cy,.12,.88)&&width<=.62&&height<=.67;
+  return {hint:validShape&&(width<MIN_PALM_WIDTH||height<MIN_PALM_HEIGHT)?'too-small':handGeometry(p)?'within-geometry':'uncertain',width,height};
 }
 
 export class HandForwardAnalyzer {
@@ -46,11 +63,16 @@ export class HandForwardAnalyzer {
     this.peakCenter = null;
     this.cadenceMs = 33;
     this.lastFrameAt = null;
+    this.ambiguityRecovery = null;
   }
-  reject(reason) {
+  reject(reason, keepRecoveryAnchor = false) {
     const lastStrikeAt = this.lastStrikeAt;
     const lastFrameAt = this.lastFrameAt;
+    const recovery = this.ambiguityRecovery;
     this.resetMotionState();
+    // Missing/invalid/rewound frames never clear a known ambiguity or accrue
+    // settling time. Explicit session reset is the only external reset.
+    if(recovery) this.ambiguityRecovery = keepRecoveryAnchor ? recovery : {anchor:null,lastAt:null};
     this.lastFrameAt = lastFrameAt;
     this.lastStrikeAt = lastStrikeAt; // a lost hand must not bypass cooldown
     return {quality:{ok:false,reasons:[reason]}, strike:null, previewMotion:null, metrics:null, trackingReset:true};
@@ -66,10 +88,37 @@ export class HandForwardAnalyzer {
     if (this.lastFrameAt!==null && timestampMs<=this.lastFrameAt) return this.reject('tracking-gap');
     this.lastFrameAt=timestampMs;
     // Two hands can belong to separate people, and the API has no identity guarantee.
-    if (!Array.isArray(hands) || hands.length !== 1) return this.reject(hands?.length > 1 ? 'ambiguous-hands' : 'hand-not-visible');
+    if (!Array.isArray(hands) || hands.length !== 1) {
+      if(Array.isArray(hands) && hands.length>1) this.ambiguityRecovery={anchor:null,lastAt:null};
+      return this.reject(hands?.length > 1 ? 'ambiguous-hands' : 'hand-not-visible');
+    }
     const geom = handGeometry(hands[0]);
-    if (!geom) return this.reject('hand-partly-hidden');
+    if (!geom) {
+      const rejected=this.reject('hand-partly-hidden');
+      if(inspectHandFraming(hands).hint==='too-small') rejected.framingHint='too-small';
+      return rejected;
+    }
     if (Number.isFinite(fps) && fps < 7) return this.reject('low-tracking-fps');
+    if (this.ambiguityRecovery) {
+      const recovery=this.ambiguityRecovery, anchor=recovery.anchor;
+      // Require a continuous, observed, quiet single-hand interval. Reuse
+      // the existing recovery scale tolerance and direction dead zone.
+      // No assumption that a second hand is physically absent.
+      const stable=anchor && Number.isFinite(fps) && fps>=7 &&
+        timestampMs-recovery.lastAt<=MAX_GAP_MS &&
+        Math.abs(Math.log(geom.width/anchor.width))<=Math.log(1.085) &&
+        Math.abs(Math.log(geom.height/anchor.height))<=Math.log(1.085) &&
+        dist(geom.center,anchor.center)<=.025;
+      if(!stable){
+        recovery.anchor=Number.isFinite(fps)&&fps>=7?{...geom,t:timestampMs}:null;
+        recovery.lastAt=timestampMs;
+        return this.reject('ambiguous-hands',true);
+      }
+      recovery.lastAt=timestampMs;
+      if(timestampMs-anchor.t<AMBIGUITY_SETTLE_MS)return this.reject('ambiguous-hands',true);
+      this.ambiguityRecovery=null;
+      // Re-prime on this observation only; no accumulated movement.
+    }
     if (!this.prev) {
       this.prev = {...geom,t:timestampMs};
       return {quality:{ok:true,reasons:[]},strike:null,metrics:{relativeScale:1},trackingPrimed:true};
