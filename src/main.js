@@ -15,6 +15,7 @@ import { CandleTrainingSession } from "./features/candle-training.js";
 import { LiveTrainingAnalyzer } from "./features/live-training.js";
 import { FreePracticeCameraController } from "./features/free-practice.js";
 import { createHandForwardPractice } from "./vision/hand-practice.js";
+import { handFramingMessage } from "./features/hand-framing-message.js";
 
 // Explicit build-time test gate; URL parameters cannot activate Hand mode.
 const handFieldMode=import.meta.env.VITE_CANDLE_HAND_FIELD==="1";
@@ -594,9 +595,7 @@ function updateFreePracticeLive({frame,analysis,strike,response,state,strikeCoun
     cameraCard.dataset.trackingReason=reason;
     cameraCard.dataset.pose=ready?"ready":"adjust";
     qualityEl.textContent=ready?"Кисть в кадре":"Нет уверенного отслеживания";
-    setupState.textContent=ready?"Всё готово · двигайся свободно":
-      reason==="low-tracking-fps"||reason==="tracking-gap"?"Низкая скорость распознавания · снижаем нагрузку":
-      reason==="ambiguous-hands"?"Оставь одну кисть в кадре":"Покажи одну кисть целиком";
+    setupState.textContent=handFramingMessage(analysis);
   }else{
     drawPose(frame.landmarks);
     if(!analysis?.metrics){
