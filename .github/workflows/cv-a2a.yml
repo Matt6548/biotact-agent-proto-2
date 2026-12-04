@@ -37,11 +37,19 @@ jobs:
           printf '%s\n' '{"name":"candle-a2a-quarantine","version":"0.0.0","private":true,"dependencies":{"onnxruntime-web":"1.23.2"}}' > package.json
           npm install --package-lock-only --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
           cp package-lock.json "$GITHUB_WORKSPACE/a2a-evidence/"
+          echo "087cf712c137d14245145203c5e2fbc7ca66052c6aba1640ba3e4f2fc5843e20  package-lock.json" | sha256sum -c -
           npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
           node -v > "$GITHUB_WORKSPACE/a2a-evidence/node-version.txt"
           npm -v > "$GITHUB_WORKSPACE/a2a-evidence/npm-version.txt"
       - name: Static ONNX and asset inventory (no imports or inference)
         run: python3 tests/cv-a2a/inspect.py "$RUNNER_TEMP/a2a" "$GITHUB_WORKSPACE/a2a-evidence"
+      - name: Extra static provenance and notices
+        shell: bash
+        run: |
+          python3 tests/cv-a2a/extra.py "$RUNNER_TEMP/a2a" "$GITHUB_WORKSPACE/a2a-evidence"
+          for spec in onnxruntime-web@1.23.2 onnxruntime-common@1.23.2 guid-typescript@1.0.9; do
+            npm view "$spec" version license repository gitHead dist.integrity --json --fetch-retries=1 --fetch-timeout=20000 > "$GITHUB_WORKSPACE/a2a-evidence/$spec.json"
+          done
       - name: Registry vulnerability audit (isolated lock only)
         shell: bash
         if: always()
