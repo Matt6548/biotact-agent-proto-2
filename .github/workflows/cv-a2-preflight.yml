@@ -1,0 +1,34 @@
+name: CV A2 preflight no weights
+on:
+  pull_request:
+    branches: [qa/bosh-v35-recovery-20261203]
+    paths: ['tests/cv-a2-preflight/**', '.github/workflows/cv-a2-preflight.yml']
+permissions:
+  contents: read
+jobs:
+  preflight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: Exact head and protected file scope
+        run: |
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha }}"
+          git diff --name-only HEAD^ HEAD | tee /tmp/a2-paths
+          test -z "$(grep -Ev '^(tests/cv-a2-preflight/|docs/CV_A2_PREFLIGHT_20261204.md$|.github/workflows/cv-a2-preflight.yml$)' /tmp/a2-paths)"
+      - name: Pure arithmetic and shadow veto tests (no npm install, no weights)
+        shell: bash
+        run: |
+          set -o pipefail
+          mkdir -p cv-a2-preflight-evidence
+          node -v | tee cv-a2-preflight-evidence/node-version.txt
+          node --test tests/cv-a2-preflight/math.test.mjs | tee cv-a2-preflight-evidence/tests.log
+          cp tests/cv-a2-preflight/manifest.json cv-a2-preflight-evidence/
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cv-a2-preflight
+          path: cv-a2-preflight-evidence/
+          retention-days: 30
