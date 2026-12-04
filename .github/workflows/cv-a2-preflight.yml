@@ -26,6 +26,12 @@ jobs:
           node -v | tee cv-a2-preflight-evidence/node-version.txt
           node --test tests/cv-a2-preflight/math.test.mjs | tee cv-a2-preflight-evidence/tests.log
           cp tests/cv-a2-preflight/manifest.json cv-a2-preflight-evidence/
+      - name: Registry metadata only — do not install or fetch package archive
+        shell: bash
+        run: |
+          set -o pipefail
+          npm view onnxruntime-web@1.23.2 version license dist dependencies --json --fetch-retries=1 --fetch-timeout=20000 | tee cv-a2-preflight-evidence/ort-registry.json
+          node --input-type=module -e "import fs from 'node:fs';import assert from 'node:assert/strict';const m=JSON.parse(fs.readFileSync('cv-a2-preflight-evidence/ort-registry.json'));assert.equal(m.version,'1.23.2');assert.equal(m.license,'MIT');assert.match(m.dist.integrity,/^sha512-/);assert.ok(m.dist.unpackedSize>0);console.log('ORT_REGISTRY '+JSON.stringify({version:m.version,license:m.license,integrity:m.dist.integrity,unpackedSize:m.dist.unpackedSize,dependencies:m.dependencies}));"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
