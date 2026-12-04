@@ -1,0 +1,67 @@
+name: CV A1 paired IMAGE VIDEO
+on:
+  pull_request:
+    branches: [qa/bosh-v35-recovery-20261203]
+    paths:
+      - 'tests/cv-a1/**'
+      - 'playwright.cv-a1.config.js'
+      - '.github/workflows/cv-a1.yml'
+permissions:
+  contents: read
+jobs:
+  paired:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [320, 480, 640, 480-long]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: Exact source and protected worker parity
+        run: |
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha }}"
+          node --input-type=module -e "import fs from 'node:fs';import assert from 'node:assert/strict';const a=fs.readFileSync('src/vision/hand-worker.js','utf8').replaceAll(\"'./hand-runtime-policy.js'\",\"'../../src/vision/hand-runtime-policy.js'\").replaceAll(\"'./hand-egress.js'\",\"'../../src/vision/hand-egress.js'\").replace(\"runningMode:'VIDEO'\",\"runningMode:'IMAGE'\").replace('landmarker.detectForVideo(bitmap,data.timestampMs)','landmarker.detect(bitmap)');assert.equal(fs.readFileSync('tests/cv-a1/image-worker.js','utf8').split('\n').slice(1).join('\n'),a);"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund
+      - name: Regression and pinned assets
+        shell: bash
+        run: |
+          set -o pipefail
+          mkdir -p cv-a1-evidence
+          npm test | tee cv-a1-evidence/node.log
+          npm run build
+          node scripts/prepare-hand-landmarker-assets.mjs
+          cp public/models/hand_landmarker.provenance.txt public/mediapipe/hand-0.10.35/provenance.json cv-a1-evidence/
+          { uname -a; lscpu; free -m; } > cv-a1-evidence/runner.txt
+      - name: Pinned public fixtures
+        shell: bash
+        run: |
+          curl --fail --silent --show-error --max-time 60 https://storage.googleapis.com/mediapipe-tasks/gesture_recognizer/thumbs_up.jpg -o "$RUNNER_TEMP/hand.jpg"
+          curl --fail --silent --show-error --max-time 60 https://raw.githubusercontent.com/google-ai-edge/mediapipe-samples/ae95ddbdc3b1d892301cd9656d93ea0e1f6423e6/examples/hand_landmarker/ios/HandLandmarker/images/woman_hands.jpg -o "$RUNNER_TEMP/dual.jpg"
+          echo "HAND_FIELD_FIXTURE=$RUNNER_TEMP/hand.jpg" >> "$GITHUB_ENV"
+          echo "A1_DUAL_FIXTURE=$RUNNER_TEMP/dual.jpg" >> "$GITHUB_ENV"
+      - run: npx playwright install --with-deps chromium
+      - run: npx vite build --config tests/cv-a1/vite.config.js
+      - name: Actual local A1 comparison (retain failed assertions)
+        shell: bash
+        run: |
+          profile=${{ matrix.profile }}
+          edge="$(echo "$profile" | cut -d- -f1)"
+          long=0
+          if [ "$profile" = 480-long ]; then long=1; fi
+          status=0
+          A1_EDGE="$edge" A1_LONG="$long" npx playwright test --config playwright.cv-a1.config.js || status=1
+          node tests/cv-a1/compare.mjs "$edge" || status=1
+          exit "$status"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cv-a1-${{ matrix.profile }}
+          path: cv-a1-evidence/
+          if-no-files-found: warn
+          retention-days: 30
