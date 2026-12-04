@@ -1,0 +1,40 @@
+name: CV A2 preflight no weights
+on:
+  pull_request:
+    branches: [qa/bosh-v35-recovery-20261203]
+    paths: ['tests/cv-a2-preflight/**', '.github/workflows/cv-a2-preflight.yml']
+permissions:
+  contents: read
+jobs:
+  preflight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: Exact head and protected file scope
+        run: |
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha }}"
+          git diff --name-only HEAD^ HEAD | tee /tmp/a2-paths
+          test -z "$(grep -Ev '^(tests/cv-a2-preflight/|docs/CV_A2_PREFLIGHT_20261204.md$|.github/workflows/cv-a2-preflight.yml$)' /tmp/a2-paths)"
+      - name: Pure arithmetic and shadow veto tests (no npm install, no weights)
+        shell: bash
+        run: |
+          set -o pipefail
+          mkdir -p cv-a2-preflight-evidence
+          node -v | tee cv-a2-preflight-evidence/node-version.txt
+          node --test tests/cv-a2-preflight/math.test.mjs | tee cv-a2-preflight-evidence/tests.log
+          cp tests/cv-a2-preflight/manifest.json cv-a2-preflight-evidence/
+      - name: Registry metadata only — do not install or fetch package archive
+        shell: bash
+        run: |
+          set -o pipefail
+          npm view onnxruntime-web@1.23.2 version license dist dependencies --json --fetch-retries=1 --fetch-timeout=20000 | tee cv-a2-preflight-evidence/ort-registry.json
+          node --input-type=module -e "import fs from 'node:fs';import assert from 'node:assert/strict';const m=JSON.parse(fs.readFileSync('cv-a2-preflight-evidence/ort-registry.json'));assert.equal(m.version,'1.23.2');assert.equal(m.license,'MIT');assert.match(m.dist.integrity,/^sha512-/);assert.ok(m.dist.unpackedSize>0);console.log('ORT_REGISTRY '+JSON.stringify({version:m.version,license:m.license,integrity:m.dist.integrity,unpackedSize:m.dist.unpackedSize,dependencies:m.dependencies}));"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cv-a2-preflight
+          path: cv-a2-preflight-evidence/
+          retention-days: 30
