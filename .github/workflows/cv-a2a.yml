@@ -1,0 +1,71 @@
+name: CV A2a acquisition static audit
+on:
+  pull_request:
+    branches: [research/cv-a2-palm-preflight-20261204]
+    paths: ['tests/cv-a2a/**', '.github/workflows/cv-a2a.yml']
+permissions:
+  contents: read
+jobs:
+  acquisition:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Verify exact head and isolated scope
+        run: |
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha }}"
+          git diff --name-only 4fd8b8319be1102e4c777f815c5a8bdd53408bc5 HEAD | tee /tmp/a2a-paths
+          test -z "$(grep -Ev '^(tests/cv-a2a/|docs/CV_A2A_ACQUISITION_20261204.md$|.github/workflows/cv-a2a.yml$)' /tmp/a2a-paths)"
+      - name: Acquire approved bytes in temporary research directory
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/a2a" "$GITHUB_WORKSPACE/a2a-evidence"
+          cd "$RUNNER_TEMP/a2a"
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --max-time 90 https://media.githubusercontent.com/media/opencv/opencv_zoo/48b10fa505aeb51fbd127fc60a5c660040e823b7/models/palm_detection_mediapipe/palm_detection_mediapipe_2023feb.onnx -o palm.onnx
+          test "$(wc -c < palm.onnx)" = 3905734
+          echo '78ff51c38496b7fc8b8ebdb6cc8c1abb02fa6c38427c6848254cdaba57fcce7c  palm.onnx' | sha256sum -c -
+          for f in LICENSE README.md; do
+            curl --fail --silent --show-error --max-time 30 "https://raw.githubusercontent.com/opencv/opencv_zoo/48b10fa505aeb51fbd127fc60a5c660040e823b7/models/palm_detection_mediapipe/$f" -o "$GITHUB_WORKSPACE/a2a-evidence/model-$f"
+          done
+          test "$(git hash-object "$GITHUB_WORKSPACE/a2a-evidence/model-LICENSE")" = d645695673349e3947e8e5ae42332d0ac3164cd7
+          curl --fail --silent --show-error --max-time 90 https://registry.npmjs.org/onnxruntime-web/-/onnxruntime-web-1.23.2.tgz -o onnxruntime-web-1.23.2.tgz
+          test "sha512-$(openssl dgst -sha512 -binary onnxruntime-web-1.23.2.tgz | openssl base64 -A)" = 'sha512-T09JUtMn+CZLk3mFwqiH0lgQf+4S7+oYHHtk6uhaYAAJI95bTcKi5bOOZYwORXfS/RLZCjDDEXGWIuOCAFlEjg=='
+          printf '%s\n' '{"name":"candle-a2a-quarantine","version":"0.0.0","private":true,"dependencies":{"onnxruntime-web":"1.23.2"}}' > package.json
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
+          cp package-lock.json "$GITHUB_WORKSPACE/a2a-evidence/"
+          echo "087cf712c137d14245145203c5e2fbc7ca66052c6aba1640ba3e4f2fc5843e20  package-lock.json" | sha256sum -c -
+          npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
+          node -v > "$GITHUB_WORKSPACE/a2a-evidence/node-version.txt"
+          npm -v > "$GITHUB_WORKSPACE/a2a-evidence/npm-version.txt"
+      - name: Static ONNX and asset inventory (no imports or inference)
+        run: python3 tests/cv-a2a/inspect.py "$RUNNER_TEMP/a2a" "$GITHUB_WORKSPACE/a2a-evidence"
+      - name: Extra static provenance and notices
+        shell: bash
+        run: |
+          python3 tests/cv-a2a/extra.py "$RUNNER_TEMP/a2a" "$GITHUB_WORKSPACE/a2a-evidence"
+          for spec in onnxruntime-web@1.23.2 onnxruntime-common@1.23.2 guid-typescript@1.0.9; do
+            npm view "$spec" version license repository gitHead dist.integrity --json --fetch-retries=1 --fetch-timeout=20000 > "$GITHUB_WORKSPACE/a2a-evidence/$spec.json"
+          done
+      - name: Registry vulnerability audit (isolated lock only)
+        shell: bash
+        if: always()
+        run: |
+          cd "$RUNNER_TEMP/a2a"
+          test -f package-lock.json
+          set +e
+          npm audit --omit=dev --json --registry=https://registry.npmjs.org > "$GITHUB_WORKSPACE/a2a-evidence/audit.json"
+          code=$?
+          set -e
+          echo "$code" > "$GITHUB_WORKSPACE/a2a-evidence/audit-exit.txt"
+          python3 -c 'import json,sys; a=json.load(open(sys.argv[1])); print("A2_AUDIT",json.dumps({"metadata":a.get("metadata"),"vulnerabilities":a.get("vulnerabilities"),"error":a.get("error")})); assert "metadata" in a and "vulnerabilities" in a' "$GITHUB_WORKSPACE/a2a-evidence/audit.json"
+          exit "$code"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cv-a2a-static-evidence
+          path: a2a-evidence/
+          retention-days: 30
