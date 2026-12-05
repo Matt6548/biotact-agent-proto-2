@@ -27,6 +27,7 @@ jobs:
           node --input-type=module -e "import fs from 'node:fs';import {schedule,descriptorHash} from './tests/cv-a2b-prep/schedule.mjs';const r=schedule();fs.writeFileSync('clearance-evidence/scene-descriptors.json',JSON.stringify(r));console.log('A2B_DESCRIPTORS '+r.length+' '+descriptorHash(r));"
           cp tests/cv-a2b-prep/manifest.json clearance-evidence/
       - name: Versioned source notices and authenticated npm byte mapping, no install
+        if: success() || failure()
         shell: bash
         run: |
           set -euo pipefail

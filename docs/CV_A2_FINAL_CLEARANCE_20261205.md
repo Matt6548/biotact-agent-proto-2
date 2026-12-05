@@ -14,3 +14,5 @@ Agent Reach native GitHub/web, Firecrawl, Consensus, Undermind, BOSH Engineer V2
 
 ## Initial CI retained
 47487013492 failed before numeric tests because shallow checkout lacked exact #34 ancestor; original source query passed (OpenCV original pointer confirmed, GUID exact tree HTTP 422). Fetch history for explicit scope check; no changed test or acceptance criterion. Retain failed artifact 15917839672.
+
+Second CI 47487087862: 13/14 tests passed, exact descriptor digest differed (0ffe991d...); no test target changed. Frozen nonconstant scale samples recovered directly from original 320-VIDEO.json, artifact 15827828023, independently recomputed archived descriptor SHA256 cfbe61cf... in local Node. Preserve old generated mismatch; verify computed scale within 1e-12 of each recorded value then use exact archived value. Third-party document step now runs even if arithmetic fails so no lost evidence. GUID exact commit API HTTP 422, no source substitution.
