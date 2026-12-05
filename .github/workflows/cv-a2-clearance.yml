@@ -1,0 +1,89 @@
+name: CV A2 final clearance static only
+on:
+  pull_request:
+    branches: [research/cv-a2a-acquisition-20261204]
+    paths: ['tests/cv-a2b-prep/**', '.github/workflows/cv-a2-clearance.yml']
+permissions:
+  contents: read
+jobs:
+  clearance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Exact head, pure tests, no model execution
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha }}"
+          git diff --name-only 767cd3d60680e8265572acf043591b9d860fad7b HEAD | tee /tmp/clearance-paths
+          test -z "$(grep -Ev '^(tests/cv-a2b-prep/|docs/CV_A2_FINAL_CLEARANCE_20261205.md$|.github/workflows/cv-a2-clearance.yml$)' /tmp/clearance-paths)"
+          mkdir -p clearance-evidence
+          node --test tests/cv-a2-preflight/math.test.mjs tests/cv-a2b-prep/prep.test.mjs | tee clearance-evidence/tests.log
+          node --input-type=module -e "import fs from 'node:fs';import {schedule,descriptorHash} from './tests/cv-a2b-prep/schedule.mjs';const r=schedule();fs.writeFileSync('clearance-evidence/scene-descriptors.json',JSON.stringify(r));console.log('A2B_DESCRIPTORS '+r.length+' '+descriptorHash(r));"
+          cp tests/cv-a2b-prep/manifest.json clearance-evidence/
+      - name: Versioned source notices and authenticated npm byte mapping, no install
+        if: success() || failure()
+        shell: bash
+        run: |
+          set -euo pipefail
+          d="$GITHUB_WORKSPACE/clearance-evidence"
+          commit=a83fc4d58cb48eb68890dd689f94f28288cf2278
+          # One bounded alternate official route per notice; retain every HTTP result.
+          fetch_notice() {
+            local kind="$1" version="$2" f="$3" code out
+            out="$d/ORT-$kind-$f"
+            for route in raw github; do
+              if [ "$route" = raw ]; then
+                url="https://raw.githubusercontent.com/microsoft/onnxruntime/$version/$f"
+              else
+                url="https://github.com/microsoft/onnxruntime/raw/$version/$f"
+              fi
+              code="$(curl --silent --show-error --location --proto '=https' --proto-redir '=https' --max-time 30 -w '%{http_code}' "$url" -o "$out.tmp" || true)"
+              printf '%s\t%s\t%s\n' "$kind/$f" "$route" "$code" >> "$d/notice-http.tsv"
+              if [ "$code" = 200 ] && [ -s "$out.tmp" ]; then
+                if { [ "$f" = LICENSE ] && grep -q 'MIT License' "$out.tmp" && grep -q 'Microsoft Corporation' "$out.tmp"; } || { [ "$f" = ThirdPartyNotices.txt ] && grep -qi 'THIRD PARTY SOFTWARE NOTICES' "$out.tmp"; }; then
+                  mv "$out.tmp" "$out"; return 0
+                fi
+              fi
+              rm -f "$out.tmp"
+            done
+            return 0
+          }
+          for f in LICENSE ThirdPartyNotices.txt; do
+            fetch_notice tag v1.23.2 "$f"
+            fetch_notice commit "$commit" "$f"
+          done
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --max-time 90 https://registry.npmjs.org/onnxruntime-web/-/onnxruntime-web-1.23.2.tgz -o "$RUNNER_TEMP/ort.tgz"
+          test "sha512-$(openssl dgst -sha512 -binary "$RUNNER_TEMP/ort.tgz" | openssl base64 -A)" = 'sha512-T09JUtMn+CZLk3mFwqiH0lgQf+4S7+oYHHtk6uhaYAAJI95bTcKi5bOOZYwORXfS/RLZCjDDEXGWIuOCAFlEjg=='
+          python3 tests/cv-a2b-prep/license-map.py "$RUNNER_TEMP/ort.tgz" "$d"
+      - name: Exact GUID upstream source and original conversion evidence
+        if: always()
+        shell: bash
+        run: |
+          d="$GITHUB_WORKSPACE/clearance-evidence"
+          mkdir -p "$d"
+          curl -L -sS --max-time 30 -w '%{http_code}\n' https://api.github.com/repositories/117111375/git/trees/1870de806c3db7ba46c5b8a1387c60fc9dda9284?recursive=1 -o "$d/guid-source-tree.json" > "$d/guid-http.txt" || true
+          curl -L -sS --max-time 30 -w '%{http_code}\n' https://api.github.com/repos/opencv/opencv_zoo/commits/6c68bc48c6f96042b29b3425174e431ccac38376 -o "$d/opencv-original-commit.json" > "$d/opencv-http.txt" || true
+          python3 - "$d" <<'PY'
+          import json,sys,pathlib
+          d=pathlib.Path(sys.argv[1])
+          for name in ['guid','opencv']:
+              try:
+                  data=json.loads((d/('guid-source-tree.json' if name=='guid' else 'opencv-original-commit.json')).read_text())
+                  if name=='guid':
+                      print('GUID_SOURCE',json.dumps({'http':(d/'guid-http.txt').read_text().strip(),'sha':data.get('sha'),'notices':[x['path'] for x in data.get('tree',[]) if 'license' in x['path'].lower() or 'notice' in x['path'].lower()],'message':data.get('message')}))
+                  else:
+                      print('OPENCV_ORIGINAL',json.dumps({'http':(d/'opencv-http.txt').read_text().strip(),'sha':data.get('sha'),'weights':[x for x in data.get('files',[]) if x['filename'].endswith('palm_detection_mediapipe_2023feb.onnx')]}))
+              except Exception as e:print(name,'BLOCKED',str(e))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cv-a2-final-clearance
+          path: clearance-evidence/
+          retention-days: 30
