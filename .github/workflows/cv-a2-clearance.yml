@@ -33,13 +33,32 @@ jobs:
           set -euo pipefail
           d="$GITHUB_WORKSPACE/clearance-evidence"
           commit=a83fc4d58cb48eb68890dd689f94f28288cf2278
-          fetch() { curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --max-time 45 "$1" -o "$2"; }
+          # One bounded alternate official route per notice; retain every HTTP result.
+          fetch_notice() {
+            local kind="$1" version="$2" f="$3" code out
+            out="$d/ORT-$kind-$f"
+            for route in raw github; do
+              if [ "$route" = raw ]; then
+                url="https://raw.githubusercontent.com/microsoft/onnxruntime/$version/$f"
+              else
+                url="https://github.com/microsoft/onnxruntime/raw/$version/$f"
+              fi
+              code="$(curl --silent --show-error --location --proto '=https' --proto-redir '=https' --max-time 30 -w '%{http_code}' "$url" -o "$out.tmp" || true)"
+              printf '%s\t%s\t%s\n' "$kind/$f" "$route" "$code" >> "$d/notice-http.tsv"
+              if [ "$code" = 200 ] && [ -s "$out.tmp" ]; then
+                if { [ "$f" = LICENSE ] && grep -q 'MIT License' "$out.tmp" && grep -q 'Microsoft Corporation' "$out.tmp"; } || { [ "$f" = ThirdPartyNotices.txt ] && grep -qi 'THIRD PARTY SOFTWARE NOTICES' "$out.tmp"; }; then
+                  mv "$out.tmp" "$out"; return 0
+                fi
+              fi
+              rm -f "$out.tmp"
+            done
+            return 0
+          }
           for f in LICENSE ThirdPartyNotices.txt; do
-            fetch "https://raw.githubusercontent.com/microsoft/onnxruntime/v1.23.2/$f" "$d/ORT-tag-$f"
-            fetch "https://raw.githubusercontent.com/microsoft/onnxruntime/$commit/$f" "$d/ORT-commit-$f"
-            cmp "$d/ORT-tag-$f" "$d/ORT-commit-$f"
+            fetch_notice tag v1.23.2 "$f"
+            fetch_notice commit "$commit" "$f"
           done
-          fetch https://registry.npmjs.org/onnxruntime-web/-/onnxruntime-web-1.23.2.tgz "$RUNNER_TEMP/ort.tgz"
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --max-time 90 https://registry.npmjs.org/onnxruntime-web/-/onnxruntime-web-1.23.2.tgz -o "$RUNNER_TEMP/ort.tgz"
           test "sha512-$(openssl dgst -sha512 -binary "$RUNNER_TEMP/ort.tgz" | openssl base64 -A)" = 'sha512-T09JUtMn+CZLk3mFwqiH0lgQf+4S7+oYHHtk6uhaYAAJI95bTcKi5bOOZYwORXfS/RLZCjDDEXGWIuOCAFlEjg=='
           python3 tests/cv-a2b-prep/license-map.py "$RUNNER_TEMP/ort.tgz" "$d"
       - name: Exact GUID upstream source and original conversion evidence

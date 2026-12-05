@@ -9,6 +9,9 @@ with tarfile.open(archive,'r:gz') as t:
         b=t.extractfile('package/dist/'+n).read();assert sha(b)==h
         files[n]={'bytes':len(b),'sha256':h}
         if n=='ort.wasm.min.mjs':assert b'ONNX Runtime Web v1.23.2' in b[:300] and b'MIT License' in b[:300]
-docs={n:{'bytes':(d/n).stat().st_size,'sha256':sha((d/n).read_bytes())} for n in ['ORT-tag-LICENSE','ORT-tag-ThirdPartyNotices.txt','ORT-commit-LICENSE','ORT-commit-ThirdPartyNotices.txt']}
-result={'package_version':p['version'],'license':p['license'],'repository':p.get('repository'),'gitHead':p.get('gitHead'),'selected_files':files,'documents':docs,'scope':'same version source notices and authenticated selected binary hashes; no signed npm build attestation or precise WASM SBOM'}
+docs={n:({'bytes':(d/n).stat().st_size,'sha256':sha((d/n).read_bytes())} if (d/n).is_file() else None) for n in ['ORT-tag-LICENSE','ORT-tag-ThirdPartyNotices.txt','ORT-commit-LICENSE','ORT-commit-ThirdPartyNotices.txt']}
+notice_match=all(docs['ORT-tag-'+f] is not None and docs['ORT-tag-'+f]==docs['ORT-commit-'+f] for f in ['LICENSE','ThirdPartyNotices.txt'])
+result={'package_version':p['version'],'license':p['license'],'repository':p.get('repository'),'gitHead':p.get('gitHead'),'selected_files':files,'documents':docs,'notice_tag_commit_match':notice_match,'scope':'same version source notices and authenticated selected binary hashes; no signed npm build attestation or precise WASM SBOM'}
 (d/'license-map.json').write_text(json.dumps(result,indent=2));print('LICENSE_MAP '+json.dumps(result))
+
+if not notice_match:raise SystemExit('HOLD: exact source notice bytes unavailable or do not match; package byte mapping preserved')
