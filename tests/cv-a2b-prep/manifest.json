@@ -1,0 +1,44 @@
+{
+  "status": "HOLD_A2B_OWNER_AND_BOSH_APPROVAL",
+  "allowInference": false,
+  "base": "39be802e76da829964d3390d5233b0c1f60eb559",
+  "a2a": "767cd3d60680e8265572acf043591b9d860fad7b",
+  "a1": "c91176805f376cf6a4deecf08bc6cde1d403b954",
+  "model": {
+    "bytes": 3905734,
+    "sha256": "78ff51c38496b7fc8b8ebdb6cc8c1abb02fa6c38427c6848254cdaba57fcce7c"
+  },
+  "runtime": {
+    "version": "1.23.2",
+    "sri": "sha512-T09JUtMn+CZLk3mFwqiH0lgQf+4S7+oYHHtk6uhaYAAJI95bTcKi5bOOZYwORXfS/RLZCjDDEXGWIuOCAFlEjg==",
+    "source": "a83fc4d58cb48eb68890dd689f94f28288cf2278",
+    "lockSHA256": "087cf712c137d14245145203c5e2fbc7ca66052c6aba1640ba3e4f2fc5843e20"
+  },
+  "fixtures": {
+    "thumbSHA256": "2aee0e3a69ba5f0d3287597e61d265f4f3ac2a44ccec198dddd2639b0c8ef7ba",
+    "dualGitBlob": "104da11124db02ef466a1f4e1f2063ba5be79f84",
+    "descriptorSHA256": "cfbe61cfda646fcc6dc21fca7dc0b3f475cdebf0fb9e016c29f701d77290a303"
+  },
+  "matrix": {
+    "edges": [
+      320,
+      480,
+      640
+    ],
+    "framesPerEdge": 656,
+    "hiddenFramesPerEdge": 22,
+    "score": 0.5,
+    "nmsIou": 0.3,
+    "matchIou": 0.5,
+    "maxAgeMs": 100,
+    "nativeProposal": "OpenCV DNN CPU exact wheel+NumPy hash subject to separate approval; no native dependency installed"
+  },
+  "stop": {
+    "minDistinctHidden": 21,
+    "hiddenEvents": 0,
+    "hiddenPreviews": 0,
+    "normalPass": 3,
+    "smallPass": 3,
+    "probeP90Ms": 15
+  }
+}
