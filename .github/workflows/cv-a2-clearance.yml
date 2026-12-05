@@ -14,6 +14,7 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           persist-credentials: false
+          fetch-depth: 0
       - name: Exact head, pure tests, no model execution
         shell: bash
         run: |

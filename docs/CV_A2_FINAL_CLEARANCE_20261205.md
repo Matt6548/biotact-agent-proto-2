@@ -11,3 +11,6 @@ Prerequisites: BOSH/owner authorize exact HEAD and isolated execution, dispositi
 5. One bounded A2b: fixed matrix once plus at most one technical rerun for documented setup/parity failure. If valid parity/privacy and labels, but hidden second recall or zero false event/preview or positives fail, REJECT A2, keep VIDEO and submit failure evidence to BOSH. No tuning or model swaps. Incomplete data/technical/legal failure HOLD (not proof model ineffective), BOSH decides stop or new approved method. A passing fixed matrix only candidate for BOSH review, never release. Synthetic tests validate descriptor hash, distinct matching, raw parity checks, continuous rejection and explicit reject decision, not actual inference. 
 ## Tools
 Agent Reach native GitHub/web, Firecrawl, Consensus, Undermind, BOSH Engineer V2; fresh independent EGM BLOCKED. No external private media or code. 
+
+## Initial CI retained
+47487013492 failed before numeric tests because shallow checkout lacked exact #34 ancestor; original source query passed (OpenCV original pointer confirmed, GUID exact tree HTTP 422). Fetch history for explicit scope check; no changed test or acceptance criterion. Retain failed artifact 15917839672.
