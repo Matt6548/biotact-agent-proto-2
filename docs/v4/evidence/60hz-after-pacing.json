@@ -1,0 +1,151 @@
+{
+  "browser": "156.0.8078.4",
+  "fixture": "69a5241ecb9d326ba7c71573f5b4fc14b12e9ca7",
+  "syntheticSourceHz": 60,
+  "viewport": [
+    1440,
+    900
+  ],
+  "baseline": {
+    "idle": {
+      "rafIntervalMs": {
+        "n": 40,
+        "p50": 16.66,
+        "p90": 16.67
+      },
+      "mainIsolateUsedHeapBytes": 5166788
+    },
+    "entry": {
+      "requests": 3,
+      "bytes": 699142,
+      "gzipBytes": 178612
+    },
+    "renderer": {
+      "drawCalls": 10,
+      "triangles": 4586,
+      "geometries": 10,
+      "textures": 1,
+      "canvasWidth": 1094,
+      "canvasHeight": 682,
+      "pixelRatio": 1,
+      "trackingBudget": "off",
+      "shadowMapEnabled": false,
+      "flameAlive": 1,
+      "flameTilt": 0,
+      "smokeOpacity": 0,
+      "emberHeat": 1,
+      "cameraFov": 46,
+      "visibleShells": 2
+    }
+  },
+  "studio": {
+    "idle": {
+      "rafIntervalMs": {
+        "n": 40,
+        "p50": 16.66,
+        "p90": 16.67
+      },
+      "mainIsolateUsedHeapBytes": 1004508
+    },
+    "entry": {
+      "requests": 4,
+      "bytes": 41996,
+      "gzipBytes": 15951
+    },
+    "manualInputToDomMs": {
+      "n": 24,
+      "p50": 16.61,
+      "p90": 16.76
+    },
+    "three": {
+      "rafIntervalMs": {
+        "n": 40,
+        "p50": 16.66,
+        "p90": 16.67
+      },
+      "mainIsolateUsedHeapBytes": 5770568
+    },
+    "renderer": {
+      "drawCalls": 10,
+      "triangles": 4586,
+      "geometries": 10,
+      "textures": 1,
+      "canvasWidth": 691,
+      "canvasHeight": 519,
+      "pixelRatio": 1,
+      "trackingBudget": "off",
+      "shadowMapEnabled": false,
+      "flameAlive": 1,
+      "flameTilt": 0,
+      "smokeOpacity": 0,
+      "emberHeat": 1,
+      "cameraFov": 46,
+      "visibleShells": 2,
+      "driver": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+    },
+    "camera": {
+      "warmup": {
+        "results": 12,
+        "detected": 12,
+        "observedHz": 28.07,
+        "inferenceMs": {
+          "n": 12,
+          "p50": 25.3,
+          "p90": 27.39
+        },
+        "captureStampToResultMs": {
+          "n": 12,
+          "p50": 26.46,
+          "p90": 28.72
+        }
+      },
+      "photo": {
+        "results": 162,
+        "detected": 162,
+        "observedHz": 26.97,
+        "inferenceMs": {
+          "n": 162,
+          "p50": 24.89,
+          "p90": 34.98
+        },
+        "captureStampToResultMs": {
+          "n": 162,
+          "p50": 27.8,
+          "p90": 38.39
+        }
+      },
+      "blankTransition": {
+        "results": 39,
+        "detected": 1,
+        "observedHz": 26.26,
+        "inferenceMs": {
+          "n": 39,
+          "p50": 21.17,
+          "p90": 31.78
+        },
+        "captureStampToResultMs": {
+          "n": 39,
+          "p50": 25.94,
+          "p90": 36.49
+        }
+      },
+      "blank": {
+        "results": 167,
+        "detected": 0,
+        "observedHz": 27.55,
+        "inferenceMs": {
+          "n": 167,
+          "p50": 20.65,
+          "p90": 28.05
+        },
+        "captureStampToResultMs": {
+          "n": 167,
+          "p50": 25.42,
+          "p90": 34.09
+        }
+      }
+    },
+    "history": 1,
+    "externalOrigins": []
+  }
+}
