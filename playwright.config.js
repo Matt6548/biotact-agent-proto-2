@@ -8,6 +8,14 @@ export default defineConfig({
   outputDir:"test-results",
   projects:[
     {
+      name:"studio-chromium",
+      testMatch:/studio\.spec\.js/,
+      use:{
+        ...devices["Desktop Chrome"], permissions:["camera"],
+        launchOptions:{...browserLaunch,args:["--use-fake-device-for-media-stream","--use-fake-ui-for-media-stream"]}
+      }
+    },
+    {
       name:"desktop-chromium",
       testMatch:/smoke\.spec\.js/,
       use:{...devices["Desktop Chrome"],viewport:{width:1440,height:1000}}

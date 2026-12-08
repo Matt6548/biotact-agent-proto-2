@@ -1,6 +1,13 @@
 import {boundedInputSize} from './input-size.js';
+// Anchor the studio's sampling clock to deadlines, so late camera callbacks do not
+// shift every later deadline. Missed periods never accumulate a burst of work.
+export function nextSampleDeadline(previous, now, interval) {
+  if (previous === null || now - previous >= interval) return now + interval;
+  return previous + interval;
+}
+
 export class PoseTracker {
-  constructor({ video, onResult, onStatus, workerFactory = null, workerInit = {}, maxInputEdge = null }) {
+  constructor({ video, onResult, onStatus, workerFactory = null, workerInit = {}, maxInputEdge = null, alignFramePacing = false }) {
     this.video = video;
     this.onResult = onResult;
     this.onStatus = onStatus;
@@ -15,6 +22,8 @@ export class PoseTracker {
     this.frameBusy = false;
     this.lastSentAt = 0;
     this.minFrameIntervalMs = 1000 / 30;
+    this.alignFramePacing = alignFramePacing;
+    this.nextDue = null;
     this.frameTimes = [];
     this.busySkipTimes = [];
     this.delegate = null;
@@ -85,6 +94,7 @@ export class PoseTracker {
     const stream=this.stream;
     stream?.getTracks().forEach((track) => track.stop());
     this.stream = null;
+    this.nextDue = null;
     // A late stop from an older controller must not detach a replacement stream.
     if (stream && this.video?.srcObject===stream) this.video.srcObject = null;
     this.frameBusy = false;
@@ -163,13 +173,18 @@ export class PoseTracker {
       if (!this.running || generation!==this.generation) return;
       const now = performance.now();
       const videoReady = this.video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA;
-      const due = now - this.lastSentAt >= this.minFrameIntervalMs;
+      const due = this.alignFramePacing
+        ? this.nextDue === null || now + 2 >= this.nextDue
+        : now - this.lastSentAt >= this.minFrameIntervalMs;
 
       if (this.worker && this.modelReady && videoReady && due) {
         if (this.frameBusy) {
           this.busySkipTimes.push(now);
           this.pruneWindow(this.busySkipTimes, now);
         } else {
+          if (this.alignFramePacing) {
+            this.nextDue = nextSampleDeadline(this.nextDue, now, this.minFrameIntervalMs);
+          }
           this.lastSentAt = now;
           this.frameBusy = true;
           try {

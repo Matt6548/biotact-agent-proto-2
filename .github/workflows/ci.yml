@@ -9,6 +9,7 @@ on:
       - main
       - martial-training-lab
       - integration/candle-v2-review-20261124
+      - qa/bosh-v35-recovery-20261203
 
 permissions:
   contents: read

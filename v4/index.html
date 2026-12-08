@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f6f4ed" />
+    <title>СВЕЧА · Студия движения</title>
+  </head>
+  <body>
+    <header class="top">
+      <div class="wrap bar">
+        <div class="brand">
+          <i aria-hidden="true"></i><b data-t="brand"></b>
+        </div>
+        <nav>
+          <a href="#history" data-t="journal"></a
+          ><label
+            ><span class="sr" data-t="language"></span>
+            <select id="locale">
+              <option value="ru" lang="ru">RU</option>
+              <option value="uz" lang="uz">UZ</option>
+              <option value="en" lang="en">EN</option>
+            </select></label
+          >
+        </nav>
+      </div>
+    </header>
+    <main class="wrap">
+      <h1 data-t="title"></h1>
+      <div class="layout">
+        <section class="arena" aria-labelledby="scene-title">
+          <div class="scene-head">
+            <h2 id="scene-title" data-t="scene"></h2>
+            <button id="quality" type="button" aria-pressed="false">3D</button>
+          </div>
+          <div class="sim" id="sim" aria-hidden="true">
+            <div class="pool"></div>
+            <div class="candle">
+              <div class="tray"></div>
+              <div class="wax"></div>
+              <div class="wick"></div>
+              <div class="flame"><i></i></div>
+            </div>
+          </div>
+          <div id="webgl" hidden></div>
+          <div class="scene-foot">
+            <span id="source"></span
+            ><span id="scene-state" role="status"></span>
+          </div>
+        </section>
+        <section class="controls" aria-labelledby="practice-title">
+          <h2 id="practice-title" data-t="practice"></h2>
+          <fieldset>
+            <legend data-t="mode"></legend>
+            <div class="modes">
+              <label
+                ><input type="radio" name="mode" value="free" checked /><span
+                  data-t="free"
+                ></span
+              ></label>
+              <label
+                ><input type="radio" name="mode" value="steady" /><span
+                  data-t="steady"
+                ></span
+              ></label>
+              <label
+                ><input type="radio" name="mode" value="route" /><span
+                  data-t="route"
+                ></span
+              ></label>
+            </div>
+          </fieldset>
+          <p id="instructions"></p>
+          <div class="guide">
+            <div class="guidetop">
+              <b id="cue" aria-live="polite"></b
+              ><output id="timer">0:00</output>
+            </div>
+            <div class="ruler" aria-hidden="true"><i id="marker"></i></div>
+            <div class="scale">
+              <span data-t="left"></span><span data-t="center"></span
+              ><span data-t="right"></span>
+            </div>
+            <div id="task-progress" hidden>
+              <progress id="hold" max="1" value="0"></progress
+              ><small id="sets"></small>
+            </div>
+          </div>
+          <button id="camera" type="button" class="primary"></button>
+          <button id="demo" type="button" class="secondary"></button>
+          <label id="demo-control" hidden
+            ><span data-t="slider"></span
+            ><input
+              id="slider"
+              type="range"
+              min="-100"
+              max="100"
+              step="2"
+              value="0"
+          /></label>
+          <details id="preview" hidden>
+            <summary data-t="preview"></summary>
+            <video playsinline muted></video><small id="metrics"></small>
+          </details>
+          <p class="safety" data-t="safe"></p>
+        </section>
+      </div>
+      <section id="history" class="history">
+        <div class="history-head">
+          <h2 data-t="journal"></h2>
+          <button type="button" id="clear" data-t="clear"></button>
+        </div>
+        <p id="history-summary"></p>
+        <ol id="records"></ol>
+        <div id="confirm-clear" hidden>
+          <span data-t="confirm"></span>
+          <button id="yes" data-t="yes"></button>
+          <button id="cancel" data-t="cancel"></button>
+        </div>
+      </section>
+    </main>
+    <script type="module" src="/src/studio/studio.js"></script>
+  </body>
+</html>

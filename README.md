@@ -2,7 +2,13 @@
 
 A local-first martial-arts training game prototype rebooted from the old Biotact project.
 
-## Current checkpoint — Stage 29.1
+## СВЕЧА V4 — экспериментальная студия движения
+
+Кандидат от PR №30 открывается по адресу **/v4/**. В студии есть свободное движение, баланс, маршрут, демо с клавиатуры, локальная история и языки RU/UZ/EN. Кнопка 3D включает сцену ОГНЯ. На Windows запустите `START_TRAINING.cmd`, затем откройте `http://127.0.0.1:5173/v4/`. Предыдущая версия доступна по `/`.
+
+[Архитектура, запуск на Windows и план Redmi Note 9S](docs/v4/CANDIDATE.md) · [Отчёт испытаний](docs/v4/VERIFICATION.md)
+
+## Historical checkpoint — Stage 29.1
 The active branch is `martial-training-lab`.
 
 ### Training loop

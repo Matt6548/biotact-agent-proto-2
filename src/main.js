@@ -74,7 +74,7 @@ root.innerHTML=`
 
 <main class="lab">
   <header class="hero">
-    <div><p class="stage-label">Свободная тренировка · виртуальная свеча</p><h1>Игра со свечой</h1></div>
+    <div><p class="stage-label">Свободная тренировка · <a href="/v4/" style="color:inherit">Студия движения V4</a></p><h1>Игра со свечой</h1></div>
     <p class="lede">Двигайся перед камерой и наблюдай за пламенем. Без уровней, таймера и ограничения ударов.</p>
     <p class="safety-inline">Освободи место · без настоящего огня · камера обрабатывается локально</p>
   </header>

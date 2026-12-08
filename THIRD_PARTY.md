@@ -38,3 +38,6 @@ See `docs/STAGE11_PRIVATE_RUNTIME.md`.
 - Upstream: https://github.com/damiansire/web-ar-hand-tracking/blob/af0cbcf94dbcf8e07b6da593d3ff04a7459f2c58/src/domain/perf-governor.ts
 - Copyright (c) 2026 Damián Sire, MIT. Full notice: `licenses/web-ar-hand-tracking-MIT.txt`.
 - Adapted tier/hysteresis concept to actual hand-result cadence, elapsed-time thresholds, resolution and frame caps; no new dependency or upstream application imported.
+
+## V4 studio
+The optional 3D view uses the existing Three.js 0.186.1 renderer. The built application ships the exact MIT text from the locked npm package in `third-party/THREE-MIT.txt` and the existing adaptive render budget notice in `third-party/web-ar-hand-tracking-MIT.txt`. The lightweight candle is original CSS. V4 adds no third-party model, font, image, CDN or runtime dependency.

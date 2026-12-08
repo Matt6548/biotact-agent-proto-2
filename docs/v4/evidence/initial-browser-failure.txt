@@ -1,0 +1,7 @@
+✘   8 [studio-chromium] › tests/e2e/studio.spec.js:92:1 › labelled synthetic frames exercise capture, local history and explicit deletion (641ms)
+1) [studio-chromium] › tests/e2e/studio.spec.js:92:1 › labelled synthetic frames exercise capture, local history and explicit deletion
+TypeError: (intermediate value) is not iterable
+1 failed
+[studio-chromium] › tests/e2e/studio.spec.js:92:1 › labelled synthetic frames exercise capture, local history and explicit deletion
+2 skipped
+20 passed (1.6m)
