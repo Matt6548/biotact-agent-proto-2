@@ -589,3 +589,19 @@ main.wrap > h1 { font-size: clamp(26px, 3.3vw, 45px); margin: 13px 0 12px; }
   .layout { align-items: start; }
   .arena { height: clamp(350px, calc(100svh - 144px), 520px); min-height: 0; }
 }
+
+/* Keep 3D pixels between the title and status. The tray stays clear of the
+   divider even on a narrow screen or when a translated status wraps. */
+.arena:has(#webgl:not([hidden])) {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+.arena:has(#webgl:not([hidden])) .scene-head,
+.arena:has(#webgl:not([hidden])) .scene-foot {
+  position: static;
+  margin: 8px 14px;
+}
+#webgl:not([hidden]) { position: relative; min-height: 0; }
+@media (max-width: 700px) {
+  .arena:has(#webgl:not([hidden])) { min-height: 338px; }
+}

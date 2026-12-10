@@ -121,3 +121,34 @@ test("saved lightweight preference skips the 3D download on the next entry", asy
   await page.locator("#demo-out").click();
   await expect(page.locator(".fallback-flame")).toHaveClass(/is-out/);
 });
+
+test("studio keeps the flame response and clears labels when opening 3D mid-demo", async ({page}, info) => {
+  await page.setViewportSize({width:390, height:844});
+  await page.addInitScript(()=>{
+    const gl = WebGL2RenderingContext.prototype;
+    const originalLocation = gl.getUniformLocation, originalFloat = gl.uniform1f;
+    const instability = new WeakSet();
+    window.visualInstability = 0;
+    gl.getUniformLocation = function(program, name) {
+      const location = originalLocation.call(this, program, name);
+      if (name === "uInstability" && location) instability.add(location);
+      return location;
+    };
+    gl.uniform1f = function(location, value) {
+      if (instability.has(location)) window.visualInstability = value;
+      return originalFloat.call(this, location, value);
+    };
+  });
+  await page.goto("/v4/");
+  await page.locator("#demo").click();
+  await page.locator("#slider").press("End");
+  await expect.poll(()=>page.locator("#marker").evaluate(el=>el.style.left)).toBe("100%");
+  await page.locator("#quality").click();
+  await expect.poll(()=>page.evaluate(()=>window.visualInstability)).toBeGreaterThan(.22);
+  const scene = await page.locator("#webgl").boundingBox();
+  const header = await page.locator(".scene-head").boundingBox();
+  const footer = await page.locator(".scene-foot").boundingBox();
+  expect(scene.y).toBeGreaterThanOrEqual(header.y + header.height);
+  expect(scene.y + scene.height).toBeLessThanOrEqual(footer.y + 1);
+  await page.screenshot({path: info.outputPath("studio-3d-390.png")});
+});
