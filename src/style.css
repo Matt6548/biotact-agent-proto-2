@@ -430,3 +430,41 @@ body.briefing-open{overflow:hidden}
     min-height:0;height:clamp(270px,calc(100svh - 200px),700px);
   }
 }
+
+/* Original practice keeps the stage and session controls within reach. */
+.lab { padding-top: 8px; }
+.lab .hero { display: grid; grid-template-columns: minmax(0, 1fr); gap: 5px; padding-bottom: 8px; }
+.lab .hero h1 { font-size: clamp(1.45rem, 2.35vw, 2.2rem); }
+.hero .lede { max-width: none; }
+.mode-nav { display: flex; align-items: center; gap: 1.3rem; border-bottom: 1px solid #34352f; margin-bottom: 6px; }
+.mode-nav b { color: #f7d6a0; border-bottom: 2px solid currentColor; }
+.mode-nav b, .mode-nav a { display: inline-flex; align-items: center; min-height: 44px; }
+.mode-nav a { color: #dfdcd1; text-underline-offset: .22em; }
+.mode-nav select { margin-left: auto; padding: 6px; background: #21221d; color: #fff3db; border: 1px solid #5b5b50; border-radius: 6px; }
+.lab .arena-status { padding: 6px 0; margin-bottom: 6px; }
+.lab .target-head { flex-wrap: wrap; }
+.lab .target-actions { gap: 12px; }
+.flame-demo { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 10px 2px; color: #cdc6b4; font-size: .85rem; }
+.flame-demo button { background: #272822; border: 1px solid #505248; color: #eee6d6; min-height: 38px; border-radius: 7px; padding: 0 12px; }
+.flame-demo button:disabled { opacity: .55; }
+#display-mode[aria-pressed=true] { text-decoration: underline; color: #ffdb98; }
+@media (min-width: 901px) {
+  .lab[data-tracking-mode=pose] .live-grid { grid-template-columns: minmax(0, 2fr) minmax(270px, 1fr); }
+  .lab[data-tracking-mode=pose] .scene { min-height: clamp(300px, calc(100svh - 294px), 660px); }
+  .lab .target-card { padding: 0; }
+  .camera-head { flex-wrap: wrap; }
+}
+@media (max-width: 600px) {
+  .mode-nav { gap: 12px; font-size: .88rem; }
+  .lab .target-head { gap: 4px; }
+  .lab .target-actions { gap: 8px; justify-content: start; }
+  .lab .scene { min-height: clamp(310px, 54svh, 480px); }
+  .lab .flame-demo { gap: 5px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fallback-target *, .hit-feedback { animation-duration: 0s !important; transition-duration: 0s !important; }
+}
+
+@media (max-width: 350px) {
+  .lab .scene { min-height: clamp(310px, 45svh, 420px); }
+}

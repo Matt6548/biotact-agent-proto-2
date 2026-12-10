@@ -1,12 +1,10 @@
-# Martial Training Lab
+# СВЕЧА V4.1 — Original Experience
 
-A local-first martial-arts training game prototype rebooted from the old Biotact project.
+Главная страница `/` открывает свободную тренировку с виртуальной 3D-свечой. Две кнопки под сценой позволяют проверить колебание и угасание без камеры. В верхней панели доступны язык и переход в студию движения с балансом и маршрутом. В студии ссылка «К свече» возвращает на главную.
 
-## СВЕЧА V4 — экспериментальная студия движения
+На Windows полностью распакуйте архив и откройте `OPEN_DEMO.cmd`. Нужен Python 3. Для запуска из исходников используйте `npm ci`, `npm run build` и `py -3 PORTABLE_SERVER.py --root dist --port 4173`. Откройте http://127.0.0.1:4173/.
 
-Кандидат от PR №30 открывается по адресу **/v4/**. В студии есть свободное движение, баланс, маршрут, демо с клавиатуры, локальная история и языки RU/UZ/EN. Кнопка 3D включает сцену ОГНЯ. На Windows запустите `START_TRAINING.cmd`, затем откройте `http://127.0.0.1:5173/v4/`. Предыдущая версия доступна по `/`.
-
-[Архитектура, запуск на Windows и план Redmi Note 9S](docs/v4/CANDIDATE.md) · [Отчёт испытаний](docs/v4/VERIFICATION.md)
+[Кандидат V4.1 и протокол приёмки](docs/v41/CANDIDATE.md) · [Испытания V4](docs/v4/VERIFICATION.md)
 
 ## Historical checkpoint — Stage 29.1
 The active branch is `martial-training-lab`.

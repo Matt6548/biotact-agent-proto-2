@@ -10,6 +10,7 @@ on:
       - martial-training-lab
       - integration/candle-v2-review-20261124
       - qa/bosh-v35-recovery-20261203
+      - astra/svecha-v4-next-20261208
 
 permissions:
   contents: read

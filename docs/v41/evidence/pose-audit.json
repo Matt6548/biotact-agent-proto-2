@@ -1,0 +1,123 @@
+{
+  "legacy-GPU": {
+    "type": "audit-result",
+    "delegate": "GPU",
+    "frames": 104,
+    "detected": 104,
+    "finite": true,
+    "activeMs": 60023.68000000017,
+    "closed": true,
+    "blocked": true,
+    "attempts": [
+      {
+        "origin": "https://odml.pa.googleapis.com",
+        "phase": "active-inference"
+      }
+    ],
+    "error": null,
+    "external": [],
+    "fixtureBlob": "69a5241ecb9d326ba7c71573f5b4fc14b12e9ca7",
+    "scope": "Deliberate legacy diagnostic; blocked attempt is expected, not a PASS of legacy privacy."
+  },
+  "legacy-CPU": {
+    "type": "audit-result",
+    "delegate": "CPU",
+    "frames": 212,
+    "detected": 212,
+    "finite": true,
+    "activeMs": 60026,
+    "closed": true,
+    "blocked": true,
+    "attempts": [
+      {
+        "origin": "https://odml.pa.googleapis.com",
+        "phase": "active-inference"
+      }
+    ],
+    "error": null,
+    "external": [],
+    "fixtureBlob": "69a5241ecb9d326ba7c71573f5b4fc14b12e9ca7",
+    "scope": "Deliberate legacy diagnostic; blocked attempt is expected, not a PASS of legacy privacy."
+  },
+  "local-GPU": {
+    "requested": "GPU",
+    "injectedFailures": 0,
+    "delegate": "GPU",
+    "fallback": null,
+    "initMs": 817.6450000000186,
+    "frames": 123,
+    "detected": 123,
+    "worldDetected": 123,
+    "invalid": 0,
+    "activeMs": 65169.50499999989,
+    "closed": true,
+    "attempts": [],
+    "errors": [],
+    "error": null,
+    "medianMs": 201.0700000000652,
+    "p90Ms": 383.875,
+    "external": [],
+    "fixtureBlob": "69a5241ecb9d326ba7c71573f5b4fc14b12e9ca7",
+    "scope": "Actual product worker, public static photo, real elapsed time; no human camera or hardware GPU performance claim."
+  },
+  "auto-injected-gpu-failure": {
+    "requested": "auto",
+    "injectedFailures": 1,
+    "delegate": "CPU",
+    "fallback": "GPU initialization failed",
+    "initMs": 12992.804999999935,
+    "frames": 3,
+    "detected": 3,
+    "worldDetected": 3,
+    "invalid": 0,
+    "activeMs": 2386.5149999996647,
+    "closed": true,
+    "attempts": [],
+    "errors": [],
+    "error": null,
+    "medianMs": 353.96999999973923,
+    "p90Ms": 1089.2099999999627,
+    "external": [],
+    "scope": "QA-only injected failure after real GPU graph creation/close, followed by real product CPU graph initialization. Not physical GPU absence."
+  },
+  "camera-lifecycle": {
+    "activeMs": 66000.12999999989,
+    "activeFrames": 671,
+    "live": true,
+    "paused": true,
+    "resumed": true,
+    "stopped": true,
+    "statuses": [
+      "starting",
+      "loading",
+      "ready",
+      "starting",
+      "loading",
+      "ready"
+    ],
+    "attempts": [],
+    "external": [],
+    "scope": "Chromium fake camera, actual tracker and free-practice controller; no physical camera."
+  },
+  "local-CPU": {
+    "requested": "CPU",
+    "injectedFailures": 0,
+    "delegate": "CPU",
+    "fallback": null,
+    "initMs": 567.5849999999627,
+    "frames": 229,
+    "detected": 229,
+    "worldDetected": 229,
+    "invalid": 0,
+    "activeMs": 65013.14500000002,
+    "closed": true,
+    "attempts": [],
+    "errors": [],
+    "error": null,
+    "medianMs": 27.574999999953434,
+    "p90Ms": 35.955000000074506,
+    "external": [],
+    "fixtureBlob": "69a5241ecb9d326ba7c71573f5b4fc14b12e9ca7",
+    "scope": "Actual product worker, public static photo, real elapsed time; no human camera or hardware GPU performance claim."
+  }
+}
