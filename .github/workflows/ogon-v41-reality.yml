@@ -1,0 +1,90 @@
+name: OGON V4.1 Reality Lab
+on:
+  pull_request:
+    branches: [astra/svecha-v4-next-20261208]
+    paths:
+      - 'src/studio/studio.js'
+      - 'tests/ogon-lab/**'
+      - '.github/workflows/ogon-v41-reality.yml'
+      - 'docs/v4/OGON_REALITY_LAB.md'
+permissions:
+  contents: read
+jobs:
+  matched:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Freeze original renderer, CV, dependency and product shell
+        run: |
+          git diff --exit-code d8cff1fe0b66714f9cfd8d966c80ed87252a7c0e HEAD -- src/render src/vision src/features src/main.js src/style.css src/studio/practice.js src/studio/studio.css src/studio/words.js v4/index.html package.json package-lock.json tests/candle-render.test.js vercel.json
+          git diff d8cff1fe0b66714f9cfd8d966c80ed87252a7c0e HEAD -- src/studio/studio.js
+      - run: npm ci --no-audit --no-fund
+      - run: npm test
+      - run: npx playwright install --with-deps chromium
+      - name: Prepare exact historical baseline
+        run: |
+          git worktree add --detach "$RUNNER_TEMP/ogon-baseline" d8cff1fe0b66714f9cfd8d966c80ed87252a7c0e
+          cp tests/ogon-lab/{reality,lifecycle}.spec.js "$RUNNER_TEMP/ogon-baseline/tests/ogon-lab/"
+          cd "$RUNNER_TEMP/ogon-baseline"
+          npm ci --no-audit --no-fund
+      - name: Baseline negative control and same renderer chronology
+        id: baseline
+        run: |
+          cd "$RUNNER_TEMP/ogon-baseline"
+          OGON_VARIANT=baseline npx playwright test --config playwright.ogon-lab.config.js --workers=1
+      - name: Candidate same-runner comparison
+        if: always() && steps.baseline.outcome != 'skipped'
+        run: OGON_VARIANT=candidate npx playwright test --config playwright.ogon-lab.config.js --workers=1
+      - name: Collect exact measurements even on failure
+        if: always()
+        run: |
+          mkdir -p reality-evidence/baseline reality-evidence/candidate
+          cp -a "$RUNNER_TEMP/ogon-baseline/ogon-tier-evidence/." reality-evidence/baseline/ || true
+          cp -a ogon-tier-evidence/. reality-evidence/candidate/ || true
+          python - <<'PY'
+          import pathlib,json
+          for p in pathlib.Path('reality-evidence').rglob('reality-metrics.json'):
+              d=json.loads(p.read_text())
+              print("REALITY "+json.dumps({"variant":d["variant"],"switches":d["switches"],"errors":d["errors"],"external":d["external"],"rows":[{k:r.get(k) for k in ("viewport","mode","layout","cssWidth","cssHeight","rafHz","rafGapP90","renderSamples","cpuSubmitP90","renderGapP90","stats","heap")} for r in d["rows"]]}))
+          for p in pathlib.Path('reality-evidence').rglob('smoke-chronology.json'):
+              d=json.loads(p.read_text())
+              print("SMOKE "+json.dumps({"path":str(p),"pixels":[{"tier":e["tier"],"pixels":e["pixels"]} for e in d["evidence"]],"errors":d["errors"]}))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ogon-v41-matched-reality
+          path: reality-evidence/
+          if-no-files-found: error
+          retention-days: 14
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+      - run: npm run launch:check
+      - run: node scripts/check-deployment-security.mjs
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e -- --workers=1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ogon-v41-regression
+          path: test-results/
+          if-no-files-found: warn

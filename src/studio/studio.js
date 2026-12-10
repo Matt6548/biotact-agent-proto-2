@@ -336,7 +336,10 @@ $("quality").onclick = async () => {
       interactive: false,
     });
     renderer.setTrackingBudget(source === "camera");
-    renderer.setState({ tilt: position });
+    renderer.setState({
+      tilt: position,
+      instability: Math.abs(position) * 0.25,
+    });
     renderer.renderer.domElement.addEventListener(
       "webglcontextlost",
       () => {
