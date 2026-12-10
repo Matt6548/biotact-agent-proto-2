@@ -25,6 +25,8 @@ try {
 } catch {
   /* Language selection still works in memory. */
 }
+const queryLang = new URLSearchParams(location.search).get("lang");
+if (Object.hasOwn(words, queryLang)) lang = queryLang;
 let source = "idle",
   hint = "idle",
   tracker = null,
@@ -133,6 +135,10 @@ function translate() {
   document.documentElement.lang = lang;
   document.title = t("brand") + " · " + t("title");
   $("locale").value = lang;
+  if (queryLang) {
+    for (const link of document.querySelectorAll(".top a[data-original]"))
+      link.href = "/?lang=" + lang;
+  }
   for (const el of document.querySelectorAll("[data-t]"))
     setText(el, t(el.dataset.t));
   $("hold").setAttribute("aria-label", t("hold"));
@@ -336,7 +342,10 @@ $("quality").onclick = async () => {
       interactive: false,
     });
     renderer.setTrackingBudget(source === "camera");
-    renderer.setState({ tilt: position });
+    renderer.setState({
+      tilt: position,
+      instability: Math.abs(position) * 0.25,
+    });
     renderer.renderer.domElement.addEventListener(
       "webglcontextlost",
       () => {
@@ -366,6 +375,13 @@ document.addEventListener("visibilitychange", () => {
   if (document.hidden) suspend();
 });
 window.addEventListener("pagehide", suspend);
+window.addEventListener("pageshow", (event) => {
+  if (!event.persisted || queryLang) return;
+  try {
+    const saved = storage?.getItem("svecha.studio.language");
+    if (Object.hasOwn(words, saved)) { lang = saved; translate(); }
+  } catch { /* Continue with the in-memory language. */ }
+});
 window.addEventListener("storage", (e) => {
   if (!e.key || e.key === historyKey) history();
 });

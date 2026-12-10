@@ -1,5 +1,6 @@
 export const words = {
   ru: {
+    original: "К свече",
     brand: "Свеча",
     title: "Студия движения",
     language: "Язык",
@@ -66,6 +67,7 @@ export const words = {
     fixed: "Лёгкая сцена при ограничении движения",
   },
   uz: {
+    original: "Sham mashqi",
     brand: "Sham",
     title: "Harakat studiyasi",
     language: "Til",
@@ -132,6 +134,7 @@ export const words = {
     fixed: "Kam harakat uchun yengil sahna",
   },
   en: {
+    original: "Candle practice",
     brand: "Svecha",
     title: "Movement studio",
     language: "Language",

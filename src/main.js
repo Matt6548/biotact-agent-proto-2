@@ -1,4 +1,5 @@
 import "./style.css";
+import { originalLanguage, localize, translateMarkup } from "./original-language.js";
 import { buildCoachFeedback } from "./core/coach.js";
 import { buildRoundInsight } from "./core/round-insight.js";
 import { TrainingSessionReview } from "./core/session-review.js";
@@ -19,7 +20,9 @@ import { handFramingMessage } from "./features/hand-framing-message.js";
 
 // Explicit build-time test gate; URL parameters cannot activate Hand mode.
 const handFieldMode=import.meta.env.VITE_CANDLE_HAND_FIELD==="1";
-import { createCandleTarget } from "./render/candle-target.js";
+import { FallbackCandleTarget } from "./render/lightweight-target.js";
+import { originalWorkerOptions } from "./vision/original-delegate.js";
+import { PoseTracker } from "./vision/pose-tracker.js";
 
 const session=new CandleTrainingSession();
 const analyzer=new LiveTrainingAnalyzer();
@@ -74,8 +77,9 @@ root.innerHTML=`
 
 <main class="lab">
   <header class="hero">
-    <div><p class="stage-label">Свободная тренировка · <a href="/v4/" style="color:inherit">Студия движения V4</a></p><h1>Игра со свечой</h1></div>
-    <p class="lede">Двигайся перед камерой и наблюдай за пламенем. Без уровней, таймера и ограничения ударов.</p>
+    <nav class="mode-nav" aria-label="Режим тренировки"><b aria-current="page">Свеча</b><a href="/v4/">Студия движения</a><select id="original-language" aria-label="Язык"><option value="ru">RU</option><option value="uz">UZ</option><option value="en">EN</option></select></nav>
+    <h1>Игра со свечой</h1>
+    <p class="lede">Двигай рукой перед камерой и наблюдай, как отклоняется и гаснет виртуальное пламя.</p>
     <p class="safety-inline">Освободи место · без настоящего огня · камера обрабатывается локально</p>
   </header>
 
@@ -104,8 +108,9 @@ root.innerHTML=`
 
   <section class="live-grid">
     <article class="target-card">
-      <div class="target-head"><h2>Свеча</h2><div class="target-actions"><button class="text-button" id="inspect-camera" type="button">Настроить камеру</button><button class="text-button" id="reset" type="button">Зажечь снова</button></div></div>
+      <div class="target-head"><h2>Свеча</h2><div class="target-actions"><button class="text-button" id="display-mode" type="button" aria-pressed="false">Лёгкая сцена</button><button class="text-button" id="inspect-camera" type="button">Настроить камеру</button><button class="text-button" id="reset" type="button">Зажечь снова</button></div></div>
       <div class="scene" aria-label="Virtual candle"><div id="target-canvas" class="target-canvas"></div><div id="hit-feedback" class="hit-feedback" aria-live="polite"></div><div class="target-overlay"><span id="flame-state" aria-live="polite">Пламя спокойно</span><small>Повернуть · приблизить</small></div></div>
+      <div class="flame-demo"><span>Демо без камеры</span><button type="button" id="demo-tilt">Колебание</button><button type="button" id="demo-out">Угасание</button></div>
       <details class="practice-stats"><summary>Подробнее о движении</summary>
       <div class="strike-result" aria-live="polite"><div><span>Условный отклик</span><strong id="score">—</strong></div><div><span>Последнее движение</span><strong id="last-strike">Ожидание</strong></div></div>
       <div class="coach-panel" aria-live="polite">
@@ -191,6 +196,23 @@ root.innerHTML=`
   </details>
 </main>`;
 
+const lang = originalLanguage();
+const t = (key) => localize(lang, key);
+translateMarkup(root, t);
+document.documentElement.lang = lang;
+document.title = t("Свеча") + " · " + t("Игра со свечой");
+const languageSelect = root.querySelector("#original-language");
+languageSelect.value = lang;
+languageSelect.onchange = () => {
+  const next = new URL(location.href);
+  try {
+    localStorage.setItem("svecha.studio.language", languageSelect.value);
+    next.searchParams.delete("lang");
+  } catch { next.searchParams.set("lang", languageSelect.value); }
+  location.replace(next);
+};
+if (new URLSearchParams(location.search).has("lang"))
+  root.querySelector(".mode-nav a").href = "/v4/?lang=" + lang;
 const lab=root.querySelector(".lab");
 const missionGate=root.querySelector("#mission-gate");
 const playerNameInput=root.querySelector("#player-name-input");
@@ -205,9 +227,42 @@ const chapterBrief=root.querySelector("#chapter-brief");
 lab.dataset.live="off";
 lab.dataset.trackingMode=handFieldMode?"hand-field":"pose";
 const mobileTrainingQuery=window.matchMedia("(max-width: 600px)");
-const candleRenderer=createCandleTarget(root.querySelector("#target-canvas"),{
-  pixelRatio:mobileTrainingQuery.matches?1.4:2,
-});
+const target = root.querySelector("#target-canvas");
+const displayMode = root.querySelector("#display-mode");
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+let preferLight = reducedMotion.matches;
+try { preferLight ||= localStorage.getItem("svecha.original.lightweight") === "true"; } catch {}
+let candleRenderer = new FallbackCandleTarget(target);
+let sceneGeneration = 0;
+async function switchTarget(lightweight) {
+  preferLight = lightweight;
+  const generation = ++sceneGeneration;
+  if (!candleRenderer) return;
+  let createTarget;
+  if (!lightweight) {
+    try {
+      ({ createCandleTarget: createTarget } = await import("./render/candle-target.js"));
+    } catch { /* The lightweight target also works if the 3D chunk cannot load. */ }
+  }
+  if (generation !== sceneGeneration || !candleRenderer) return;
+  const previous = candleRenderer.state;
+  candleRenderer.dispose();
+  candleRenderer = createTarget
+    ? createTarget(target, {pixelRatio: mobileTrainingQuery.matches ? 1.4 : 2})
+    : new FallbackCandleTarget(target);
+  candleRenderer.setState(previous);
+  displayMode.setAttribute("aria-pressed", String(target.dataset.rendererKind === "fallback"));
+  syncRendererMode();
+}
+displayMode.onclick = () => {
+  const light = target.dataset.rendererKind !== "fallback";
+  try { localStorage.setItem("svecha.original.lightweight", String(light)); } catch {}
+  switchTarget(light);
+};
+reducedMotion.addEventListener("change", () => switchTarget(reducedMotion.matches));
+target.addEventListener("webglcontextlost", (event) => {
+  if (target.contains(event.target)) switchTarget(true);
+}, true);
 let miniCandleRenderer=null;
 const miniTargetContainer=root.querySelector("#mini-target-canvas");
 const video=root.querySelector("#camera"),overlay=root.querySelector("#pose-overlay"),ctx=overlay.getContext("2d");
@@ -227,9 +282,13 @@ const traceToggle=root.querySelector("#trace-toggle"),traceExport=root.querySele
 let importedTrace=null,replayingTrace=false,lastFieldRoundEvidence=null;
 let localPlayer=readLocalPlayer();
 let relightTimer=null,hitTimer=null,attempts=readHistory(),cameraStarted=false,cameraBusy=false,poseReady=false,calibrated=false,calibrating=false,roundLevel=null,lastRoundOutcome=null,trainingPaused=false;
+const demoButtons = root.querySelectorAll(".flame-demo button");
 const practiceStatus=root.querySelector("#practice-status");
 const practiceOptions={video,onUpdate:updateFreePracticeLive,onStatus:setCameraStatus};
-const freePractice=handFieldMode?createHandForwardPractice({...practiceOptions,delegate:"CPU"}):new FreePracticeCameraController(practiceOptions);
+const freePractice=handFieldMode?createHandForwardPractice({...practiceOptions,delegate:"CPU"}):new FreePracticeCameraController({
+  ...practiceOptions,
+  trackerFactory: options => new PoseTracker({...options, workerInit: originalWorkerOptions(target)}),
+});
 if(handFieldMode){
   // Pose trace format does not support hands. Keep only aggregate device report.
   for(const id of ["trace-toggle","trace-export","trace-import","trace-replay","trace-clear","field-pack-export"]){
@@ -260,6 +319,7 @@ function startPracticeTick(){
 }
 
 function syncRendererMode(){
+  if (!candleRenderer) return;
   // The candle remains the hero on mobile, even while the camera is on.
   // A second WebGL context would waste battery and hide the full-size target.
   if(miniCandleRenderer){
@@ -361,9 +421,11 @@ function updateLevel(){
   }
 }
 function updatePrimary(){
+  for (const button of demoButtons) button.disabled = cameraBusy || cameraStarted;
   primaryAction.disabled=cameraBusy;
-  primaryAction.textContent=cameraBusy?"Включаем камеру…":!cameraStarted?"Начать упражнение":trainingPaused?"Продолжить":"Пауза";
-  practiceStatus.textContent=!cameraStarted?"Готово к началу":trainingPaused?"Пауза · камера выключена":!poseReady?"Подключаем отслеживание движения":freePractice.snapshot().state==="framing"?(handFieldMode?"Покажи одну кисть":"Поправь положение"):"Свободная тренировка";
+  stopCamera.disabled = !cameraBusy && !cameraStarted;
+  primaryAction.textContent=cameraBusy?t("Включаем камеру…"):!cameraStarted?t("Начать упражнение"):trainingPaused?t("Продолжить"):t("Пауза");
+  practiceStatus.textContent=!cameraStarted?t("Готово к началу"):trainingPaused?t("Пауза · камера выключена"):!poseReady?t("Подключаем отслеживание движения"):freePractice.snapshot().state==="framing"?(handFieldMode?"Покажи одну кисть":t("Поправь положение")):t("Свободная тренировка");
 }
 function syncFieldPackButton(){
   const trace=traceRecorder.export();
@@ -421,17 +483,19 @@ function showCoach(strike,result){
   coachOutcome.textContent=feedback.outcome;
   coachCues.innerHTML=feedback.cues.map((cue)=>`<li>${cue}</li>`).join("");
 }
-function flashResult(result){
-  const label=result.flame.extinguished?"Extinguished":result.flame.instability>.65?"Strong instability":result.flame.tilt>.3?"Clear deflection":"Flame moved";
-  hitFeedback.textContent=`${result.score.score} · ${label}`;
+function flashResult(){
+  hitFeedback.textContent=flameState.textContent;
   hitFeedback.classList.remove("show");void hitFeedback.offsetWidth;hitFeedback.classList.add("show");
   clearTimeout(hitTimer);hitTimer=setTimeout(()=>hitFeedback.classList.remove("show"),1100);
 }
+let demoFrame = 0;
 function resetCandleOnly(){
+  cancelAnimationFrame(demoFrame);
+  clearTimeout(relightTimer);
   session.reset();
   candleRenderer.reset();
   miniCandleRenderer?.reset();
-  flameState.textContent="Пламя спокойно";
+  flameState.textContent=t("Пламя спокойно");
 }
 function scheduleRelight(){clearTimeout(relightTimer);relightTimer=setTimeout(resetCandleOnly,2200);}
 function renderFlame(result,strikeLabel){
@@ -440,8 +504,8 @@ function renderFlame(result,strikeLabel){
   miniCandleRenderer?.triggerImpulse(impulse);
   candleRenderer.setState(result.flame);
   miniCandleRenderer?.setState(result.flame);
-  flameState.textContent=result.flame.extinguished?"Пламя погасло":result.flame.instability>.65?"Пламя колеблется":result.flame.tilt>.3?"Пламя отклонилось":"Пламя движется";
-  score.textContent=String(result.score.score);lastStrike.textContent=strikeLabel||result.score.grade;flashResult(result);
+  flameState.textContent=result.flame.extinguished?t("Пламя погасло"):result.flame.instability>.65?t("Пламя колеблется"):result.flame.tilt>.3?t("Пламя отклонилось"):t("Пламя движется");
+  score.textContent=String(result.score.score);lastStrike.textContent=strikeLabel||result.score.grade;flashResult();
 }
 function hapticFor(result){
   if(!navigator.vibrate)return;
@@ -458,13 +522,13 @@ function drawPose(landmarks){
 }
 function setCameraStatus({state,message,delegate}){
   cameraStatus.dataset.state=state;
-  cameraStatus.textContent=message;
+  cameraStatus.textContent=t(message);
   if(state==="ready"){
     poseReady=true;
     modelBackendEl.textContent=delegate||"—";
     if(cameraStarted&&!calibrating){
       cameraCard.dataset.pose="missing";
-      setupState.textContent=handFieldMode?"Отслеживание готово · покажи одну кисть":"Отслеживание готово · держи руки в кадре";
+      setupState.textContent=handFieldMode?"Отслеживание готово · покажи одну кисть":t("Отслеживание готово · держи руки в кадре");
     }
     updatePrimary();
   }else if(state==="privacy-block"){
@@ -477,11 +541,11 @@ function setCameraStatus({state,message,delegate}){
     updatePrimary();
   }else if(state==="starting"){
     poseReady=false;
-    setupState.textContent="Запрашиваем доступ к камере…";
+    setupState.textContent=t("Запрашиваем доступ к камере…");
     updatePrimary();
   }else if(state==="loading"){
     poseReady=false;
-    setupState.textContent="Камера включена · загружаем распознавание…";
+    setupState.textContent=t("Камера включена · загружаем распознавание…");
     updatePrimary();
   }
 }
@@ -568,7 +632,7 @@ function updateFreePracticeLive({frame,analysis,strike,response,state,strikeCoun
     inferenceEl.textContent=Number.isFinite(frame.diagnostics.inferenceMs)?`${Math.round(frame.diagnostics.inferenceMs)} ms`:"—";
     busySkipsEl.textContent=Number.isFinite(frame.diagnostics.busySkipsPerSecond)?String(frame.diagnostics.busySkipsPerSecond):"—";
     const report=deviceDiagnostics.add({fps:frame.fps,timestampMs:frame.timestampMs,...frame.diagnostics});
-    deviceReadinessEl.textContent=({insufficient:"Собираем данные…",ready:"Готово",constrained:"Нагрузка повышена",limited:"Устройство ограничено"})[report.status]||"Собираем данные…";
+    deviceReadinessEl.textContent=({insufficient:t("Собираем данные…"),ready:t("Готово"),constrained:t("Нагрузка повышена"),limited:t("Устройство ограничено")})[report.status]||t("Собираем данные…");
     deviceReadinessEl.dataset.state=report.status;
     deviceReportExport.disabled=report.status==="insufficient";
     syncFieldPackButton();
@@ -600,8 +664,8 @@ function updateFreePracticeLive({frame,analysis,strike,response,state,strikeCoun
     drawPose(frame.landmarks);
     if(!analysis?.metrics){
       cameraCard.dataset.pose="missing";
-      qualityEl.textContent="Человек не найден";
-      setupState.textContent="Встань перед камерой, чтобы были видны плечи и руки";
+      qualityEl.textContent=t("Человек не найден");
+      setupState.textContent=t("Встань перед камерой, чтобы были видны плечи и руки");
       updatePrimary();
       return;
     }
@@ -609,18 +673,18 @@ function updateFreePracticeLive({frame,analysis,strike,response,state,strikeCoun
     fpsEl.textContent=String(Math.round(analysis.metrics.fps||0));
     leftSpeedEl.textContent=Number.isFinite(analysis.metrics.leftWristSpeed)?`${analysis.metrics.leftWristSpeed.toFixed(1)} условн. ед./с`:"—";
     rightSpeedEl.textContent=Number.isFinite(analysis.metrics.rightWristSpeed)?`${analysis.metrics.rightWristSpeed.toFixed(1)} условн. ед./с`:"—";
-    qualityEl.textContent=analysis.quality.ok?"В кадре":"Поправь положение";
-    setupState.textContent=state==="practicing"?"Всё готово · двигайся свободно":"Держи плечи, руки и корпус в кадре";
+    qualityEl.textContent=analysis.quality.ok?t("В кадре"):t("Поправь положение");
+    setupState.textContent=state==="practicing"?t("Всё готово · двигайся свободно"):t("Держи плечи, руки и корпус в кадре");
   }
   if(strike&&response){
     const hand=strike.hand==="left"?"Левая":"Правая";
     candleRenderer.setState(response.flame);
     candleRenderer.triggerImpulse(response.visualImpulse);
-    flameState.textContent=response.flame.extinguished?"Пламя погасло":response.flame.instability>.65?"Пламя колеблется":"Пламя движется";
+    flameState.textContent=response.flame.extinguished?t("Пламя погасло"):response.flame.instability>.65?t("Пламя колеблется"):t("Пламя движется");
     score.textContent=response.visualImpulse.toFixed(2);
-    lastStrike.textContent=handFieldMode?"Приближение кисти · условный отклик":`${hand} рука · относительное движение`;
+    lastStrike.textContent=handFieldMode?"Приближение кисти · условный отклик":t(`${hand} рука · относительное движение`);
     roundCount.textContent=String(strikeCount);
-    hitFeedback.textContent=response.flame.extinguished?"Пламя погасло":"Движение зафиксировано";
+    hitFeedback.textContent=response.flame.extinguished?t("Пламя погасло"):t("Движение зафиксировано");
     hitFeedback.classList.remove("show");void hitFeedback.offsetWidth;hitFeedback.classList.add("show");
     clearTimeout(hitTimer);hitTimer=setTimeout(()=>hitFeedback.classList.remove("show"),1100);
     if(navigator.vibrate)navigator.vibrate(response.flame.extinguished?[28,18,36]:18);
@@ -700,7 +764,9 @@ function updateLive(result){
   if(analysis.strike&&cameraStarted&&!trainingPaused)processStrike(analysis.strike);
 }
 
+let cameraGeneration = 0;
 async function startCameraFlow(){
+  const generation = ++cameraGeneration;
   trainingSessionReview.reset();
   lastFieldRoundEvidence=null;
   renderSessionReview();
@@ -715,18 +781,21 @@ async function startCameraFlow(){
     freePractice.stop();
     poseReady=false;
     await freePractice.start();
+    if (generation !== cameraGeneration) return;
+    if (freePractice.snapshot().state === "paused") throw new Error(cameraStatus.textContent);
     cameraStarted=true;trainingPaused=false;calibrated=false;cameraCard.dataset.camera="on";cameraCard.dataset.pose="loading";lab.dataset.live="on";cameraEmpty.hidden=true;stopCamera.disabled=false;
-    resetCandleOnly();score.textContent="—";lastStrike.textContent="Ожидание";
-    coachOutcome.textContent="Двигайся в своём темпе. Нет уровней и ограничения ударов.";
+    resetCandleOnly();score.textContent="—";lastStrike.textContent=t("Ожидание");
+    coachOutcome.textContent=t("Двигайся в своём темпе. Нет уровней и ограничения ударов.");
     coachCues.innerHTML="";
     startPracticeTick();
     syncRendererMode();
-    setupState.textContent=poseReady?"Камера готова · двигайся свободно":"Камера включена · загружаем распознавание…";
+    setupState.textContent=poseReady?t("Камера готова · двигайся свободно"):t("Камера включена · загружаем распознавание…");
   }catch(error){
+    if (generation !== cameraGeneration) return;
     freePractice.stop();
     stopPracticeTick();
     setCameraStatus({state:"error",message:error?.message||"Camera failed"});
-    setupState.textContent="Нет доступа к камере. Проверь разрешение и попробуй снова.";
+    setupState.textContent=t("Нет доступа к камере. Проверь разрешение и попробуй снова.");
     cameraStarted=false;
     lab.dataset.live="off";
   }
@@ -734,7 +803,7 @@ async function startCameraFlow(){
 }
 function startRound({simulation=false}={}){
   round.start();roundLevel=progression.current();lastRoundOutcome=null;roundSummary.hidden=true;roundInsight.hidden=true;updateRound();
-  coachOutcome.textContent=simulation?"Демонстрация свободного упражнения":"Тренируйся в своём темпе. Ограничения по времени и ударам нет.";
+  coachOutcome.textContent=simulation?t("Демонстрация свободного упражнения"):"Тренируйся в своём темпе. Ограничения по времени и ударам нет.";
   coachCues.innerHTML="";resetCandleOnly();score.textContent="—";lastStrike.textContent="Waiting";
 }
 
@@ -745,20 +814,23 @@ function showPausedCamera(){
   cameraCard.dataset.camera="off";
   cameraCard.dataset.pose="off";
   cameraStatus.dataset.state="idle";
-  cameraStatus.textContent="Камера на паузе";
-  cameraEmpty.querySelector("strong").textContent="Камера на паузе";
-  cameraEmpty.querySelector("span").textContent="Нажми «Продолжить», чтобы снова включить камеру.";
+  cameraStatus.textContent=t("Камера на паузе");
+  cameraEmpty.querySelector("strong").textContent=t("Камера на паузе");
+  cameraEmpty.querySelector("span").textContent=t("Нажми «Продолжить», чтобы снова включить камеру.");
   cameraEmpty.hidden=false;
-  setupState.textContent="Движения не отслеживаются · камера выключена";
+  setupState.textContent=t("Движения не отслеживаются · камера выключена");
   updatePrimary();
 }
 primaryAction.addEventListener("click",async()=>{
   if(!cameraStarted){startCameraFlow();return;}
   if(!trainingPaused){freePractice.pause();showPausedCamera();return;}
+  const generation = ++cameraGeneration;
   cameraBusy=true;updatePrimary();
   try{
     poseReady=false;
     await freePractice.resume();
+    if (generation !== cameraGeneration) return;
+    if (freePractice.snapshot().state === "paused") throw new Error(cameraStatus.textContent);
     trainingPaused=false;
     syncRendererMode();
     cameraCard.dataset.camera="on";
@@ -766,6 +838,7 @@ primaryAction.addEventListener("click",async()=>{
     cameraEmpty.hidden=true;
     startPracticeTick();
   }catch(error){
+    if (generation !== cameraGeneration) return;
     showPausedCamera();
     cameraStatus.dataset.state="error";
     cameraStatus.textContent=error?.message||"Не удалось включить камеру";
@@ -773,12 +846,14 @@ primaryAction.addEventListener("click",async()=>{
   cameraBusy=false;updatePrimary();
 });
 document.addEventListener("visibilitychange",()=>{
+  if(document.hidden && cameraBusy){ endPractice(); return; }
   if(document.hidden&&cameraStarted&&!trainingPaused){
     freePractice.pause();
     showPausedCamera();
   }
 });
-stopCamera.addEventListener("click",()=>{
+function endPractice(){
+  ++cameraGeneration;
   if(traceRecorder.active){
     const trace=traceRecorder.stop();
     traceToggle.textContent="Start motion trace";
@@ -794,13 +869,52 @@ stopCamera.addEventListener("click",()=>{
   syncRendererMode();
   resetCandleOnly();
   ctx.clearRect(0,0,overlay.width,overlay.height);cameraEmpty.hidden=false;
-  cameraEmpty.querySelector("strong").textContent="Камера пока выключена";
-  cameraEmpty.querySelector("span").textContent="Включится только после нажатия «Начать упражнение».";
-  cameraStatus.dataset.state="idle";cameraStatus.textContent="Камера выключена";
-  stopCamera.disabled=true;qualityEl.textContent="—";fpsEl.textContent="—";modelBackendEl.textContent="—";inferenceEl.textContent="—";busySkipsEl.textContent="—";leftSpeedEl.textContent="—";rightSpeedEl.textContent="—";setupState.textContent="Камера не запущена";
-  if(round.active){round.reset();roundLevel=null;lastRoundOutcome=null;roundSummary.hidden=true;roundInsight.hidden=true;coachOutcome.textContent="Упражнение завершено. Можно начать снова.";coachCues.innerHTML="";}
+  cameraEmpty.querySelector("strong").textContent=t("Камера пока выключена");
+  cameraEmpty.querySelector("span").textContent=t("Включится только после нажатия «Начать упражнение».");
+  cameraStatus.dataset.state="idle";cameraStatus.textContent=t("Камера выключена");
+  stopCamera.disabled=true;qualityEl.textContent="—";fpsEl.textContent="—";modelBackendEl.textContent="—";inferenceEl.textContent="—";busySkipsEl.textContent="—";leftSpeedEl.textContent="—";rightSpeedEl.textContent="—";setupState.textContent=t("Камера не запущена");
+  if(round.active){round.reset();roundLevel=null;lastRoundOutcome=null;roundSummary.hidden=true;roundInsight.hidden=true;coachOutcome.textContent=t("Упражнение завершено. Можно начать снова.");coachCues.innerHTML="";}
   updateRound();
+  updatePrimary();
+}
+stopCamera.addEventListener("click", endPractice);
+window.addEventListener("pagehide", () => {
+  if (!candleRenderer) return;
+  ++sceneGeneration;
+  endPractice();
+  clearTimeout(relightTimer);
+  clearTimeout(hitTimer);
+  candleRenderer.dispose();
+  candleRenderer = null;
 });
+window.addEventListener("pageshow", (event) => {
+  if (event.persisted && originalLanguage() !== lang) { location.reload(); return; }
+  if (!candleRenderer) {
+    candleRenderer = new FallbackCandleTarget(target);
+    switchTarget(preferLight);
+  }
+});
+for (const [id, values] of [
+  ["demo-tilt", {speed: 7, alignment: 0.9, distance: 0.3}],
+  ["demo-out", {speed: 12, alignment: 1, distance: 0.1}],
+]) {
+  root.querySelector("#" + id).onclick = () => {
+    if (cameraStarted || cameraBusy) return;
+    resetCandleOnly();
+    const response = session.strike(values);
+    renderFlame(response, t("Демо без камеры"));
+    if (!response.flame.extinguished) {
+      let last = performance.now();
+      const animate = now => {
+        candleRenderer.setState(session.flame.step((now - last) / 1000));
+        last = now;
+        demoFrame = requestAnimationFrame(animate);
+      };
+      demoFrame = requestAnimationFrame(animate);
+    }
+    scheduleRelight();
+  };
+}
 
 function syncOutputs(){root.querySelector("#speed-out").value=Number(speed.value).toFixed(1);root.querySelector("#alignment-out").value=`${Math.round(Number(alignment.value)*100)}%`;root.querySelector("#distance-out").value=`${Math.round(Number(distance.value)*100)} cm`;}
 [speed,alignment,distance].forEach((input)=>input.addEventListener("input",syncOutputs));syncOutputs();
@@ -812,7 +926,7 @@ root.querySelector("#controls").addEventListener("submit",(event)=>{
   if(round.active)processStrike(strike,{recordHistory:false,haptic:false});
   else renderFlame(session.strike({speed:Number(speed.value),alignment:straightness,distance:Number(distance.value)}),"Simulation");
 });
-root.querySelector("#reset").addEventListener("click",()=>{clearTimeout(relightTimer);if(cameraStarted)freePractice.relight();resetCandleOnly();score.textContent="—";lastStrike.textContent="Ожидание";coachOutcome.textContent=cameraStarted||round.active?"Свободная тренировка продолжается.":"Начни упражнение, когда будешь готов.";coachCues.innerHTML="";});
+root.querySelector("#reset").addEventListener("click",()=>{clearTimeout(relightTimer);if(cameraStarted)freePractice.relight();resetCandleOnly();score.textContent="—";lastStrike.textContent=t("Ожидание");coachOutcome.textContent=cameraStarted||round.active?t("Свободная тренировка продолжается."):t("Начни упражнение, когда будешь готов.");coachCues.innerHTML="";});
 root.querySelector("#clear-history").addEventListener("click",()=>{attempts=[];writeHistory();renderHistory();});
 
 traceToggle.addEventListener("click",()=>{
@@ -971,3 +1085,5 @@ traceClear.addEventListener("click",()=>{
   traceStatus.textContent="Trace cleared from this tab.";
   syncFieldPackButton();
 });
+
+switchTarget(preferLight);
