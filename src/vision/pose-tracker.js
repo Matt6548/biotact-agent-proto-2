@@ -7,7 +7,7 @@ export function nextSampleDeadline(previous, now, interval) {
 }
 
 export class PoseTracker {
-  constructor({ video, onResult, onStatus, workerFactory = null, workerInit = {}, maxInputEdge = null, alignFramePacing = false }) {
+  constructor({ video, onResult, onStatus, workerFactory = null, workerInit = {}, maxInputEdge = null, alignFramePacing = workerFactory === null }) {
     this.video = video;
     this.onResult = onResult;
     this.onStatus = onStatus;
@@ -29,6 +29,8 @@ export class PoseTracker {
     this.delegate = null;
     this.modelReady = false;
     this.generation = 0;
+    this.resultMode = null;
+    this.lastPoseResultStamp = null;
   }
 
   async start() {
@@ -95,6 +97,8 @@ export class PoseTracker {
     stream?.getTracks().forEach((track) => track.stop());
     this.stream = null;
     this.nextDue = null;
+    this.resultMode = null;
+    this.lastPoseResultStamp = null;
     // A late stop from an older controller must not detach a replacement stream.
     if (stream && this.video?.srcObject===stream) this.video.srcObject = null;
     this.frameBusy = false;
@@ -113,6 +117,8 @@ export class PoseTracker {
   handleWorkerMessage(data) {
     if (data.type === "ready") {
       this.delegate = data.delegate || "unknown";
+      this.resultMode = data.mode || "pose";
+      this.lastPoseResultStamp = null;
       this.modelReady = true;
       this.onStatus?.({
         state: "ready",
@@ -136,18 +142,26 @@ export class PoseTracker {
           initMs:Number.isFinite(data.switchInitMs)?data.switchInitMs:null});
       }
       const now = performance.now();
+      // Pose transport freshness uses the existing 180ms discontinuity boundary.
+      // Reject a stale/rewound result before either analyzer can consume geometry.
+      // Hand path and thresholds are unchanged; count actual worker completions.
+      const stamp = data.timestampMs;
+      const invalidPose = this.resultMode === 'pose' && (!Number.isFinite(stamp) || stamp > now || now-stamp > 180 || (this.lastPoseResultStamp !== null && stamp <= this.lastPoseResultStamp));
+      if (this.resultMode === 'pose' && Number.isFinite(stamp) && stamp <= now && (this.lastPoseResultStamp === null || stamp > this.lastPoseResultStamp)) this.lastPoseResultStamp = stamp;
+      const delivered = invalidPose ? {...data,landmarks:null,worldLandmarks:null} : data;
       this.frameTimes.push(now);
       this.pruneWindow(this.frameTimes, now);
       this.pruneWindow(this.busySkipTimes, now);
 
       this.onResult?.({
-        ...data,
+        ...delivered,
         fps: this.frameTimes.length,
         diagnostics: {
           inferenceMs: Number.isFinite(data.inferenceMs) ? data.inferenceMs : null,
           frameToResultMs: Number.isFinite(data.timestampMs) ? Math.max(0,now-data.timestampMs) : null,
           busySkipsPerSecond: this.busySkipTimes.length,
           delegate: this.delegate,
+          stalePoseResult: invalidPose,
         },
       });
       return;
