@@ -1,0 +1,134 @@
+name: CV V4.1 motion isolated
+on:
+  pull_request:
+    branches: [astra/svecha-v4-next-20261208]
+    paths:
+      - 'src/vision/pose-tracker.js'
+      - 'tests/v41-motion*'
+      - 'tests/cv-v41/**'
+      - '.github/workflows/cv-v41-motion.yml'
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - run: test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha }}"
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - run: npm ci --no-audit --no-fund
+      - run: npm test
+      - run: npm run build
+      - run: npm run launch:check && node scripts/check-deployment-security.mjs
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e -- --workers=1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: v41-regression, path: test-results/, if-no-files-found: warn}
+  paired:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [short, root-long, lite-long, 3d-long]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+      - run: test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha }}"
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+      - name: Exact unchanged base build in separate worktree
+        run: |
+          git worktree add --detach "$RUNNER_TEMP/base" d8cff1fe0b66714f9cfd8d966c80ed87252a7c0e
+          ln -s "$GITHUB_WORKSPACE/node_modules" "$RUNNER_TEMP/base/node_modules"
+          cd "$RUNNER_TEMP/base"
+          test "$(git rev-parse HEAD)" = d8cff1fe0b66714f9cfd8d966c80ed87252a7c0e
+          npm run build
+      - name: Pinned public photo
+        run: |
+          curl --fail --silent --show-error --max-time 60 https://raw.githubusercontent.com/google-ai-edge/mediapipe-samples/b74eeb6d4952d97f244e03fefe4513637e59210f/examples/pose_landmarker/android/app/src/main/assets/sample_pose.jpg -o "$RUNNER_TEMP/pose-fixture.jpg"
+          test "$(git hash-object "$RUNNER_TEMP/pose-fixture.jpg")" = 69a5241ecb9d326ba7c71573f5b4fc14b12e9ca7
+          echo "POSE_FIXTURE_PATH=$RUNNER_TEMP/pose-fixture.jpg" >> "$GITHUB_ENV"
+      - run: npx playwright install --with-deps chromium
+      - name: Matched full-app camera trials, preserve every failure
+        shell: bash
+        run: |
+          mkdir -p cv-v41-evidence
+          { uname -a; lscpu; free -m; } > cv-v41-evidence/runner.txt
+          python3 PORTABLE_SERVER.py --root "$RUNNER_TEMP/base/dist" --host 127.0.0.1 --port 4270 >/tmp/base.log 2>&1 &
+          b=$!
+          python3 PORTABLE_SERVER.py --root dist --host 127.0.0.1 --port 4271 >/tmp/candidate.log 2>&1 &
+          c=$!
+          trap 'kill "$b" "$c" 2>/dev/null || true' EXIT
+          for p in 4270 4271; do
+            for i in {1..40}; do curl -fsS "http://127.0.0.1:$p/" >/dev/null && break; sleep .25; done
+          done
+          status=0
+          profile=${{ matrix.profile }}
+          if [ "$profile" = short ]; then
+            for rate in 30 60; do
+              for mode in root lite 3d; do
+                node tests/cv-v41/measure.mjs "$mode" "$rate" 8 base,candidate 0 0 || status=1
+              done
+            done
+            for cap in 0 480 320; do
+              node tests/cv-v41/measure.mjs lite 30 8 candidate,base 1 "$cap" || status=1
+            done
+          else
+            mode="$(echo "$profile" | cut -d- -f1)"
+            order=base,candidate
+            if [ "$mode" = lite ]; then order=candidate,base; fi
+            node tests/cv-v41/measure.mjs "$mode" 30 65 "$order" 1 0 || status=1
+          fi
+          exit "$status"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'v41-${{ matrix.profile }}', path: cv-v41-evidence/, if-no-files-found: warn, retention-days: 30}
+  historical:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - run: test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha }}"
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+      - run: |
+          curl --fail --silent --show-error --max-time 60 https://raw.githubusercontent.com/google-ai-edge/mediapipe-samples/b74eeb6d4952d97f244e03fefe4513637e59210f/examples/pose_landmarker/android/app/src/main/assets/sample_pose.jpg -o "$RUNNER_TEMP/pose-fixture.jpg"
+          test "$(git hash-object "$RUNNER_TEMP/pose-fixture.jpg")" = 69a5241ecb9d326ba7c71573f5b4fc14b12e9ca7
+          echo "POSE_FIXTURE_PATH=$RUNNER_TEMP/pose-fixture.jpg" >> "$GITHUB_ENV"
+          curl --fail --silent --show-error --max-time 60 https://storage.googleapis.com/mediapipe-tasks/gesture_recognizer/thumbs_up.jpg -o "$RUNNER_TEMP/hand.jpg"
+          echo "2aee0e3a69ba5f0d3287597e61d265f4f3ac2a44ccec198dddd2639b0c8ef7ba  $RUNNER_TEMP/hand.jpg" | sha256sum -c -
+          echo "HAND_FIELD_FIXTURE=$RUNNER_TEMP/hand.jpg" >> "$GITHUB_ENV"
+      - run: npx playwright install --with-deps chromium
+      - run: npx vite build --config tests/pose-privacy/vite.config.js && node scripts/prepare-legacy-qa-wasm.mjs .pose-audit-dist
+      - name: Full six Pose audit cases
+        run: npx playwright test --config playwright.pose-audit.config.js --workers=1
+      - name: Preserve known historical Hand negative (isolated only)
+        if: always()
+        env: {DYNAMIC_EDGE: '480'}
+        run: |
+          node scripts/prepare-hand-landmarker-assets.mjs
+          npx vite build --config tests/cv-dynamic-lab/vite.config.js
+          npx playwright test --config playwright.cv-dynamic.config.js
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v41-historical
+          path: |
+            pose-audit-evidence/
+            cv-dynamic-evidence/
+          if-no-files-found: warn
+          retention-days: 30
