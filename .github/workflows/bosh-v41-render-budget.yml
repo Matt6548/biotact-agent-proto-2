@@ -1,0 +1,63 @@
+name: BOSH V4.1 root render budget experiment
+on:
+  pull_request:
+    branches: [astra/svecha-v41-original-20261210]
+    paths: ['src/main.js', 'tests/bosh-v41/**', '.github/workflows/bosh-v41-render-budget.yml']
+permissions:
+  contents: read
+jobs:
+  pair:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        trial: [a,b,c]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+      - run: test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha }}"
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - run: npm ci --no-audit --no-fund
+      - run: npm test && npm run build && npm run launch:check && node scripts/check-deployment-security.mjs
+      - name: Exact V4.1 control
+        run: |
+          git worktree add --detach "$RUNNER_TEMP/base" 2c77a8e262d88d11e18ba084116980cb6b7da65e
+          ln -s "$GITHUB_WORKSPACE/node_modules" "$RUNNER_TEMP/base/node_modules"
+          cd "$RUNNER_TEMP/base"
+          test "$(git rev-parse HEAD)" = "2c77a8e262d88d11e18ba084116980cb6b7da65e"
+          npm run build
+      - name: Pinned public photo
+        run: |
+          curl --fail --silent --show-error --max-time 60 https://raw.githubusercontent.com/google-ai-edge/mediapipe-samples/b74eeb6d4952d97f244e03fefe4513637e59210f/examples/pose_landmarker/android/app/src/main/assets/sample_pose.jpg -o "$RUNNER_TEMP/pose-fixture.jpg"
+          test "$(git hash-object "$RUNNER_TEMP/pose-fixture.jpg")" = 69a5241ecb9d326ba7c71573f5b4fc14b12e9ca7
+          echo "POSE_FIXTURE_PATH=$RUNNER_TEMP/pose-fixture.jpg" >> "$GITHUB_ENV"
+      - run: npx playwright install --with-deps chromium
+      - name: Matched root 65s comparison, unchanged 20 Hz and safety gate
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p cv-v41-evidence
+          { uname -a; lscpu; free -m; } > cv-v41-evidence/runner.txt
+          python3 PORTABLE_SERVER.py --root "$RUNNER_TEMP/base/dist" --host 127.0.0.1 --port 4270 >/tmp/base.log 2>&1 &
+          b=$!
+          python3 PORTABLE_SERVER.py --root dist --host 127.0.0.1 --port 4271 >/tmp/candidate.log 2>&1 &
+          c=$!
+          trap 'kill "$b" "$c" 2>/dev/null || true' EXIT
+          for p in 4270 4271; do
+            for i in {1..40}; do curl -fsS "http://127.0.0.1:$p/" >/dev/null && break; sleep .25; done
+            curl -fsS "http://127.0.0.1:$p/" >/dev/null
+          done
+          order=base,candidate
+          if [ "${{ matrix.trial }}" = b ]; then order=candidate,base; fi
+          node tests/bosh-v41/measure.mjs root 30 65 "$order" 1 0
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bosh-v41-budget-${{ matrix.trial }}
+          path: cv-v41-evidence/
+          if-no-files-found: warn
+          retention-days: 30
