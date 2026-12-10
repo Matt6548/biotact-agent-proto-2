@@ -326,7 +326,9 @@ function syncRendererMode(){
     miniCandleRenderer.dispose();
     miniCandleRenderer=null;
   }
-  candleRenderer.setTrackingBudget?.(handFieldMode&&cameraStarted&&!trainingPaused&&!document.hidden);
+  // BOSH isolated Pose experiment: reuse the existing balanced render budget while the camera is active.
+  // Hand still samples its original governor; Pose keeps the balanced tier (no Hand 7/12 Hz policy).
+  candleRenderer.setTrackingBudget?.(cameraStarted&&!trainingPaused&&!document.hidden);
   candleRenderer.setActive(!document.hidden);
   cameraCard.dataset.rendererMode=document.hidden?"paused":"full";
 }
