@@ -1,4 +1,5 @@
 import {boundedInputSize} from './input-size.js';
+import { PoseDelivery } from "./pose-delivery.js";
 // Anchor the studio's sampling clock to deadlines, so late camera callbacks do not
 // shift every later deadline. Missed periods never accumulate a burst of work.
 export function nextSampleDeadline(previous, now, interval) {
@@ -7,7 +8,8 @@ export function nextSampleDeadline(previous, now, interval) {
 }
 
 export class PoseTracker {
-  constructor({ video, onResult, onStatus, workerFactory = null, workerInit = {}, maxInputEdge = null, alignFramePacing = false }) {
+  constructor({ video, onResult, onStatus, workerFactory = null, workerInit = {}, maxInputEdge = null,
+    alignFramePacing = false, guardPoseResults = false }) {
     this.video = video;
     this.onResult = onResult;
     this.onStatus = onStatus;
@@ -23,6 +25,8 @@ export class PoseTracker {
     this.lastSentAt = 0;
     this.minFrameIntervalMs = 1000 / 30;
     this.alignFramePacing = alignFramePacing;
+    // Independent of scheduling. The injected worker has its own protocol.
+    this.delivery = guardPoseResults && workerFactory === null ? new PoseDelivery() : null;
     this.nextDue = null;
     this.frameTimes = [];
     this.busySkipTimes = [];
@@ -95,6 +99,7 @@ export class PoseTracker {
     stream?.getTracks().forEach((track) => track.stop());
     this.stream = null;
     this.nextDue = null;
+    this.delivery?.reset();
     // A late stop from an older controller must not detach a replacement stream.
     if (stream && this.video?.srcObject===stream) this.video.srcObject = null;
     this.frameBusy = false;
@@ -106,8 +111,8 @@ export class PoseTracker {
     this.onStatus?.({ state: "idle", message: "Camera stopped" });
   }
 
-  pruneWindow(values, now) {
-    while (values.length && now - values[0] > 1000) values.shift();
+  pruneWindow(values, now, exclusiveStart = false) {
+    while (values.length && (exclusiveStart ? now - values[0] >= 1000 : now - values[0] > 1000)) values.shift();
   }
 
   handleWorkerMessage(data) {
@@ -125,7 +130,9 @@ export class PoseTracker {
     }
 
     if (data.type === "result") {
-      this.frameBusy = false;
+      const now = performance.now();
+      const rejection = this.delivery?.receive(data, now) ?? null;
+      if (rejection !== "unexpected") this.frameBusy = false;
       if(data.delegateChanged&&data.delegate==="CPU"){
         this.delegate="CPU";
         this.frameTimes=[];
@@ -135,15 +142,18 @@ export class PoseTracker {
           message:"Hand model ready · CPU",fallback:"slow-gpu",
           initMs:Number.isFinite(data.switchInitMs)?data.switchInitMs:null});
       }
-      const now = performance.now();
-      this.frameTimes.push(now);
-      this.pruneWindow(this.frameTimes, now);
+      if (!rejection) this.frameTimes.push(now);
+      this.pruneWindow(this.frameTimes, now, !!this.delivery);
       this.pruneWindow(this.busySkipTimes, now);
 
       this.onResult?.({
         ...data,
+        // No usable sample time. Both analyzers must see loss, including in the
+        // studio where an old finite timestamp would bypass StudioInput.read.
+        ...(rejection ? { landmarks: null, worldLandmarks: null, timestampMs: NaN } : {}),
         fps: this.frameTimes.length,
         diagnostics: {
+          ...(this.delivery ? { poseRejection: rejection } : {}),
           inferenceMs: Number.isFinite(data.inferenceMs) ? data.inferenceMs : null,
           frameToResultMs: Number.isFinite(data.timestampMs) ? Math.max(0,now-data.timestampMs) : null,
           busySkipsPerSecond: this.busySkipTimes.length,
@@ -160,6 +170,7 @@ export class PoseTracker {
 
     if (data.type === "detect-error" || data.type === "error") {
       this.frameBusy = false;
+      this.delivery?.reset();
       if (data.type === "error") this.modelReady = false;
       this.onStatus?.({ state: "error", message: data.error });
     }
@@ -169,7 +180,7 @@ export class PoseTracker {
     if (!this.running) return;
     const generation=this.generation;
 
-    const callback = async () => {
+    const callback = async (_, metadata) => {
       if (!this.running || generation!==this.generation) return;
       const now = performance.now();
       const videoReady = this.video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA;
@@ -188,13 +199,22 @@ export class PoseTracker {
           this.lastSentAt = now;
           this.frameBusy = true;
           try {
+            const mediaTime = this.delivery ? metadata?.mediaTime ?? this.video.currentTime : null;
             const size=boundedInputSize(this.video.videoWidth,this.video.videoHeight,this.maxInputEdge);
             const bitmap = size ? await createImageBitmap(this.video,size) : await createImageBitmap(this.video);
             if (!this.running || generation!==this.generation || !this.worker) {
               bitmap.close?.();
               return;
             }
-            this.worker.postMessage({ type: "frame", bitmap, timestampMs: now }, [bitmap]);
+            const frame = { type: "frame", bitmap, timestampMs: now };
+            if (this.delivery) frame.requestId = this.delivery.send(now, mediaTime);
+            try {
+              this.worker.postMessage(frame, [bitmap]);
+            } catch (error) {
+              bitmap.close?.();
+              this.delivery?.reset();
+              throw error;
+            }
           } catch (error) {
             if (generation!==this.generation) return;
             this.frameBusy = false;

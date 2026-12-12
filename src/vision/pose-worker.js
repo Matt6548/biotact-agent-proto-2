@@ -68,6 +68,7 @@ self.onmessage=async({data})=>{
   const result=landmarker.detectForVideo(bitmap,data.timestampMs);
   if(guard.blocked)throw new Error('Pose privacy latch tripped');
   self.postMessage({type:'result',timestampMs:data.timestampMs,inferenceMs:performance.now()-started,
+    ...(data.requestId === undefined ? {} : {requestId:data.requestId}),
     landmarks:result.landmarks?.[0]??null,worldLandmarks:result.worldLandmarks?.[0]??null});
  }catch(error){self.postMessage({type:'detect-error',error:String(error?.message||error)});}
  finally{bitmap?.close?.();processing=false;phase='idle';}
