@@ -1,0 +1,47 @@
+name: SVECHA V4.2 measured cadence
+on:
+  pull_request:
+    branches: [astra/svecha-v41-original-20261210]
+permissions:
+  contents: read
+jobs:
+  candidate:
+    name: Pose CPU 65s · repeat ${{ matrix.repeat }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        repeat: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-fund --no-audit
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - name: Static sample on canvas, CPU worker, real UI budget, fixed injected load
+        shell: bash
+        env:
+          V42_CANDIDATE: '1'
+          V42_TIER: minimum
+        run: |
+          export POSE_FIXTURE_PATH="$RUNNER_TEMP/pose-fixture.jpg"
+          curl --retry 2 -fsS --max-time 60 https://raw.githubusercontent.com/google-ai-edge/mediapipe-samples/b74eeb6d4952d97f244e03fefe4513637e59210f/examples/pose_landmarker/android/app/src/main/assets/sample_pose.jpg -o "$POSE_FIXTURE_PATH"
+          python3 PORTABLE_SERVER.py --root dist --host 127.0.0.1 --port 4270 >/tmp/v42-server.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          curl --retry 6 --retry-connrefused -fsS http://127.0.0.1:4270/ -o /dev/null
+          node tests/v42-lab/measure.mjs numeric
+      - name: Keep failed cadence and safety measurements
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: v42-cpu-${{ matrix.repeat }}
+          path: numeric/matched.json
+          if-no-files-found: error
+          retention-days: 14

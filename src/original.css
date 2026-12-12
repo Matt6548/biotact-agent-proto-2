@@ -1,0 +1,198 @@
+/* Original practice, shared visual language with the movement studio. */
+:root {
+  --amber: #ffd39d;
+  --muted: #c1b9ae;
+  --rule: #393732;
+  background: #10100f;
+  color-scheme: dark;
+}
+body {
+  background: radial-gradient(ellipse at 28% 40%, #251f19, transparent 60%), #10100f;
+  color: #fff7ea;
+  font-family: "Segoe UI", Arial, sans-serif;
+}
+#app [hidden] {display: none !important}
+#app .lab {padding-block: 0 48px; max-width: 1150px}
+#app .hero {display: block; padding: 0}
+.mode-nav {
+  gap: clamp(16px, 3vw, 36px);
+  padding: 8px 0;
+  margin: 0;
+  border-color: var(--rule);
+  font-size: 15px;
+}
+.mode-nav i {
+  display: block;
+  width: 17px;
+  height: 24px;
+  background: linear-gradient(155deg,#fff2be,#f19144);
+  border-radius: 85% 10% 65% 48%;
+  transform: rotate(12deg);
+  margin-right: 11px;
+}
+.mode-nav b {
+  font-size: 24px;
+  letter-spacing: -.04em;
+  color: #fff0d8;
+  border: none;
+}
+.mode-nav a {text-decoration: none}
+.mode-nav a::after {content: "↗︎" / ""; margin-left: 7px; color: var(--amber)}
+.mode-nav a:hover {text-decoration: underline}
+.mode-nav select {margin-left: 0; min-height: 38px; padding: 8px; border-color: #565047; background: #1d1c19}
+.mobile-privacy {display: none}
+.privacy-label {margin-left: auto; color: var(--muted); font-size: 13px}
+.privacy-label::before, #flame-state::before {
+  display: inline-block;
+  content: "";
+  width: 7px;
+  height: 7px;
+  margin: 0 9px 1px 0;
+  border-radius: 50%;
+  background: #9bc6ad;
+}
+#app .arena-status {border: 0; gap: 20px; padding: 24px 0; margin: 0; background: none}
+.intro {margin-right: auto}
+.intro h1 {font: 400 clamp(31px, 3.2vw, 48px)/1.07 Georgia,serif; margin: 0; letter-spacing: -.037em}
+.intro p {margin: 9px 0 0; line-height: 1.4; max-width: 65ch; font-size: 15px; color: var(--muted)}
+.practice-message {max-width: 23ch; text-align: right}
+#practice-status {font-size: 14px; color: #e4d4bd; font-weight: 500; line-height: 1.3; margin: 0}
+#app #primary-action {
+  border-radius: 13px;
+  background: var(--amber);
+  box-shadow: none;
+  color: #24180c;
+  font-size: 15px;
+  font-weight: 650;
+  min-height: 50px;
+  padding: 0 22px;
+  min-width: 195px;
+}
+#app #primary-action:hover:not(:disabled) {background: #ffe2b6}
+#app #primary-action:disabled {opacity: .75}
+#app .target-card {position: relative; min-width: 0; padding: 0}
+#app .scene {
+  min-height: clamp(320px, calc(100svh - 333px), 646px);
+  border: 1px solid #494136;
+  background: #141412;
+  border-radius: 20px;
+}
+.lab .target-head {margin: 0; padding: 0}
+.lab .target-actions {
+  width: 100%;
+  justify-content: flex-start;
+  margin: 0 0 10px;
+  gap: 8px;
+}
+#app .target-actions button, #app .flame-demo button {
+  background: #24221e;
+  border: 1px solid #47423a;
+  padding: 0 15px;
+  font: 500 14px/1.15 "Segoe UI", Arial, sans-serif;
+  color: #efe6d8;
+  border-radius: 10px;
+  min-height: 40px;
+  transition: background-color 150ms;
+}
+#app .target-actions button:hover, #app .flame-demo button:hover {background-color: #39332c}
+#app .target-actions #display-mode[aria-pressed="true"] {background: #55422f; border-color: var(--amber); text-decoration: none}
+#app #reset {margin-left: auto; color: var(--amber)}
+#app #reset::before {content: "↻" / ""; display: inline-block; margin-right: 6px}
+#app .target-overlay {bottom: 17px}
+#flame-state {color: #f8e7cf; font-size: 13px}
+#flame-state::before {background: #ffb15e; box-shadow: 0 0 10px #ffb15e88}
+#app .target-overlay small {color: var(--muted)}
+#app .flame-demo {padding: 12px 0 4px; gap: 9px; font-size: 14px}
+.flame-demo span {margin-right: auto}
+#app .practice-stats, #app .advanced-panel {background: transparent; border: 0; border-top: 1px solid var(--rule); border-radius: 0}
+#app .practice-stats summary, #app .advanced-panel > summary {color: var(--muted); padding-inline: 0}
+#app .advanced-panel {margin-top: 4px}
+#app .camera-card {
+  background: #1b1a18;
+  border: 1px solid var(--rule);
+  border-radius: 20px;
+  padding: clamp(13px, 1.45vw, 22px);
+}
+#app .camera-head {display: flex; gap: 7px; flex-wrap: wrap; margin-bottom: 14px; align-items: center}
+#app .camera-head h2 {font-size: 18px; font-weight: 500; color: #fff2dc}
+#app .status-pill {font-size: 12px; padding: 6px 9px; max-width: 100%; color: var(--muted); border-color: #484640}
+#app .camera-head .back-to-candle {display: none}
+#app .camera-stage {border-color: #383632; background: #141411}
+#app .camera-empty {background: #121211; color: #ebe0cb; padding: 14px; justify-items: center}
+.camera-empty strong {font-size: 15px}
+#app .camera-empty span {font-size: 13px; line-height: 1.4; color: var(--muted); max-width: 30ch}
+.framing-icon {position: relative; width: 58px; height: 48px; margin-bottom: 5px;
+  background: linear-gradient(#d1ab76 0 0) left top,linear-gradient(#d1ab76 0 0) left bottom,
+    linear-gradient(#d1ab76 0 0) right top,linear-gradient(#d1ab76 0 0) right bottom;
+  background-size: 11px 2px; background-repeat: no-repeat;
+  border-inline: 2px solid #d1ab76; border-radius: 8px;
+}
+.framing-icon::before,.framing-icon::after {content:""; position:absolute; left:50%; transform:translateX(-50%); border:2px solid #d1ab76}
+.framing-icon::before {top:5px; width:14px; height:14px; border-radius:50%}
+.framing-icon::after {width:32px; height:14px; bottom:5px; border-bottom:0; border-radius:20px 20px 0 0}
+#app .setup-line {padding: 14px 0; line-height: 1.45; gap: 10px}
+#app .setup-line strong {font-size: 14px; font-weight: 500; white-space: normal}
+#app #stop-camera {color: var(--amber); padding: 0 6px; white-space: nowrap}
+#app .camera-note, #app .tracking-details summary, #storage-notice {font-size: 13px; line-height: 1.45; color: var(--muted)}
+.auto-choice {display: flex; align-items: center; gap: 9px; font-size: 14px; min-height: 44px; cursor: pointer}
+.auto-choice input {width: 18px; height: 18px; accent-color: var(--amber); margin: 0; flex: none}
+.auto-choice:has(:disabled) {opacity: .6}
+#app .metric-strip {grid-template-columns: repeat(2, minmax(0, 1fr))}
+#app .metric-strip strong {white-space: normal; overflow-wrap: anywhere}
+.practice-monitor,.journal-totals {display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; padding: 14px 0; font-variant-numeric: tabular-nums}
+.practice-monitor b,.journal-totals b {display:block; font-size: 19px; font-weight: 500; color: var(--amber)}
+.practice-monitor small,.journal-totals span {font-size: 13px; color: var(--muted)}
+#journal {border-top: 1px solid var(--rule); margin-top: 16px; padding-top: 10px}
+#journal summary {font-size: 16px; line-height: 40px; cursor: pointer; color: var(--amber)}
+#sessions {padding: 0; list-style: none; max-height: 240px; overflow-y: auto}
+#sessions li {font-variant-numeric: tabular-nums; font-size: 13px; display: flex; flex-wrap: wrap; gap: 6px; justify-content: space-between; padding: 10px 0; border-top: 1px solid var(--rule)}
+#app button:focus-visible, #app :focus-visible {outline: 3px solid var(--amber); outline-offset: 3px}
+@media(min-width:901px) and (max-height:720px) {
+  #app .arena-status {padding: 12px 0}
+  .intro h1 {font-size: 32px}
+  .intro p {font-size: 14px; margin-top: 5px}
+  #app .scene {min-height: clamp(305px, calc(100svh - 276px), 450px)}
+  #app .camera-card {padding: 14px}
+  #app .camera-head {margin-bottom: 9px}
+  .mode-nav {padding-block: 3px}
+}
+@media(max-width:900px) {
+  #app .camera-head .back-to-candle {display: block}
+  #app .arena-status {flex-wrap: wrap; gap: 12px; padding: 14px 0}
+  .intro {width: 100%}
+  .intro p {font-size: 14px; margin-top: 6px}
+  .privacy-label {display: none}
+  .mobile-privacy {display:block; color:var(--amber); margin-bottom:4px}
+  .mode-nav select {margin-left: auto}
+  .practice-message {flex: 1; text-align: left}
+  #app .scene {min-height: clamp(308px, 51svh, 490px)}
+}
+@media(max-width:600px) {
+  #app .lab {padding-top: 0}
+  .mode-nav {font-size: 13px; padding: 3px 0; gap: 12px}
+  .mode-nav b {font-size: 19px}
+  .mode-nav i {width: 12px; height: 18px; margin-right: 7px}
+  .mode-nav a::after {display:none}
+  #app #primary-action {min-width: 0; font-size: 14px; padding: 0 13px; min-height: 46px; max-width: 58%}
+  #practice-status {font-size: 13px}
+  #app .target-actions {flex-wrap: nowrap; gap: 5px}
+  #app .target-actions button, #app .flame-demo button {font-size: 12px; padding: 0 9px; white-space: normal}
+  #app .target-actions button {flex:1}
+  #app .flame-demo {font-size: 13px; gap: 6px}
+  #app .target-overlay {bottom: 10px; left: 12px}
+  #app #reset::before {display:none}
+  #app .camera-head h2 {font-size: 16px}
+  #app .camera-stage {min-height: 154px}
+  #app .camera-card {padding: 12px}
+  .intro h1 {font-size: 29px}
+  .intro p {line-height:1.3}
+}
+@media (prefers-reduced-motion:no-preference) {
+  .mode-nav a,.auto-choice,.camera-empty {transition: color 150ms,background-color 150ms}
+  #journal[open] .journal-totals {animation: arrive .18s ease-out}
+  @keyframes arrive {from {opacity: .4; transform:translateY(4px)}}
+}
+@media (prefers-reduced-motion:reduce) {
+  #app *, #app *::after, #app *::before {animation:none!important; transition:none!important}
+  #app #primary-action:hover {transform:none}
+}

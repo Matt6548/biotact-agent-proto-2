@@ -14,10 +14,12 @@ export function budgetPixelRatio(width,height,nativeRatio,maxPixels){
 export class TrackingRenderBudget{
  constructor(){this.active=false;this.index=1;this.last=null;this.below=0;this.above=0;this.cooldown=0;}
  get tier(){return TRACKING_TIERS[this.index];}
- setActive(active){
+ setActive(active, profile){
   active=Boolean(active);
-  if(active===this.active)return false;
-  this.active=active;this.index=1;this.last=null;this.below=0;this.above=0;this.cooldown=0;
+  const index = active && profile ? TRACKING_TIERS.findIndex(tier => tier.name === profile) : -1;
+  // Existing adaptive callers own their current tier until they deactivate.
+  if(active===this.active && (index < 0 || index === this.index))return false;
+  this.active=active;this.index=index < 0 ? 1 : index;this.last=null;this.below=0;this.above=0;this.cooldown=0;
   return true;
  }
  sample(fps,now){

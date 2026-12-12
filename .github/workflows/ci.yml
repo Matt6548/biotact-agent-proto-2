@@ -11,6 +11,7 @@ on:
       - integration/candle-v2-review-20261124
       - qa/bosh-v35-recovery-20261203
       - astra/svecha-v4-next-20261208
+      - astra/svecha-v41-original-20261210
 
 permissions:
   contents: read
