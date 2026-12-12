@@ -1,0 +1,383 @@
+{
+  "version": "V4.2",
+  "protocol": 1,
+  "reason": "complete",
+  "profile": "css",
+  "measuredSeconds": 65,
+  "hz": 18.462,
+  "p95ms": 41.8,
+  "secondsAt20": 25,
+  "secondsAdmitted20": 0,
+  "secondsFreshAdmitted20": 0,
+  "cadencePass": false,
+  "cuesShown": 65,
+  "maxCueLagMs": 42,
+  "slots": [
+    {
+      "start": 6,
+      "side": "L",
+      "matching": 0,
+      "events": 0
+    },
+    {
+      "start": 13,
+      "side": "R",
+      "matching": 0,
+      "events": 0
+    },
+    {
+      "start": 20,
+      "side": "L",
+      "matching": 0,
+      "events": 0
+    },
+    {
+      "start": 27,
+      "side": "R",
+      "matching": 0,
+      "events": 0
+    },
+    {
+      "start": 46,
+      "side": "L",
+      "matching": 0,
+      "events": 0
+    },
+    {
+      "start": 53,
+      "side": "R",
+      "matching": 0,
+      "events": 0
+    }
+  ],
+  "events": [],
+  "seconds": [
+    {
+      "results": 19,
+      "admitted": 0,
+      "freshAdmitted": 0
+    },
+    {
+      "results": 18,
+      "admitted": 0,
+      "freshAdmitted": 0
+    },
+    {
+      "results": 20,
+      "admitted": 0,
+      "freshAdmitted": 0
+    },
+    {
+      "results": 20,
+      "admitted": 0,
+      "freshAdmitted": 0
+    },
+    {
+      "results": 19,
+      "admitted": 0,
+      "freshAdmitted": 0
+    },
+    {
+      "results": 16,
+      "admitted": 0,
+      "freshAdmitted": 0
+    },
+    {
+      "results": 16,
+      "admitted": 0,
+      "freshAdmitted": 0
+    },
+    {
+      "results": 19,
+      "admitted": 0,
+      "freshAdmitted": 0
+    },
+    {
+      "results": 20,
+      "admitted": 0,
+      "freshAdmitted": 0
+    },
+    {
+      "results": 19,
+      "admitted": 0,
+      "freshAdmitted": 0
+    },
+    {
+      "results": 17,
+      "admitted": 0,
+      "freshAdmitted": 0
+    },
+    {
+      "results": 17,
+      "admitted": 0,
+      "freshAdmitted": 0
+    },
+    {
+      "results": 16,
+      "admitted": 0,
+      "freshAdmitted": 0
+    },
+    {
+      "results": 15,
+      "admitted": 0,
+      "freshAdmitted": 0
+    },
+    {
+      "results": 17,
+      "admitted": 0,
+      "freshAdmitted": 0
+    },
+    {
+      "results": 15,
+      "admitted": 0,
+      "freshAdmitted": 0
+    },
+    {
+      "results": 17,
+      "admitted": 0,
+      "freshAdmitted": 0
+    },
+    {
+      "results": 15,
+      "admitted": 0,
+      "freshAdmitted": 0
+    },
+    {
+      "results": 18,
+      "admitted": 0,
+      "freshAdmitted": 0
+    },
+    {
+      "results": 18,
+      "admitted": 0,
+      "freshAdmitted": 0
+    },
+    {
+      "results": 16,
+      "admitted": 0,
+      "freshAdmitted": 0
+    },
+    {
+      "results": 16,
+      "admitted": 0,
+      "freshAdmitted": 0
+    },
+    {
+      "results": 19,
+      "admitted": 0,
+      "freshAdmitted": 0
+    },
+    {
+      "results": 19,
+      "admitted": 0,
+      "freshAdmitted": 0
+    },
+    {
+      "results": 20,
+      "admitted": 0,
+      "freshAdmitted": 0
+    },
+    {
+      "results": 19,
+      "admitted": 0,
+      "freshAdmitted": 0
+    },
+    {
+      "results": 19,
+      "admitted": 0,
+      "freshAdmitted": 0
+    },
+    {
+      "results": 20,
+      "admitted": 0,
+      "freshAdmitted": 0
+    },
+    {
+      "results": 17,
+      "admitted": 0,
+      "freshAdmitted": 0
+    },
+    {
+      "results": 18,
+      "admitted": 0,
+      "freshAdmitted": 0
+    },
+    {
+      "results": 20,
+      "admitted": 0,
+      "freshAdmitted": 0
+    },
+    {
+      "results": 20,
+      "admitted": 0,
+      "freshAdmitted": 0
+    },
+    {
+      "results": 20,
+      "admitted": 0,
+      "freshAdmitted": 0
+    },
+    {
+      "results": 19,
+      "admitted": 0,
+      "freshAdmitted": 0
+    },
+    {
+      "results": 20,
+      "admitted": 0,
+      "freshAdmitted": 0
+    },
+    {
+      "results": 20,
+      "admitted": 0,
+      "freshAdmitted": 0
+    },
+    {
+      "results": 20,
+      "admitted": 0,
+      "freshAdmitted": 0
+    },
+    {
+      "results": 20,
+      "admitted": 0,
+      "freshAdmitted": 0
+    },
+    {
+      "results": 20,
+      "admitted": 0,
+      "freshAdmitted": 0
+    },
+    {
+      "results": 19,
+      "admitted": 0,
+      "freshAdmitted": 0
+    },
+    {
+      "results": 20,
+      "admitted": 0,
+      "freshAdmitted": 0
+    },
+    {
+      "results": 20,
+      "admitted": 0,
+      "freshAdmitted": 0
+    },
+    {
+      "results": 20,
+      "admitted": 0,
+      "freshAdmitted": 0
+    },
+    {
+      "results": 18,
+      "admitted": 0,
+      "freshAdmitted": 0
+    },
+    {
+      "results": 12,
+      "admitted": 0,
+      "freshAdmitted": 0
+    },
+    {
+      "results": 16,
+      "admitted": 0,
+      "freshAdmitted": 0
+    },
+    {
+      "results": 19,
+      "admitted": 0,
+      "freshAdmitted": 0
+    },
+    {
+      "results": 17,
+      "admitted": 0,
+      "freshAdmitted": 0
+    },
+    {
+      "results": 16,
+      "admitted": 0,
+      "freshAdmitted": 0
+    },
+    {
+      "results": 18,
+      "admitted": 0,
+      "freshAdmitted": 0
+    },
+    {
+      "results": 20,
+      "admitted": 0,
+      "freshAdmitted": 0
+    },
+    {
+      "results": 20,
+      "admitted": 0,
+      "freshAdmitted": 0
+    },
+    {
+      "results": 19,
+      "admitted": 0,
+      "freshAdmitted": 0
+    },
+    {
+      "results": 19,
+      "admitted": 0,
+      "freshAdmitted": 0
+    },
+    {
+      "results": 17,
+      "admitted": 0,
+      "freshAdmitted": 0
+    },
+    {
+      "results": 20,
+      "admitted": 0,
+      "freshAdmitted": 0
+    },
+    {
+      "results": 20,
+      "admitted": 0,
+      "freshAdmitted": 0
+    },
+    {
+      "results": 20,
+      "admitted": 0,
+      "freshAdmitted": 0
+    },
+    {
+      "results": 20,
+      "admitted": 0,
+      "freshAdmitted": 0
+    },
+    {
+      "results": 19,
+      "admitted": 0,
+      "freshAdmitted": 0
+    },
+    {
+      "results": 19,
+      "admitted": 0,
+      "freshAdmitted": 0
+    },
+    {
+      "results": 20,
+      "admitted": 0,
+      "freshAdmitted": 0
+    },
+    {
+      "results": 20,
+      "admitted": 0,
+      "freshAdmitted": 0
+    },
+    {
+      "results": 19,
+      "admitted": 0,
+      "freshAdmitted": 0
+    },
+    {
+      "results": 20,
+      "admitted": 0,
+      "freshAdmitted": 0
+    }
+  ],
+  "tracksStopped": true,
+  "workersStopped": true
+}

@@ -45,3 +45,44 @@ jobs:
           path: numeric/matched.json
           if-no-files-found: error
           retention-days: 14
+
+  intended-motion:
+    name: Forward movement and journal boundaries
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-fund --no-audit
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - name: Prespecified bilateral movements and recovery
+        run: |
+          mkdir results
+          node tests/v42-lab/movement.mjs results/movement.json
+      - name: Check the live counter, journal row, totals and stored values
+        shell: bash
+        run: |
+          python3 PORTABLE_SERVER.py --root dist --host 127.0.0.1 --port 4319 >/tmp/journal-server.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          node tests/v42-lab/journal.mjs http://127.0.0.1:4319 results/clock.json
+      - name: Offline device kit under synthetic camera, no real users
+        shell: bash
+        run: |
+          python3 -B tests/v42-lab/device/field.py . >/tmp/field-server.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          node tests/v42-lab/device-smoke.mjs results/field.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v42-movement-and-journal
+          path: results/*.json
+          if-no-files-found: error
+          retention-days: 14

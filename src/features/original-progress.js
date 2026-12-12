@@ -22,6 +22,8 @@ export class OriginalProgress {
       this.lastValid = null;
       return;
     }
+    // A stalled worker has supplied no cadence samples during the interruption.
+    if (this.status(now) === "stalled") this.slowSince = null;
     this.newest = timestampMs;
     this.lastResult = now;
     this.slowSince = fps < 20 ? this.slowSince ?? now : null;

@@ -1,0 +1,432 @@
+{
+  "sha": "708defcaf4cb6fceef50a4552dd999b90c355d39",
+  "run": 48954998877,
+  "jobs": [
+    150570832881,
+    150570832924
+  ],
+  "profiles": [
+    {
+      "clip": "motion",
+      "mode": "base",
+      "clockMode": "pts",
+      "frames": 405,
+      "sent": 256,
+      "detected": 256,
+      "quality": 0,
+      "validMs": 0,
+      "rejected": 0,
+      "strikes": 0,
+      "reasons": {
+        "low-frame-rate": 256
+      },
+      "hash": "1c8370a29c52b5b1538f03f8c63be6cdc9333dea3cbd77cc8f2af0dbe496d5b4"
+    },
+    {
+      "clip": "motion",
+      "mode": "phase",
+      "clockMode": "pts",
+      "frames": 405,
+      "sent": 405,
+      "detected": 405,
+      "quality": 383,
+      "validMs": 12646,
+      "rejected": 0,
+      "strikes": 1,
+      "reasons": {
+        "low-frame-rate": 19,
+        "implausible-wrist-jump": 3
+      },
+      "hash": "1c8370a29c52b5b1538f03f8c63be6cdc9333dea3cbd77cc8f2af0dbe496d5b4"
+    },
+    {
+      "clip": "motion",
+      "mode": "fresh",
+      "clockMode": "pts",
+      "frames": 405,
+      "sent": 256,
+      "detected": 256,
+      "quality": 0,
+      "validMs": 0,
+      "rejected": 0,
+      "strikes": 0,
+      "reasons": {
+        "low-frame-rate": 256
+      },
+      "hash": "1c8370a29c52b5b1538f03f8c63be6cdc9333dea3cbd77cc8f2af0dbe496d5b4"
+    },
+    {
+      "clip": "motion",
+      "mode": "base",
+      "clockMode": "uniform",
+      "frames": 405,
+      "sent": 405,
+      "detected": 405,
+      "quality": 383,
+      "validMs": 12645.97931264598,
+      "rejected": 0,
+      "strikes": 0,
+      "reasons": {
+        "low-frame-rate": 19,
+        "implausible-wrist-jump": 3
+      },
+      "hash": "1c8370a29c52b5b1538f03f8c63be6cdc9333dea3cbd77cc8f2af0dbe496d5b4"
+    },
+    {
+      "clip": "motion",
+      "mode": "phase",
+      "clockMode": "uniform",
+      "frames": 405,
+      "sent": 405,
+      "detected": 405,
+      "quality": 383,
+      "validMs": 12645.97931264598,
+      "rejected": 0,
+      "strikes": 0,
+      "reasons": {
+        "low-frame-rate": 19,
+        "implausible-wrist-jump": 3
+      },
+      "hash": "1c8370a29c52b5b1538f03f8c63be6cdc9333dea3cbd77cc8f2af0dbe496d5b4"
+    },
+    {
+      "clip": "motion",
+      "mode": "fresh",
+      "clockMode": "uniform",
+      "frames": 405,
+      "sent": 405,
+      "detected": 405,
+      "quality": 383,
+      "validMs": 12645.97931264598,
+      "rejected": 0,
+      "strikes": 0,
+      "reasons": {
+        "low-frame-rate": 19,
+        "implausible-wrist-jump": 3
+      },
+      "hash": "1c8370a29c52b5b1538f03f8c63be6cdc9333dea3cbd77cc8f2af0dbe496d5b4"
+    },
+    {
+      "clip": "boxing",
+      "mode": "base",
+      "clockMode": "pts",
+      "frames": 428,
+      "sent": 214,
+      "detected": 213,
+      "quality": 0,
+      "validMs": 0,
+      "rejected": 0,
+      "strikes": 0,
+      "reasons": {
+        "low-frame-rate": 213,
+        "arm-occluded": 129,
+        "no-pose": 1,
+        "poor-framing": 10,
+        "low-visibility": 3
+      },
+      "bursts": [
+        {
+          "start": 2600,
+          "end": 3350,
+          "valid": 0,
+          "hits": 0
+        },
+        {
+          "start": 3400,
+          "end": 4100,
+          "valid": 0,
+          "hits": 0
+        },
+        {
+          "start": 7700,
+          "end": 9300,
+          "valid": 0,
+          "hits": 0
+        },
+        {
+          "start": 9800,
+          "end": 10400,
+          "valid": 0,
+          "hits": 0
+        },
+        {
+          "start": 13300,
+          "end": 14070,
+          "valid": 0,
+          "hits": 0
+        }
+      ],
+      "matched": 0,
+      "hash": "02d4734eebb771e83991a9e1ba942a3770524adbfc4868719ffca19da3d98520"
+    },
+    {
+      "clip": "boxing",
+      "mode": "phase",
+      "clockMode": "pts",
+      "frames": 428,
+      "sent": 423,
+      "detected": 421,
+      "quality": 134,
+      "validMs": 4119,
+      "rejected": 0,
+      "strikes": 0,
+      "reasons": {
+        "low-frame-rate": 19,
+        "arm-occluded": 265,
+        "implausible-wrist-jump": 6,
+        "no-pose": 2,
+        "low-visibility": 39,
+        "poor-framing": 30
+      },
+      "bursts": [
+        {
+          "start": 2600,
+          "end": 3350,
+          "valid": 18,
+          "hits": 0
+        },
+        {
+          "start": 3400,
+          "end": 4100,
+          "valid": 16,
+          "hits": 0
+        },
+        {
+          "start": 7700,
+          "end": 9300,
+          "valid": 0,
+          "hits": 0
+        },
+        {
+          "start": 9800,
+          "end": 10400,
+          "valid": 0,
+          "hits": 0
+        },
+        {
+          "start": 13300,
+          "end": 14070,
+          "valid": 14,
+          "hits": 0
+        }
+      ],
+      "matched": 0,
+      "hash": "02d4734eebb771e83991a9e1ba942a3770524adbfc4868719ffca19da3d98520"
+    },
+    {
+      "clip": "boxing",
+      "mode": "fresh",
+      "clockMode": "pts",
+      "frames": 428,
+      "sent": 214,
+      "detected": 213,
+      "quality": 0,
+      "validMs": 0,
+      "rejected": 0,
+      "strikes": 0,
+      "reasons": {
+        "low-frame-rate": 213,
+        "arm-occluded": 129,
+        "no-pose": 1,
+        "poor-framing": 10,
+        "low-visibility": 3
+      },
+      "bursts": [
+        {
+          "start": 2600,
+          "end": 3350,
+          "valid": 0,
+          "hits": 0
+        },
+        {
+          "start": 3400,
+          "end": 4100,
+          "valid": 0,
+          "hits": 0
+        },
+        {
+          "start": 7700,
+          "end": 9300,
+          "valid": 0,
+          "hits": 0
+        },
+        {
+          "start": 9800,
+          "end": 10400,
+          "valid": 0,
+          "hits": 0
+        },
+        {
+          "start": 13300,
+          "end": 14070,
+          "valid": 0,
+          "hits": 0
+        }
+      ],
+      "matched": 0,
+      "hash": "02d4734eebb771e83991a9e1ba942a3770524adbfc4868719ffca19da3d98520"
+    },
+    {
+      "clip": "boxing",
+      "mode": "base",
+      "clockMode": "uniform",
+      "frames": 428,
+      "sent": 428,
+      "detected": 426,
+      "quality": 138,
+      "validMs": 4304.3043043043035,
+      "rejected": 0,
+      "strikes": 0,
+      "reasons": {
+        "low-frame-rate": 19,
+        "arm-occluded": 266,
+        "no-pose": 2,
+        "implausible-wrist-jump": 5,
+        "low-visibility": 40,
+        "poor-framing": 27
+      },
+      "bursts": [
+        {
+          "start": 2600,
+          "end": 3350,
+          "valid": 19,
+          "hits": 0
+        },
+        {
+          "start": 3400,
+          "end": 4100,
+          "valid": 17,
+          "hits": 0
+        },
+        {
+          "start": 7700,
+          "end": 9300,
+          "valid": 0,
+          "hits": 0
+        },
+        {
+          "start": 9800,
+          "end": 10400,
+          "valid": 0,
+          "hits": 0
+        },
+        {
+          "start": 13300,
+          "end": 14070,
+          "valid": 13,
+          "hits": 0
+        }
+      ],
+      "matched": 0,
+      "hash": "02d4734eebb771e83991a9e1ba942a3770524adbfc4868719ffca19da3d98520"
+    },
+    {
+      "clip": "boxing",
+      "mode": "phase",
+      "clockMode": "uniform",
+      "frames": 428,
+      "sent": 428,
+      "detected": 426,
+      "quality": 138,
+      "validMs": 4304.3043043043035,
+      "rejected": 0,
+      "strikes": 0,
+      "reasons": {
+        "low-frame-rate": 19,
+        "arm-occluded": 266,
+        "no-pose": 2,
+        "implausible-wrist-jump": 5,
+        "low-visibility": 40,
+        "poor-framing": 27
+      },
+      "bursts": [
+        {
+          "start": 2600,
+          "end": 3350,
+          "valid": 19,
+          "hits": 0
+        },
+        {
+          "start": 3400,
+          "end": 4100,
+          "valid": 17,
+          "hits": 0
+        },
+        {
+          "start": 7700,
+          "end": 9300,
+          "valid": 0,
+          "hits": 0
+        },
+        {
+          "start": 9800,
+          "end": 10400,
+          "valid": 0,
+          "hits": 0
+        },
+        {
+          "start": 13300,
+          "end": 14070,
+          "valid": 13,
+          "hits": 0
+        }
+      ],
+      "matched": 0,
+      "hash": "02d4734eebb771e83991a9e1ba942a3770524adbfc4868719ffca19da3d98520"
+    },
+    {
+      "clip": "boxing",
+      "mode": "fresh",
+      "clockMode": "uniform",
+      "frames": 428,
+      "sent": 428,
+      "detected": 426,
+      "quality": 138,
+      "validMs": 4304.3043043043035,
+      "rejected": 0,
+      "strikes": 0,
+      "reasons": {
+        "low-frame-rate": 19,
+        "arm-occluded": 266,
+        "no-pose": 2,
+        "implausible-wrist-jump": 5,
+        "low-visibility": 40,
+        "poor-framing": 27
+      },
+      "bursts": [
+        {
+          "start": 2600,
+          "end": 3350,
+          "valid": 19,
+          "hits": 0
+        },
+        {
+          "start": 3400,
+          "end": 4100,
+          "valid": 17,
+          "hits": 0
+        },
+        {
+          "start": 7700,
+          "end": 9300,
+          "valid": 0,
+          "hits": 0
+        },
+        {
+          "start": 9800,
+          "end": 10400,
+          "valid": 0,
+          "hits": 0
+        },
+        {
+          "start": 13300,
+          "end": 14070,
+          "valid": 13,
+          "hits": 0
+        }
+      ],
+      "matched": 0,
+      "hash": "02d4734eebb771e83991a9e1ba942a3770524adbfc4868719ffca19da3d98520"
+    }
+  ]
+}

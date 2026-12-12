@@ -98,3 +98,14 @@ test("fixed profiles are idempotent, preserve original defaults and reset on sto
   budget.setActive(true);
   assert.equal(budget.tier.name,"balanced");
 });
+
+test("a silent worker interval does not count toward three seconds of low cadence", () => {
+  const log = new OriginalProgress();
+  for (const t of [0,200,400]) frame(log,t,{fps:5,valid:false});
+  assert.equal(log.status(3999),"stalled");
+  frame(log,4000,{fps:5,valid:false});
+  assert.equal(log.status(4000),"receiving");
+  for (let t=4200;t<=7000;t+=200) frame(log,t,{fps:5,valid:false});
+  assert.equal(log.status(7000),"slow");
+  assert.equal(log.validMs,0);
+});

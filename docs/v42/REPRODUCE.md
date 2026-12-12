@@ -1,9 +1,9 @@
 # Воспроизведение · №46
 
-Проверять в чистой рабочей копии из HEAD черновика. GitHub Actions использует Node 22. Стенд Work использует Node 24.22.3. Нужны Python 3 и Chromium от закреплённого Playwright. До отключения сети подготовить зависимости, WASM и образец для лаборатории. Сервер продукта слушает только loopback. Физическая камера этим проверкам не нужна.
+Проверять в чистой рабочей копии из HEAD черновика. GitHub Actions использует Node 22. Стенд Work использует Node 24.24.0. Нужны Python 3 и Chromium от закреплённого Playwright. До отключения сети подготовить зависимости, WASM и образец для лаборатории. Сервер продукта слушает только loopback. Физическая камера этим проверкам не нужна.
 
 ```bash
-git fetch origin refs/pull/40/head refs/pull/41/head refs/pull/46/head
+git fetch origin refs/pull/40/head refs/pull/41/head
 git fetch origin refs/pull/46/head
 git switch --detach FETCH_HEAD
 git rev-parse HEAD
