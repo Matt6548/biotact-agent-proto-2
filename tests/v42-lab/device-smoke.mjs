@@ -1,0 +1,36 @@
+import {chromium} from 'playwright';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+const output=process.argv[2];
+if(!output || fs.existsSync(output)) throw Error("Choose a fresh output JSON");
+const browser=await chromium.launch({args:['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream']});
+try {
+  const p=await browser.newPage({viewport:{width:390,height:844},permissions:['camera']});
+  const errors=[], external=[];
+  p.on('pageerror',e=>errors.push(e.message));
+  await p.route("**/*",r=>{if(new URL(r.request().url()).origin!=="http://127.0.0.1:4182"){external.push('external');return r.abort();}return r.continue();});
+  await p.goto("http://127.0.0.1:4182/?lang=ru");
+  await p.waitForSelector("#target-canvas canvas");
+  await p.locator('#display-mode').click();
+  await p.locator("#primary-action").click();
+  await p.waitForFunction(()=>Number(document.querySelector("#live-rate").textContent)>0);
+  await p.getByRole("button",{name:"Серия 65 с"}).click();
+  await p.getByRole("button",{name:"Прервать"}).waitFor();
+  console.log("Started 65 s with fake camera + local Pose, CSS");
+  const link=p.getByRole("link",{name:"Скачать JSON"});
+  await link.waitFor({timeout:85000});
+  const [dl]=await Promise.all([p.waitForEvent("download"),link.click()]);
+  await dl.saveAs(output);
+  const raw=fs.readFileSync(output,'utf8');
+  const r=JSON.parse(raw);
+  assert.doesNotMatch(raw,/landmark|data:image|base64|useragent|deviceid|video|coordinates/i);
+  assert.equal(r.profile,"css");
+  assert.equal(r.reason,"complete");
+  assert.equal(r.seconds.length,65);
+  assert.equal(r.slots.length,6);
+  assert.ok(r.tracksStopped&&r.workersStopped&&r.hz>0);
+  assert.ok(!r.events.length && r.secondsAdmitted20===0);
+  assert.deepEqual(errors,[]);
+  assert.deepEqual(external,[]);
+  console.log("Device protocol OK (no human)",r.reason,r.hz,r.cuesShown,r.maxCueLagMs);
+} finally {await browser.close();}

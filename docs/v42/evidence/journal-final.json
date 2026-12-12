@@ -1,0 +1,180 @@
+[
+  {
+    "n": 80,
+    "jitter": false,
+    "expectedMs": 1980,
+    "expectedSeconds": 1,
+    "checks": [
+      {
+        "sample": 19,
+        "ready": false,
+        "display": "0:00"
+      },
+      {
+        "sample": 20,
+        "ready": true,
+        "display": "0:00"
+      },
+      {
+        "sample": 50,
+        "ready": true,
+        "display": "0:00"
+      },
+      {
+        "sample": 51,
+        "ready": true,
+        "display": "0:01"
+      },
+      {
+        "sample": 79,
+        "ready": true,
+        "display": "0:01"
+      },
+      {
+        "sample": 80,
+        "ready": true,
+        "display": "0:01"
+      },
+      {
+        "sample": 81,
+        "ready": false,
+        "display": "0:01"
+      }
+    ],
+    "captureMs": 1980,
+    "arrivalMs": 1980,
+    "journal": {
+      "total": "0:01",
+      "row": "0:01",
+      "entries": [
+        {
+          "seconds": 1,
+          "movements": 1
+        }
+      ]
+    },
+    "pass": true
+  },
+  {
+    "n": 81,
+    "jitter": false,
+    "expectedMs": 2013,
+    "expectedSeconds": 2,
+    "checks": [
+      {
+        "sample": 19,
+        "ready": false,
+        "display": "0:00"
+      },
+      {
+        "sample": 20,
+        "ready": true,
+        "display": "0:00"
+      },
+      {
+        "sample": 50,
+        "ready": true,
+        "display": "0:00"
+      },
+      {
+        "sample": 51,
+        "ready": true,
+        "display": "0:01"
+      },
+      {
+        "sample": 79,
+        "ready": true,
+        "display": "0:01"
+      },
+      {
+        "sample": 80,
+        "ready": true,
+        "display": "0:01"
+      },
+      {
+        "sample": 81,
+        "ready": true,
+        "display": "0:02"
+      },
+      {
+        "sample": 82,
+        "ready": false,
+        "display": "0:02"
+      }
+    ],
+    "captureMs": 2013,
+    "arrivalMs": 2013,
+    "journal": {
+      "total": "0:02",
+      "row": "0:02",
+      "entries": [
+        {
+          "seconds": 2,
+          "movements": 1
+        }
+      ]
+    },
+    "pass": true
+  },
+  {
+    "n": 81,
+    "jitter": true,
+    "expectedMs": 2013,
+    "expectedSeconds": 2,
+    "checks": [
+      {
+        "sample": 19,
+        "ready": false,
+        "display": "0:00"
+      },
+      {
+        "sample": 20,
+        "ready": true,
+        "display": "0:00"
+      },
+      {
+        "sample": 50,
+        "ready": true,
+        "display": "0:00"
+      },
+      {
+        "sample": 51,
+        "ready": true,
+        "display": "0:01"
+      },
+      {
+        "sample": 79,
+        "ready": true,
+        "display": "0:01"
+      },
+      {
+        "sample": 80,
+        "ready": true,
+        "display": "0:01"
+      },
+      {
+        "sample": 81,
+        "ready": true,
+        "display": "0:02"
+      },
+      {
+        "sample": 82,
+        "ready": false,
+        "display": "0:02"
+      }
+    ],
+    "captureMs": 2013,
+    "arrivalMs": 1990,
+    "journal": {
+      "total": "0:02",
+      "row": "0:02",
+      "entries": [
+        {
+          "seconds": 2,
+          "movements": 1
+        }
+      ]
+    },
+    "pass": true
+  }
+]

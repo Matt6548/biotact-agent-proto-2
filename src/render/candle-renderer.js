@@ -438,8 +438,8 @@ export class CandleRenderer {
     this.flameShells.forEach((shell, i) => { shell.visible = i < count; });
   }
 
-  setTrackingBudget(active) {
-    if (!this.trackingBudget.setActive(active)) return;
+  setTrackingBudget(active, profile) {
+    if (!this.trackingBudget.setActive(active, profile)) return;
     this.lastRenderAt = -Infinity;
     this.resize();
     if (!this.active) this.renderOnce();

@@ -1,7 +1,7 @@
 name: Pose local runtime migration QA
 on:
   pull_request:
-    branches: [integration/candle-v2-review-20261124, martial-training-lab, astra/svecha-v4-next-20261208]
+    branches: [integration/candle-v2-review-20261124, martial-training-lab, astra/svecha-v4-next-20261208, astra/svecha-v41-original-20261210]
     paths:
       - 'src/vision/**'
       - 'scripts/**'

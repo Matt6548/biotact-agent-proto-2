@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "scope": "Synthetic in-domain landmark stream into unmodified FreePracticeEngine. No Pose inference, browser, camera, human accuracy, real depth, power or airflow claim.",
+  "clock": "Each letter is one 1600 ms slot. L/R/B extend left/right/both after 400 ms. S is stationary. T is a controlled return only. The phase shifts sample time relative to the motion. Expected '-' means zero events, '*' means one on either side. Match hands and slots one-to-one in the inclusive release window. Reject any extra event, missed event, event on invalid input, or impulse/count mismatch.",
+  "trajectory": {"slotMs":1600, "startMs":400, "extensionMs":200, "holdMs":200, "returnMs":700, "travelM":0.414, "rampFraction":0.15},
+  "releaseAfterStartMs":[200,375],
+  "faults": "At sample nearest 133 ms into first extension only. Gap sets elapsed time since previous sample. Rewind goes back one sample. Each fault except gap180 must reject that frame with the declared reason, then re-prime without an event. Clean and gap180 runs must admit all frames. At 19 Hz reject every frame.",
+  "cases": [
+    {"id":"left","hz":30,"slots":"L","expect":"L"},
+    {"id":"right","hz":30,"slots":"R","expect":"R"},
+    {"id":"alternating","hz":25,"slots":"LRLRLR","expect":"LRLRLR"},
+    {"id":"repeated","hz":30,"slots":"LLLRRR","expect":"LLLRRR"},
+    {"id":"both-same-time","hz":30,"slots":"B","expect":"*"},
+    {"id":"gate-exact","hz":20,"slots":"LR","expect":"LR"},
+    {"id":"gate-exact-shifted","hz":20,"phaseMs":25,"slots":"LR","expect":"LR"},
+    {"id":"gate-below","hz":19,"slots":"LR","expect":"--","rejectAll":"low-frame-rate"},
+    {"id":"still","hz":30,"slots":"SSS","expect":"---"},
+    {"id":"return-only","hz":30,"slots":"T","expect":"-"},
+    {"id":"occlusion","hz":30,"slots":"LR","expect":"-R","fault":"occlude","reason":"arm-occluded"},
+    {"id":"dropout","hz":30,"slots":"RL","expect":"-L","fault":"drop","reason":"no-pose"},
+    {"id":"backward","hz":30,"slots":"LR","expect":"-R","fault":"rewind","reason":"tracking-gap"},
+    {"id":"duplicate","hz":30,"slots":"RL","expect":"-L","fault":"duplicate","reason":"tracking-gap"},
+    {"id":"gap-exact","hz":30,"slots":"LR","expect":"LR","fault":"gap180"},
+    {"id":"gap-over","hz":30,"slots":"LR","expect":"-R","fault":"gap181","reason":"tracking-gap"}
+  ]
+}

@@ -1,0 +1,156 @@
+{
+  "browser": "156.0.8078.4",
+  "errors": [],
+  "snapshots": [
+    {
+      "width": 1440,
+      "height": 900,
+      "name": "candle",
+      "box": {
+        "x": 160,
+        "y": 259.296875,
+        "width": 733.328125,
+        "height": 567
+      },
+      "language": "ru",
+      "overflow": 0,
+      "resourceBytes": 732118,
+      "jsHeap": 5376576
+    },
+    {
+      "width": 1440,
+      "height": 900,
+      "name": "studio",
+      "box": {
+        "x": 137.59375,
+        "y": 125.25,
+        "width": 690.515625,
+        "height": 518.53125
+      },
+      "language": "ru",
+      "overflow": 0,
+      "resourceBytes": 38662,
+      "jsHeap": 7123612
+    },
+    {
+      "width": 1366,
+      "height": 625,
+      "name": "candle",
+      "box": {
+        "x": 123,
+        "y": 203.421875,
+        "width": 733.328125,
+        "height": 349
+      },
+      "language": "ru",
+      "overflow": 0,
+      "resourceBytes": 732118,
+      "jsHeap": 14040632
+    },
+    {
+      "width": 1366,
+      "height": 625,
+      "name": "studio",
+      "box": {
+        "x": 97.625,
+        "y": 125.25,
+        "width": 694.09375,
+        "height": 481
+      },
+      "language": "ru",
+      "overflow": 0,
+      "resourceBytes": 38662,
+      "jsHeap": 13595584
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "name": "candle",
+      "box": {
+        "x": 11,
+        "y": 260.390625,
+        "width": 368,
+        "height": 430.4375
+      },
+      "language": "ru",
+      "overflow": 0,
+      "resourceBytes": 732118,
+      "jsHeap": 12515376
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "name": "studio",
+      "box": {
+        "x": 16,
+        "y": 105.296875,
+        "width": 358,
+        "height": 280
+      },
+      "language": "ru",
+      "overflow": 0,
+      "resourceBytes": 38662,
+      "jsHeap": 18855900
+    },
+    {
+      "width": 360,
+      "height": 800,
+      "name": "candle",
+      "box": {
+        "x": 11,
+        "y": 260.390625,
+        "width": 338,
+        "height": 408
+      },
+      "language": "en",
+      "overflow": 0,
+      "resourceBytes": 732118,
+      "jsHeap": 12595124
+    },
+    {
+      "width": 360,
+      "height": 800,
+      "name": "studio",
+      "box": {
+        "x": 16,
+        "y": 129.296875,
+        "width": 328,
+        "height": 280
+      },
+      "language": "en",
+      "overflow": 0,
+      "resourceBytes": 38662,
+      "jsHeap": 15054836
+    },
+    {
+      "width": 320,
+      "height": 720,
+      "name": "candle",
+      "box": {
+        "x": 11,
+        "y": 260.390625,
+        "width": 298,
+        "height": 367.1875
+      },
+      "language": "uz",
+      "overflow": 0,
+      "resourceBytes": 732118,
+      "jsHeap": 22801840
+    },
+    {
+      "width": 320,
+      "height": 720,
+      "name": "studio",
+      "box": {
+        "x": 16,
+        "y": 129.296875,
+        "width": 288,
+        "height": 280
+      },
+      "language": "uz",
+      "overflow": 0,
+      "resourceBytes": 38662,
+      "jsHeap": 25197036
+    }
+  ]
+}

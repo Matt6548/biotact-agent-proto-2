@@ -1,4 +1,7 @@
 import "./style.css";
+import "./original.css";
+import { OriginalProgress, originalHint } from "./features/original-progress.js";
+import { clock, connectJournal } from "./original-journal.js";
 import { originalLanguage, localize, translateMarkup } from "./original-language.js";
 import { buildCoachFeedback } from "./core/coach.js";
 import { buildRoundInsight } from "./core/round-insight.js";
@@ -77,10 +80,8 @@ root.innerHTML=`
 
 <main class="lab">
   <header class="hero">
-    <nav class="mode-nav" aria-label="Режим тренировки"><b aria-current="page">Свеча</b><a href="/v4/">Студия движения</a><select id="original-language" aria-label="Язык"><option value="ru">RU</option><option value="uz">UZ</option><option value="en">EN</option></select></nav>
-    <h1>Игра со свечой</h1>
-    <p class="lede">Двигай рукой перед камерой и наблюдай, как отклоняется и гаснет виртуальное пламя.</p>
-    <p class="safety-inline">Освободи место · без настоящего огня · камера обрабатывается локально</p>
+    <nav class="mode-nav" aria-label="Режим тренировки"><b aria-current="page"><i aria-hidden="true"></i>Свеча</b><a href="/v4/">Студия движения</a><span class="privacy-label">Камера работает локально</span><select id="original-language" aria-label="Язык"><option value="ru">RU</option><option value="uz">UZ</option><option value="en">EN</option></select></nav>
+
   </header>
 
   <section class="mission-strip" aria-label="Current story mission">
@@ -98,8 +99,12 @@ root.innerHTML=`
     </section>
   </details>
 
-  <section class="arena-status" aria-label="Training status">
-    <div class="practice-message"><span>Упражнение</span><strong id="practice-status" aria-live="polite">Готово к началу</strong></div>
+  <section class="arena-status" aria-label="Упражнение">
+    <div class="intro">
+      <h1>Игра со свечой</h1>
+      <p>Двигай рукой перед камерой и наблюдай, как отклоняется и гаснет виртуальное пламя.</p>
+    </div>
+    <div class="practice-message"><strong id="practice-status" aria-live="polite">Готово к началу</strong></div>
     <div class="legacy-counter" hidden><span>Goal</span><strong id="arena-goal">Deflect the flame</strong></div>
     <div class="legacy-counter" hidden><span>Round</span><strong id="round-count">0</strong></div>
     <div class="legacy-counter" hidden><span>Target hits</span><strong id="round-success">0</strong></div>
@@ -108,9 +113,15 @@ root.innerHTML=`
 
   <section class="live-grid">
     <article class="target-card">
-      <div class="target-head"><h2>Свеча</h2><div class="target-actions"><button class="text-button" id="display-mode" type="button" aria-pressed="false">Лёгкая сцена</button><button class="text-button" id="inspect-camera" type="button">Настроить камеру</button><button class="text-button" id="reset" type="button">Зажечь снова</button></div></div>
-      <div class="scene" aria-label="Virtual candle"><div id="target-canvas" class="target-canvas"></div><div id="hit-feedback" class="hit-feedback" aria-live="polite"></div><div class="target-overlay"><span id="flame-state" aria-live="polite">Пламя спокойно</span><small>Повернуть · приблизить</small></div></div>
+      <div class="target-head">
+        <div class="target-actions"><button class="text-button" id="display-mode" type="button" aria-pressed="false">Лёгкая сцена</button><button class="text-button" id="inspect-camera" type="button">Настроить камеру</button><button class="text-button" id="reset" type="button">Зажечь снова</button></div></div>
+      <div class="scene" aria-label="Виртуальная свеча"><div id="target-canvas" class="target-canvas"></div><div id="hit-feedback" class="hit-feedback" aria-live="polite"></div><div class="target-overlay"><span id="flame-state" aria-live="polite">Пламя спокойно</span><small id="orbit-tip">Повернуть · приблизить</small></div></div>
       <div class="flame-demo"><span>Демо без камеры</span><button type="button" id="demo-tilt">Колебание</button><button type="button" id="demo-out">Угасание</button></div>
+      <div class="practice-monitor" hidden>
+        <span><b id="live-time">0:00</b> <small>Зачтено</small></span>
+        <span><b id="live-count">0</b> <small>Движения</small></span>
+        <span><b id="live-rate">—</b> <small>Pose · Гц</small></span>
+      </div>
       <details class="practice-stats"><summary>Подробнее о движении</summary>
       <div class="strike-result" aria-live="polite"><div><span>Условный отклик</span><strong id="score">—</strong></div><div><span>Последнее движение</span><strong id="last-strike">Ожидание</strong></div></div>
       <div class="coach-panel" aria-live="polite">
@@ -125,11 +136,23 @@ root.innerHTML=`
         <video id="camera" playsinline muted></video><canvas id="pose-overlay"></canvas>
         <div class="frame-guide" aria-hidden="true"><span>${handFieldMode?"Держи одну кисть в кадре":"Держи плечи и корпус в кадре"}</span></div>
         <div id="mini-target-canvas" class="mini-target" aria-hidden="true"></div>
-        <div class="camera-empty" id="camera-empty"><strong>Камера пока выключена</strong><span>Включится только после нажатия «Начать упражнение».</span></div>
+        <div class="camera-empty" id="camera-empty"><i class="framing-icon" aria-hidden="true"></i><strong>Камера пока выключена</strong><span>Включится только после нажатия «Начать упражнение».</span></div>
       </div>
       <div class="setup-line"><div><span>Положение</span><strong id="setup-state">Камера не запущена</strong></div><button id="stop-camera" class="text-button" type="button" disabled>Завершить</button></div>
-      <details class="tracking-details"><summary>Технические данные</summary><div class="metric-strip"><div><span>Quality</span><strong id="quality">—</strong></div><div><span>FPS</span><strong id="fps">—</strong></div><div><span>Model</span><strong id="model-backend">—</strong></div><div><span>Inference</span><strong id="inference-ms">—</strong></div><div><span>Busy skips/s</span><strong id="busy-skips">—</strong></div><div><span>Left wrist est.</span><strong id="left-speed">—</strong></div><div><span>Right wrist est.</span><strong id="right-speed">—</strong></div></div><div class="device-readiness-line"><span>Device readiness</span><strong id="device-readiness">Collecting…</strong><small>Engineering estimate from runtime FPS and inference latency; not a training or medical score.</small></div></details>
-      <p class="camera-note">Освободи место вокруг себя. Не используй настоящую свечу. Оценка движения не измеряет силу удара.</p>
+      <label class="auto-choice"><input type="checkbox" id="auto-budget"><span>Снижать детализацию 3D при работе камеры</span></label>
+      <details class="tracking-details"><summary>Технические данные</summary><div class="metric-strip"><div><span>Графика</span><strong id="graphics-grade">—</strong></div><div><span>Сигнал</span><strong id="quality">—</strong></div><div><span>Pose · Гц</span><strong id="fps">—</strong></div><div><span>Модель</span><strong id="model-backend">—</strong></div><div><span>Расчёт</span><strong id="inference-ms">—</strong></div><div><span>Пропуски/с</span><strong id="busy-skips">—</strong></div><div><span>Левое запястье</span><strong id="left-speed">—</strong></div><div><span>Правое запястье</span><strong id="right-speed">—</strong></div></div><div class="device-readiness-line"><span>Готовность устройства</span><strong id="device-readiness">Собираем данные…</strong><small>Оценка по частоте ответов и времени расчёта.</small></div></details>
+      <p class="camera-note"><span class="mobile-privacy">Камера работает локально</span>Освободи место вокруг себя. Не используй настоящую свечу. Оценка движения не измеряет силу удара.</p>
+      <details id="journal">
+        <summary>Моя практика</summary>
+        <div class="journal-totals">
+          <div><b id="session-count">0</b><span>Занятия</span></div>
+          <div><b id="all-time">0:00</b><span>Зачтено</span></div>
+          <div><b id="all-movements">0</b><span>Движения</span></div>
+        </div>
+        <p id="storage-notice" role="status"></p>
+        <ol id="sessions"></ol>
+        <button id="clear-sessions" type="button" class="text-button">Удалить занятия</button>
+      </details>
     </article>
   </section>
 
@@ -214,6 +237,23 @@ languageSelect.onchange = () => {
 if (new URLSearchParams(location.search).has("lang"))
   root.querySelector(".mode-nav a").href = "/v4/?lang=" + lang;
 const lab=root.querySelector(".lab");
+const finishJournal = connectJournal(root, lang, t);
+const budgetChoice = root.querySelector("#auto-budget");
+const grade = root.querySelector("#graphics-grade");
+const orbitTip = root.querySelector("#orbit-tip");
+const liveRate = root.querySelector("#live-rate");
+const liveTime = root.querySelector("#live-time");
+const liveCount = root.querySelector("#live-count");
+const monitor = root.querySelector(".practice-monitor");
+const demoStrip = root.querySelector(".flame-demo");
+let progress = new OriginalProgress();
+let lastGuidance = "";
+let lastMonitorUpdate = -Infinity;
+try { budgetChoice.checked = localStorage.getItem("svecha.original.budget") === "true"; } catch {}
+budgetChoice.onchange = () => {
+  try { localStorage.setItem("svecha.original.budget", String(budgetChoice.checked)); } catch {}
+  syncRendererMode();
+};
 const missionGate=root.querySelector("#mission-gate");
 const playerNameInput=root.querySelector("#player-name-input");
 const safetyAck=root.querySelector("#safety-ack");
@@ -251,6 +291,8 @@ async function switchTarget(lightweight) {
     ? createTarget(target, {pixelRatio: mobileTrainingQuery.matches ? 1.4 : 2})
     : new FallbackCandleTarget(target);
   candleRenderer.setState(previous);
+  orbitTip.hidden = target.dataset.rendererKind === "fallback";
+  budgetChoice.disabled = orbitTip.hidden || handFieldMode;
   displayMode.setAttribute("aria-pressed", String(target.dataset.rendererKind === "fallback"));
   syncRendererMode();
 }
@@ -315,6 +357,16 @@ function startPracticeTick(){
     const now=performance.now();
     candleRenderer.setState(freePractice.tick((now-last)/1000));
     last=now;
+    if (!handFieldMode && progress.status(now) === "stalled") {
+      if (cameraCard.dataset.pose !== "stalled") {
+        cameraCard.dataset.pose = "stalled";
+        liveRate.textContent = "0";
+        fpsEl.textContent = "0";
+        qualityEl.textContent = "—";
+        setupState.textContent = t(originalHint([], "stalled"));
+        updatePrimary();
+      }
+    }
   },50);
 }
 
@@ -326,7 +378,12 @@ function syncRendererMode(){
     miniCandleRenderer.dispose();
     miniCandleRenderer=null;
   }
-  candleRenderer.setTrackingBudget?.(handFieldMode&&cameraStarted&&!trainingPaused&&!document.hidden);
+  const live = cameraStarted && !trainingPaused && !document.hidden;
+  if (handFieldMode) candleRenderer.setTrackingBudget?.(live);
+  else candleRenderer.setTrackingBudget?.(live && budgetChoice.checked, "minimum");
+  grade.textContent = target.dataset.rendererKind === "fallback"
+    ? t("Лёгкая сцена") : candleRenderer.trackingBudget?.active
+      ? candleRenderer.trackingBudget.tier.name : "3D";
   candleRenderer.setActive(!document.hidden);
   cameraCard.dataset.rendererMode=document.hidden?"paused":"full";
 }
@@ -387,18 +444,34 @@ enterTraining.addEventListener("click",()=>{
   playerDisplay.textContent=localPlayer.name;
   hideBriefing({focusTraining:true});
 });
-function readHistory(){try{return JSON.parse(localStorage.getItem(HISTORY_KEY)||"[]").slice(0,8);}catch{return[];}}
+function readHistory() {
+  try {
+    const rows = JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]");
+    return rows.filter(row => row && (Number.isFinite(row.intensityRatio) || Number.isFinite(row.speed))).slice(0,8);
+  } catch { return []; }
+}
 function writeHistory(){localStorage.setItem(HISTORY_KEY,JSON.stringify(attempts.slice(0,8)));}
 function renderHistory(){
   historyCount.textContent=String(attempts.length);
   const best=attempts.reduce((max,attempt)=>Math.max(max,Number(attempt?.score)||0),0);
   personalBestEl.textContent=best>0?String(best):"—";
-  historyEl.innerHTML=attempts.length
-    ?attempts.map((a)=>{
-        const intensity=Number.isFinite(a.intensityRatio)?`${a.intensityRatio.toFixed(2)}× ref`:`${a.speed.toFixed(1)} m/s`;
-        return `<li><span>${a.hand}</span><strong>${intensity}</strong><span>${a.straightness}% straight</span><b>${a.score}</b></li>`;
-      }).join("")
-    :`<li class="empty-history">No recorded attempts yet.</li>`;
+  historyEl.replaceChildren();
+  if (!attempts.length) {
+    const empty = document.createElement("li");
+    empty.className = "empty-history";
+    empty.textContent = t("Нет записанных попыток");
+    historyEl.append(empty);
+  }
+  for (const a of attempts) {
+    const item = document.createElement("li");
+    const intensity = Number.isFinite(a.intensityRatio) ? a.intensityRatio.toFixed(2) + "× ref" : a.speed.toFixed(1) + " m/s";
+    for (const [tag, label] of [["span", a.hand], ["strong", intensity], ["span", a.straightness + "% straight"], ["b", a.score]]) {
+      const cell = document.createElement(tag);
+      cell.textContent = label;
+      item.append(cell);
+    }
+    historyEl.append(item);
+  }
 }
 function displayedLevel(){
   if(round.complete&&lastRoundOutcome?.completedLevel)return lastRoundOutcome.completedLevel;
@@ -422,10 +495,20 @@ function updateLevel(){
 }
 function updatePrimary(){
   for (const button of demoButtons) button.disabled = cameraBusy || cameraStarted;
+  demoStrip.hidden = cameraStarted;
+  monitor.hidden = !cameraStarted;
   primaryAction.disabled=cameraBusy;
   stopCamera.disabled = !cameraBusy && !cameraStarted;
   primaryAction.textContent=cameraBusy?t("Включаем камеру…"):!cameraStarted?t("Начать упражнение"):trainingPaused?t("Продолжить"):t("Пауза");
-  practiceStatus.textContent=!cameraStarted?t("Готово к началу"):trainingPaused?t("Пауза · камера выключена"):!poseReady?t("Подключаем отслеживание движения"):freePractice.snapshot().state==="framing"?(handFieldMode?"Покажи одну кисть":t("Поправь положение")):t("Свободная тренировка");
+  let status = t("Готово к началу");
+  if (cameraBusy) status = t("Включаем камеру…");
+  else if (trainingPaused) status = t("Пауза · камера выключена");
+  else if (cameraStarted && !poseReady) status = t("Подключаем отслеживание движения");
+  else if (cameraStarted && cameraCard.dataset.pose === "stalled") status = t("Нет новых кадров. Перезапусти камеру.");
+  else if (cameraStarted && cameraCard.dataset.pose !== "ready")
+    status = handFieldMode ? "Покажи одну кисть" : (lastGuidance || t("Поправь положение"));
+  else if (cameraStarted) status = t("Свободная тренировка");
+  if (practiceStatus.textContent !== status) practiceStatus.textContent = status;
 }
 function syncFieldPackButton(){
   const trace=traceRecorder.export();
@@ -525,6 +608,7 @@ function setCameraStatus({state,message,delegate}){
   cameraStatus.textContent=t(message);
   if(state==="ready"){
     poseReady=true;
+    progress.lastResult = performance.now();
     modelBackendEl.textContent=delegate||"—";
     if(cameraStarted&&!calibrating){
       cameraCard.dataset.pose="missing";
@@ -661,20 +745,28 @@ function updateFreePracticeLive({frame,analysis,strike,response,state,strikeCoun
     qualityEl.textContent=ready?"Кисть в кадре":"Нет уверенного отслеживания";
     setupState.textContent=handFramingMessage(analysis);
   }else{
-    drawPose(frame.landmarks);
-    if(!analysis?.metrics){
-      cameraCard.dataset.pose="missing";
-      qualityEl.textContent=t("Человек не найден");
-      setupState.textContent=t("Встань перед камерой, чтобы были видны плечи и руки");
-      updatePrimary();
-      return;
+    const now = performance.now();
+    const {fps, timestampMs} = frame;
+    const previousSeconds = progress.seconds;
+    progress.observe({timestampMs, fps, valid:analysis.quality.ok, confirmed:!!strike}, now);
+    if (progress.seconds !== previousSeconds) liveTime.textContent = clock(progress.seconds);
+    if (now - lastMonitorUpdate >= 250 || strike) {
+      liveRate.textContent = Number.isFinite(fps) ? String(fps) : "—";
+      liveCount.textContent = String(progress.movements);
+      lastMonitorUpdate = now;
     }
-    cameraCard.dataset.pose=state==="practicing"?"ready":"adjust";
-    fpsEl.textContent=String(Math.round(analysis.metrics.fps||0));
-    leftSpeedEl.textContent=Number.isFinite(analysis.metrics.leftWristSpeed)?`${analysis.metrics.leftWristSpeed.toFixed(1)} условн. ед./с`:"—";
-    rightSpeedEl.textContent=Number.isFinite(analysis.metrics.rightWristSpeed)?`${analysis.metrics.rightWristSpeed.toFixed(1)} условн. ед./с`:"—";
-    qualityEl.textContent=analysis.quality.ok?t("В кадре"):t("Поправь положение");
-    setupState.textContent=state==="practicing"?t("Всё готово · двигайся свободно"):t("Держи плечи, руки и корпус в кадре");
+    drawPose(frame.landmarks);
+    const reasons = analysis.quality.reasons;
+    const hint = originalHint(reasons, progress.status(now), target.dataset.rendererKind === "fallback");
+    lastGuidance = t(hint);
+    if (setupState.textContent !== lastGuidance) setupState.textContent = lastGuidance;
+    fpsEl.textContent = Number.isFinite(fps) ? String(fps) : "—";
+    cameraCard.dataset.pose = !analysis.metrics ? "missing" : state === "practicing" ? "ready" : "adjust";
+    qualityEl.textContent = !analysis.metrics ? t("Человек не найден")
+      : analysis.quality.ok ? t("В кадре") : t("Проверь отслеживание");
+    const speedText = speed => Number.isFinite(speed) ? speed.toFixed(1) + " " + t("усл. ед./с") : "—";
+    leftSpeedEl.textContent = speedText(analysis.metrics?.leftWristSpeed);
+    rightSpeedEl.textContent = speedText(analysis.metrics?.rightWristSpeed);
   }
   if(strike&&response){
     const hand=strike.hand==="left"?"Левая":"Правая";
@@ -766,13 +858,19 @@ function updateLive(result){
 
 let cameraGeneration = 0;
 async function startCameraFlow(){
+  progress = new OriginalProgress();
+  liveTime.textContent = "0:00";
+  liveCount.textContent = "0";
+  liveRate.textContent = "—";
+  lastGuidance = "";
+  lastMonitorUpdate = -Infinity;
   const generation = ++cameraGeneration;
   trainingSessionReview.reset();
   lastFieldRoundEvidence=null;
   renderSessionReview();
   syncFieldPackButton();
   deviceDiagnostics.reset();
-  deviceReadinessEl.textContent="Collecting…";
+  deviceReadinessEl.textContent=t("Собираем данные…");
   deviceReadinessEl.dataset.state="insufficient";
   deviceReportExport.disabled=true;
   cameraBusy=true;updatePrimary();
@@ -808,6 +906,11 @@ function startRound({simulation=false}={}){
 }
 
 function showPausedCamera(){
+  progress.interrupt();
+  lastGuidance = "";
+  liveRate.textContent = fpsEl.textContent = "—";
+  qualityEl.textContent = "—";
+  lastMonitorUpdate = -Infinity;
   stopPracticeTick();
   trainingPaused=true;
   syncRendererMode();
@@ -865,7 +968,10 @@ function endPractice(){
     calibrationClock.reset();
   }
   poseReadiness.reset();
+  const finished = progress;
+  progress = new OriginalProgress();
   freePractice.stop();stopPracticeTick();analyzer.reset();cameraStarted=false;cameraBusy=false;trainingPaused=false;poseReady=false;calibrated=false;cameraCard.dataset.camera="off";cameraCard.dataset.pose="off";lab.dataset.live="off";
+  if (!handFieldMode) finishJournal(finished);
   syncRendererMode();
   resetCandleOnly();
   ctx.clearRect(0,0,overlay.width,overlay.height);cameraEmpty.hidden=false;
