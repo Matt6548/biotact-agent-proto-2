@@ -18,6 +18,13 @@ export function approachVisual(value, target, rate, dt) {
 export function flameShellCount(tier) {
   return tier === "minimum" || tier === "low" ? 0 : tier === "balanced" ? 1 : 2;
 }
+// Static accessory LOD only: preserve wax, wick, flame, light and smoke geometry.
+export function trayDetail(tier) {
+  if (tier === "minimum") return { segments: 40, tubeSegments: 6 };
+  if (tier === "low") return { segments: 48, tubeSegments: 6 };
+  if (tier === "balanced") return { segments: 64, tubeSegments: 6 };
+  return { segments: 64, tubeSegments: 8 };
+}
 const finiteClamp = (value, min, max) => Number.isFinite(value) ? clamp(value, min, max) : 0;
 
 // Four seconds of bounded visual smoke, with a finite emission window.
@@ -163,7 +170,7 @@ export class CandleRenderer {
     floor.receiveShadow = false;
     this.scene.add(floor);
 
-    const tray = new THREE.Mesh(
+    const tray = this.tray = new THREE.Mesh(
       new THREE.CylinderGeometry(0.80, 0.84, 0.11, 64),
       new THREE.MeshStandardMaterial({ color: 0x39322c, roughness: 0.48, metalness: 0.58 }),
     );
@@ -171,13 +178,14 @@ export class CandleRenderer {
     tray.castShadow = false;
     tray.receiveShadow = false;
     this.scene.add(tray);
-    const trayRim = new THREE.Mesh(
+    const trayRim = this.trayRim = new THREE.Mesh(
       new THREE.TorusGeometry(0.79, 0.024, 8, 64),
       new THREE.MeshStandardMaterial({ color: 0x8b6b43, metalness: 0.67, roughness: 0.41 }),
     );
     trayRim.rotation.x = Math.PI / 2;
     trayRim.position.y = -1.075;
     this.scene.add(trayRim);
+    this.trayDetailKey = "64:8";
 
     this.candle = new THREE.Mesh(
       createWaxGeometry(),
@@ -436,6 +444,20 @@ export class CandleRenderer {
     const tier = this.trackingBudget.active ? this.trackingBudget.tier.name : "off";
     const count = flameShellCount(tier);
     this.flameShells.forEach((shell, i) => { shell.visible = i < count; });
+    if (!this.tray || !this.trayRim) return;
+    const { segments, tubeSegments } = trayDetail(tier);
+    const key = segments + ":" + tubeSegments;
+    if (key === this.trayDetailKey) return;
+    // Rebuild only on real tier transitions, never per animation frame.
+    const tray = new THREE.CylinderGeometry(0.80, 0.84, 0.11, segments);
+    const rim = new THREE.TorusGeometry(0.79, 0.024, tubeSegments, segments);
+    const previousTray = this.tray.geometry;
+    const previousRim = this.trayRim.geometry;
+    this.tray.geometry = tray;
+    this.trayRim.geometry = rim;
+    this.trayDetailKey = key;
+    previousTray.dispose();
+    previousRim.dispose();
   }
 
   setTrackingBudget(active) {

@@ -1,0 +1,164 @@
+name: OGON V4.2 Adaptive Reality
+on:
+  pull_request:
+    branches: [qa/bosh-v41-render-budget-20261210]
+    paths:
+      - 'src/render/candle-renderer.js'
+      - 'tests/candle-render.test.js'
+      - 'tests/ogon-lab/**'
+      - 'tests/ogon-v42/**'
+      - '.github/workflows/ogon-v42-adaptive.yml'
+permissions:
+  contents: read
+jobs:
+  visual:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Freeze physics, shader, CV, UI and governor
+        run: |
+          git diff --exit-code a5f0c487d5a3ad8ceff5470f76e999a5e03e7b6c HEAD -- src/render/candle-geometry.js src/render/candle-shaders.js src/render/tracking-render-budget.js src/vision src/features src/main.js src/style.css src/studio v4 package.json package-lock.json
+          git diff a5f0c487d5a3ad8ceff5470f76e999a5e03e7b6c HEAD -- src/render/candle-renderer.js
+      - run: npm ci --no-audit --no-fund
+      - run: npm test && npm run build && npm run launch:check && node scripts/check-deployment-security.mjs
+      - run: npx playwright install --with-deps chromium
+      - name: Exact #41 baseline, QA tests only
+        id: prep
+        run: |
+          git worktree add --detach "$RUNNER_TEMP/visual-base" a5f0c487d5a3ad8ceff5470f76e999a5e03e7b6c
+          ln -s "$GITHUB_WORKSPACE/node_modules" "$RUNNER_TEMP/visual-base/node_modules"
+          cp tests/ogon-lab/{adaptive,lifecycle}.spec.js "$RUNNER_TEMP/visual-base/tests/ogon-lab/"
+      - name: Historical tier and exact lifecycle comparison
+        id: base
+        run: |
+          cd "$RUNNER_TEMP/visual-base"
+          OGON_VARIANT=baseline npx playwright test --config playwright.ogon-lab.config.js --workers=1
+      - name: Candidate tier and pixel quality comparison
+        if: always() && steps.prep.outcome == 'success'
+        run: OGON_VARIANT=candidate OGON_BASE_EVIDENCE="$RUNNER_TEMP/visual-base/ogon-tier-evidence" npx playwright test --config playwright.ogon-lab.config.js --workers=1
+      - name: Collect original and candidate evidence
+        if: always()
+        run: |
+          mkdir -p adaptive-evidence/baseline adaptive-evidence/candidate
+          cp -a "$RUNNER_TEMP/visual-base/ogon-tier-evidence/." adaptive-evidence/baseline/ || true
+          cp -a ogon-tier-evidence/. adaptive-evidence/candidate/ || true
+          python - <<'PY'
+          import json,pathlib
+          for p in pathlib.Path('adaptive-evidence').rglob('tier-metrics.json'):
+              print("OGON_TIERS "+json.dumps({"path":str(p),"data":json.loads(p.read_text())}))
+          for p in pathlib.Path('adaptive-evidence').rglob('smoke-chronology.json'):
+              d=json.loads(p.read_text()); print("OGON_SMOKE "+json.dumps({"path":str(p),"tiers":[{"tier":e["tier"],"pixels":e["pixels"]} for e in d["evidence"]],"errors":d["errors"]}))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ogon-v42-visual
+          path: adaptive-evidence/
+          if-no-files-found: warn
+          retention-days: 30
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build && npm run launch:check && node scripts/check-deployment-security.mjs
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e -- --workers=1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ogon-v42-regression
+          path: test-results/
+          if-no-files-found: warn
+  camera:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        trial: [a,b,c]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - run: npm ci --no-audit --no-fund
+      - name: Exact #40, #41 and candidate source trees
+        run: |
+          git worktree add --detach "$RUNNER_TEMP/root40" 2c77a8e262d88d11e18ba084116980cb6b7da65e
+          git worktree add --detach "$RUNNER_TEMP/root41" a5f0c487d5a3ad8ceff5470f76e999a5e03e7b6c
+          git worktree add --detach "$RUNNER_TEMP/root42" "${{ github.event.pull_request.head.sha }}"
+          for v in 40 41 42; do ln -s "$GITHUB_WORKSPACE/node_modules" "$RUNNER_TEMP/root$v/node_modules"; done
+      - name: Build seven QA-only fixed profiles
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/profiles" cv-v41-evidence
+          for entry in off:40:0 balanced:41:1 low:41:2 minimum:41:3 newbalanced:42:1 newlow:42:2 newminimum:42:3; do
+            IFS=: read -r label version idx <<< "$entry"
+            cd "$RUNNER_TEMP/root$version"
+            git restore src/render/candle-renderer.js
+            if [ "$idx" != 0 ]; then
+              python - "$idx" <<'PY'
+          import pathlib,sys
+          p=pathlib.Path('src/render/candle-renderer.js');s=p.read_text()
+          a='if (!this.trackingBudget.setActive(active)) return;'
+          b='if (this.trackingBudget.sample(fps, now)) this.resize();'
+          assert s.count(a)==s.count(b)==1
+          s=s.replace(a,a+'\n    if (active) this.trackingBudget.index = '+sys.argv[1]+';')
+          s=s.replace(b,'// QA only: hold fixed profile; production governor remains untouched.')
+          p.write_text(s)
+          PY
+            fi
+            npm run build
+            mv dist "$RUNNER_TEMP/profiles/$label"
+            git restore src/render/candle-renderer.js
+          done
+          cd "$GITHUB_WORKSPACE"
+          { uname -a; lscpu; free -m; } > cv-v41-evidence/runner.txt
+      - name: Pinned public photo
+        run: |
+          curl --fail --silent --show-error --max-time 60 https://raw.githubusercontent.com/google-ai-edge/mediapipe-samples/b74eeb6d4952d97f244e03fefe4513637e59210f/examples/pose_landmarker/android/app/src/main/assets/sample_pose.jpg -o "$RUNNER_TEMP/pose-fixture.jpg"
+          test "$(git hash-object "$RUNNER_TEMP/pose-fixture.jpg")" = 69a5241ecb9d326ba7c71573f5b4fc14b12e9ca7
+          echo "POSE_FIXTURE_PATH=$RUNNER_TEMP/pose-fixture.jpg" >> "$GITHUB_ENV"
+      - run: npx playwright install --with-deps chromium
+      - name: Seven conditions on same runner, 65 seconds each, preserve all 20Hz failures
+        shell: bash
+        run: |
+          set -euo pipefail
+          pids=()
+          trap 'kill "${pids[@]}" 2>/dev/null || true' EXIT
+          for entry in off:4270 balanced:4271 low:4272 minimum:4273 newbalanced:4274 newlow:4275 newminimum:4276; do
+            IFS=: read -r label port <<< "$entry"
+            python3 PORTABLE_SERVER.py --root "$RUNNER_TEMP/profiles/$label" --host 127.0.0.1 --port "$port" >"/tmp/ogon-$label.log" 2>&1 &
+            pids+=("$!")
+            for i in {1..40}; do curl -fsS "http://127.0.0.1:$port/" >/dev/null && break; sleep .25; done
+            curl -fsS "http://127.0.0.1:$port/" >/dev/null
+          done
+          order=off,balanced,newbalanced,low,newlow,minimum,newminimum
+          if [ "${{ matrix.trial }}" = b ]; then order=newminimum,minimum,newlow,low,newbalanced,balanced,off; fi
+          if [ "${{ matrix.trial }}" = c ]; then order=low,newlow,off,newminimum,minimum,newbalanced,balanced; fi
+          node tests/ogon-v42/measure.mjs root 30 65 "$order" 1 0
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ogon-v42-camera-${{ matrix.trial }}
+          path: cv-v41-evidence/
+          if-no-files-found: warn
+          retention-days: 30

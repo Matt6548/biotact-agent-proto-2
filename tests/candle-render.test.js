@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import * as THREE from "three";
 import { createWaxGeometry } from "../src/render/candle-geometry.js";
-import { CandleRenderer, createCandleCamera, approachVisual, flameShellCount, smokePosition, smokeAge, smokeOpacityAt } from "../src/render/candle-renderer.js";
+import { CandleRenderer, createCandleCamera, approachVisual, flameShellCount, trayDetail, smokePosition, smokeAge, smokeOpacityAt } from "../src/render/candle-renderer.js";
 import { TrackingRenderBudget } from "../src/render/tracking-render-budget.js";
 import {
   flameVertexShader, flameFragmentShader, glowFragmentShader,
@@ -366,4 +366,31 @@ test("compact smoke kernel stays finite and monotonically fades toward sprite ed
   }
   assert.equal(last,0);
   assert.doesNotMatch(smokeFragmentShader,/exp\(|length\(/);
+});
+
+test("accessory LOD reduces only tray topology and restores high/off without leaks",()=>{
+ const r=Object.create(CandleRenderer.prototype);
+ r.trackingBudget=new TrackingRenderBudget();
+ r.flameShells=[{visible:true},{visible:true}];
+ r.tray={geometry:new THREE.CylinderGeometry(.80,.84,.11,64)};
+ r.trayRim={geometry:new THREE.TorusGeometry(.79,.024,8,64)};
+ r.trayDetailKey="64:8";
+ const triangles=()=> (r.tray.geometry.index.count+r.trayRim.geometry.index.count)/3;
+ assert.equal(triangles(),1280);
+ assert.deepEqual(["off","high","balanced","low","minimum"].map(trayDetail),[
+  {segments:64,tubeSegments:8},{segments:64,tubeSegments:8},{segments:64,tubeSegments:6},{segments:48,tubeSegments:6},{segments:40,tubeSegments:6}
+ ]);
+ let disposed=0;
+ const watch=()=>{r.tray.geometry.addEventListener("dispose",()=>disposed++);r.trayRim.geometry.addEventListener("dispose",()=>disposed++)};
+ watch();r.trackingBudget.setActive(true);
+ for(const [index,expected] of [[1,1024],[2,768],[3,640],[0,1280]]){
+   r.trackingBudget.index=index;r.applyVisualDetail();
+   assert.equal(triangles(),expected);
+   const current=r.tray.geometry;
+   r.applyVisualDetail();assert.equal(r.tray.geometry,current);
+   watch();
+ }
+ assert.equal(disposed,8);
+ r.trackingBudget.setActive(false);r.applyVisualDetail();assert.equal(triangles(),1280);
+ r.tray.geometry.dispose();r.trayRim.geometry.dispose();assert.equal(disposed,10);
 });
