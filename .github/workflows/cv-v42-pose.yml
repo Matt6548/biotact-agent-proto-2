@@ -1,0 +1,80 @@
+name: V4.2 Pose transport and motion
+on:
+  pull_request:
+    branches: [astra/svecha-v41-original-20261210]
+    paths: ['src/vision/pose-*.js', 'tests/cv-v42/**', 'tests/v42-delivery.test.js', '.github/workflows/cv-v42-pose.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 22
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [regression, motion, boxing, cpu-1, cpu-2, cpu-3, gpu]
+    env:
+      CV_BASE: ${{ github.workspace }}/../cv42-control
+      CV_OUTPUT: ${{ github.workspace }}/test-results/v42
+      POSE_FIXTURE_PATH: ${{ github.workspace }}/../sample.jpg
+      CV_MOVEMENT: ${{ github.workspace }}/../exercise.webm
+      CV_BOXER: ${{ github.workspace }}/../boxer.webm
+      SUITE: ${{ matrix.suite }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - name: Check head and prepare locked runtime
+        run: |
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha }}"
+          npm ci --no-audit --no-fund
+          npm run build
+          npm run launch:check
+          node scripts/check-deployment-security.mjs
+          npx playwright install --with-deps chromium
+      - name: Exact control and runtime
+        run: |
+          git worktree add --detach "$CV_BASE" 2c77a8e262d88d11e18ba084116980cb6b7da65e
+          ln -s "$GITHUB_WORKSPACE/node_modules" "$CV_BASE/node_modules"
+          cp -r public/mediapipe public/models "$CV_BASE/public/"
+          cd "$CV_BASE"
+          npm run launch:check
+      - name: Unit parity and browser regression
+        if: matrix.suite == 'regression'
+        run: |
+          (cd "$CV_BASE" && npm test)
+          npm test
+          npm run test:e2e
+      - name: Public motion replay only, no uploaded video
+        if: matrix.suite == 'motion' || matrix.suite == 'boxing'
+        run: |
+          if ! command -v ffprobe; then sudo apt-get update && sudo apt-get install -y ffmpeg; fi
+          ffmpeg -version | head -1
+          if [ "$SUITE" = motion ]; then
+            curl -fsSL --retry 3 --max-time 90 -A "SvechaLocalTest/1.0 (https://github.com/Matt6548/biotact-agent-proto-2)" https://upload.wikimedia.org/wikipedia/commons/5/57/Jumping_jacks_and_burpees.webm -o "$CV_MOVEMENT"
+          else
+            curl -fsSL --retry 3 --max-time 90 -A "SvechaLocalTest/1.0 (https://github.com/Matt6548/biotact-agent-proto-2)" https://upload.wikimedia.org/wikipedia/commons/a/a9/Boxer.webm -o "$CV_BOXER"
+          fi
+          bash tests/cv-v42/run.sh "$SUITE"
+      - name: Controlled original scene, each triple sequential on one runner
+        if: startsWith(matrix.suite,'cpu-') || matrix.suite == 'gpu'
+        run: |
+          curl -fsSL --retry 3 --max-time 90 https://raw.githubusercontent.com/google-ai-edge/mediapipe-samples/b74eeb6d4952d97f244e03fefe4513637e59210f/examples/pose_landmarker/android/app/src/main/assets/sample_pose.jpg -o "$POSE_FIXTURE_PATH"
+          mkdir -p "$CV_OUTPUT"
+          { git rev-parse HEAD; uname -a; lscpu; free -m; } > "$CV_OUTPUT/runner.txt"
+          if [ "$SUITE" = gpu ]; then
+            bash tests/cv-v42/run.sh GPU 10 1
+          else
+            CV_FIRST_TRIAL="${SUITE#cpu-}" bash tests/cv-v42/run.sh CPU 65 1
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always() && matrix.suite != 'regression'
+        with:
+          name: cv42-${{ matrix.suite }}
+          path: test-results/v42/
+          if-no-files-found: error
+          retention-days: 30

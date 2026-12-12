@@ -1,0 +1,152 @@
+// Public CC BY-SA clips by Taco Fleur and Evworo (see study notes). No files or
+// landmarks returned from the browser. Source PTS, not decode speed, drive replay.
+import fs from "node:fs";
+import os from "node:os";
+import { join } from "node:path";
+import { execFileSync } from "node:child_process";
+import assert from "node:assert/strict";
+import { fixture, launch, open, output } from "./browser.mjs";
+
+const boxing = process.argv[2] === "boxing";
+const file = boxing ? process.env.CV_BOXER : process.env.CV_MOVEMENT;
+const hash = boxing ? "02d4734eebb771e83991a9e1ba942a3770524adbfc4868719ffca19da3d98520"
+  : "1c8370a29c52b5b1538f03f8c63be6cdc9333dea3cbd77cc8f2af0dbe496d5b4";
+fixture(file, hash);
+const dir = fs.mkdtempSync(join(os.tmpdir(), "cv42-"));
+function decode() {
+  // First 405 frames include two frontal sets of three arm raises plus burpees.
+  const pts = JSON.parse(execFileSync("ffprobe", ["-v","error","-select_streams","v:0",
+    "-show_entries","frame=best_effort_timestamp_time","-of","json",file])).frames;
+  const size = boxing ? 428 : 405;
+  execFileSync("ffmpeg", ["-loglevel","error","-i",file,"-an","-frames:v",String(size),
+    ...(boxing ? ["-vf","scale=640:360"] : []),
+    "-vsync","0","-q:v","2","-threads","1",join(dir,"%04d.jpg")]);
+  const names = fs.readdirSync(dir).sort();
+  assert.equal(names.length,size);
+  return names.map((name,i)=>({t:Math.round(+pts[i].best_effort_timestamp_time*1000),
+    data:fs.readFileSync(join(dir,name),"base64")}));
+}
+
+async function replay({frames,clockMode,boxing}) {
+  const {PoseTracker, FreePracticeEngine} = window.cvClasses;
+  // Approximate centers marked visually before inference. Require both wrists
+  // above their respective shoulders, then both below in the next interval.
+  const labels = boxing ? [] : [450,1400,2350,11300,12100,12900].map(t=>({t,up:0,down:0,okUp:0,okDown:0}));
+  // Selected non-overlapping activity windows, including release. A burst
+  // scores at most once. Other parts of the clip are unlabelled, not negatives.
+  const bursts = boxing ? [[2600,3350],[3400,4100],[7700,9300],[9800,10400],[13300,14070]]
+    .map(([start,end])=>({start,end,valid:0,hits:0})) : [];
+  const engine = new FreePracticeEngine();
+  engine.start();
+  const summary = {sent:0, detected:0, quality:0, validMs:0, rejected:0, strikes:0, labels, reasons:{}};
+  const image = new Image();
+  image.readyState = HTMLMediaElement.HAVE_CURRENT_DATA;
+  let next, now = 0, t = 0, lastValid = null, pending;
+  image.requestVideoFrameCallback = cb => { next = cb; };
+  const tracker = new PoseTracker({video:image, onResult(frame) {
+    const {analysis, strike} = engine.onFrame(frame);
+    summary.detected += Number(!!frame.landmarks);
+    summary.rejected += Number(!!frame.diagnostics.poseRejection);
+    summary.strikes += Number(!!strike);
+    const valid = analysis.quality.ok;
+    for (const b of bursts) {
+      if (t>=b.start && t<=b.end) {
+        b.valid += Number(valid);
+        b.hits += Number(!!strike);
+      }
+    }
+    if (valid && !analysis.trackingPrimed && lastValid !== null) summary.validMs += frame.timestampMs-lastValid;
+    lastValid = valid ? frame.timestampMs : null;
+    if (valid) summary.quality++;
+    for (const reason of analysis.quality.reasons) summary.reasons[reason]=(summary.reasons[reason]||0)+1;
+    const p = frame.landmarks;
+    if (!p || ![11,12,15,16].every(i=>p[i].visibility>=.65)) return;
+    for (const label of labels) {
+      const dt = t-label.t;
+      if (Math.abs(dt)<=175 && p[15].y<p[11].y && p[16].y<p[12].y) {
+        label.up++;
+        if (valid) label.okUp++;
+      }
+      if (dt>=225 && dt<=580 && p[15].y>p[11].y && p[16].y>p[12].y) {
+        label.down++;
+        if (valid) label.okDown++;
+      }
+    }
+  }});
+  const worker = tracker.worker = tracker.workerFactory();
+  function exchange(message, transfer = []) {
+    return new Promise((resolve,reject)=>{
+      const timeout = setTimeout(()=>reject(Error("Pose timeout")),30000);
+      worker.onmessage = ({data})=>{
+        clearTimeout(timeout);
+        if (data.type==="ready" || data.type==="result") resolve(data);
+        else reject(Error(data.type));
+      };
+      worker.onerror = () => reject(Error("Pose worker failed"));
+      worker.postMessage(message, transfer);
+    });
+  }
+  try {
+    const ready = await exchange({type:"init",delegate:"CPU"});
+    if (ready.delegate !== "CPU") throw Error("CPU required");
+    tracker.handleWorkerMessage(ready);
+    tracker.worker = {postMessage(msg, transfer) { pending = exchange(msg,transfer); }, terminate() {worker.terminate();}};
+    tracker.running = true;
+    tracker.scheduleFrame();
+    // Set only the page test clock. WASM and the actual worker clock are untouched.
+    const clock = performance.now;
+    try {
+      performance.now = () => now;
+      for (const [i,source] of frames.entries()) {
+        image.src = "data:image/jpeg;base64,"+source.data;
+        await image.decode();
+        t = source.t;
+        // Second counterfactual uses a uniform 29.97 Hz callback clock, keeping
+        // the same original media timestamps, frames and annotations.
+        now = 1000+(clockMode==="pts" ? t : frames[0].t+i*1000/29.97);
+        await next(now,{mediaTime:t/1000});
+        if (!pending) continue;
+        const data = await pending;
+        pending = null;
+        summary.sent++;
+        now += 25; // fixed budget < shortest source interval, not measured throughput
+        tracker.handleWorkerMessage(data);
+      }
+    } finally { performance.now = clock; }
+  } finally { tracker.stop(); }
+  if (boxing) return {...summary,bursts,matched:bursts.filter(b=>b.hits>0).length};
+  return {...summary, rawCycles:labels.filter(l=>l.up && l.down).length,
+    validCycles:labels.filter(l=>l.okUp && l.okDown).length};
+}
+
+let frames;
+try { frames=decode(); } finally { fs.rmSync(dir,{recursive:true,force:true}); }
+const browser = await launch();
+const results = [];
+try {
+  for (const clockMode of ["pts","uniform"]) {
+    for (const mode of ["base","phase","fresh"]) {
+      const {page, context, errors} = await open(browser,mode);
+      try {
+        const metrics = await page.evaluate(replay,{frames,clockMode,boxing});
+        const clip = boxing ? "boxing" : "motion";
+        const result = {clip,clockMode,mode,hash,frames:frames.length,...metrics,errors};
+        results.push(result);
+        fs.writeFileSync(output+"/"+clip+"-"+clockMode+"-"+mode+".json",JSON.stringify(result,null,2));
+        console.log("MOTION42",JSON.stringify(result));
+      } finally { await context.close(); }
+    }
+  }
+} finally { await browser.close(); }
+for (const row of results) {
+  const base = results.find(r=>r.mode==="base" && r.clockMode===row.clockMode);
+  if (boxing) {
+    if (row.errors.length || row.rejected || row.matched!==row.bursts.length ||
+        row.validMs<base.validMs || base.bursts.some((b,i)=>b.hits && !row.bursts[i].hits)) process.exitCode=1;
+    continue;
+  }
+  if (row.errors.length || row.strikes || row.rejected || row.rawCycles!==6 ||
+      row.validCycles < base.validCycles || !row.validCycles || row.validMs < base.validMs ||
+      base.labels.some((label,i)=>label.okUp && label.okDown &&
+        !(row.labels[i].okUp && row.labels[i].okDown))) process.exitCode=1;
+}
