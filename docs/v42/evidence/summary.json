@@ -1,0 +1,187 @@
+{
+  "control": {
+    "order": [
+      1,
+      2,
+      3
+    ],
+    "Hz": [
+      11.28,
+      5.68,
+      7.83
+    ],
+    "medianHz": 7.83,
+    "medianAgeP90ms": 114.94,
+    "medianInferP50ms": 71.16,
+    "cadencePass": 0,
+    "safetyPass": 3,
+    "rateWindows": "0/1614",
+    "secondsAt20": "0/195",
+    "ready": "0/1614",
+    "secondsReadyAt20": "0/195",
+    "readyHz": [
+      0,
+      0,
+      0
+    ],
+    "activePixels": 441524,
+    "detections": 1614,
+    "late": 17,
+    "recoveryReadyCount": 0,
+    "recovered": 80,
+    "blanks": 63,
+    "blankDetected": 0,
+    "blankReady": 0,
+    "actualDrawHz": 20.33,
+    "callbackHz": 13.64,
+    "lostCallbackPercent": 39.4
+  },
+  "balanced": {
+    "order": [
+      1,
+      2,
+      3
+    ],
+    "Hz": [
+      16.15,
+      13.0,
+      12.38
+    ],
+    "medianHz": 13.0,
+    "medianAgeP90ms": 81.27,
+    "medianInferP50ms": 47.6,
+    "cadencePass": 0,
+    "safetyPass": 3,
+    "rateWindows": "14/2703",
+    "secondsAt20": "0/195",
+    "ready": "12/2703",
+    "secondsReadyAt20": "0/195",
+    "readyHz": [
+      0.18,
+      0,
+      0
+    ],
+    "activePixels": 299194,
+    "detections": 2703,
+    "late": 4,
+    "recoveryReadyCount": 0,
+    "recovered": 138,
+    "blanks": 104,
+    "blankDetected": 0,
+    "blankReady": 0,
+    "actualDrawHz": 29.82,
+    "callbackHz": 28.04,
+    "lostCallbackPercent": 49.22
+  },
+  "low": {
+    "order": [
+      1,
+      2,
+      3
+    ],
+    "Hz": [
+      14.94,
+      14.71,
+      9.92
+    ],
+    "medianHz": 14.71,
+    "medianAgeP90ms": 63.6,
+    "medianInferP50ms": 40.8,
+    "cadencePass": 0,
+    "safetyPass": 3,
+    "rateWindows": "5/2575",
+    "secondsAt20": "0/195",
+    "ready": "5/2575",
+    "secondsReadyAt20": "0/195",
+    "readyHz": [
+      0.08,
+      0,
+      0
+    ],
+    "activePixels": 149952,
+    "detections": 2575,
+    "late": 3,
+    "recoveryReadyCount": 0,
+    "recovered": 151,
+    "blanks": 100,
+    "blankDetected": 0,
+    "blankReady": 0,
+    "actualDrawHz": 29.53,
+    "callbackHz": 27.7,
+    "lostCallbackPercent": 50.98
+  },
+  "minimum": {
+    "order": [
+      1,
+      2,
+      3
+    ],
+    "Hz": [
+      16.03,
+      16.4,
+      14.26
+    ],
+    "medianHz": 16.03,
+    "medianAgeP90ms": 45.42,
+    "medianInferP50ms": 32.16,
+    "cadencePass": 0,
+    "safetyPass": 3,
+    "rateWindows": "71/3038",
+    "secondsAt20": "3/195",
+    "ready": "58/3038",
+    "secondsReadyAt20": "0/195",
+    "readyHz": [
+      0.18,
+      0.71,
+      0
+    ],
+    "activePixels": 74648,
+    "detections": 3038,
+    "late": 2,
+    "recoveryReadyCount": 0,
+    "recovered": 153,
+    "blanks": 107,
+    "blankDetected": 0,
+    "blankReady": 0,
+    "actualDrawHz": 30.13,
+    "callbackHz": 29.44,
+    "lostCallbackPercent": 43.25
+  },
+  "lite": {
+    "order": [
+      1,
+      2,
+      3
+    ],
+    "Hz": [
+      17.44,
+      17.79,
+      14.49
+    ],
+    "medianHz": 17.44,
+    "medianAgeP90ms": 42.13,
+    "medianInferP50ms": 29.39,
+    "cadencePass": 0,
+    "safetyPass": 3,
+    "rateWindows": "369/3235",
+    "secondsAt20": "9/195",
+    "ready": "272/3235",
+    "secondsReadyAt20": "0/195",
+    "readyHz": [
+      2.0,
+      2.18,
+      0
+    ],
+    "activePixels": 0,
+    "detections": 3235,
+    "late": 0,
+    "recoveryReadyCount": 1,
+    "recovered": 147,
+    "blanks": 107,
+    "blankDetected": 0,
+    "blankReady": 0,
+    "actualDrawHz": 30.27,
+    "callbackHz": 29.84,
+    "lostCallbackPercent": 30.93
+  }
+}

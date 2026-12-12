@@ -1,0 +1,294 @@
+{
+  "sha": "4d269d163c813962de58bab18b12790ac9731567",
+  "run": 48953876726,
+  "matrix": [
+    {
+      "job": 150567210803,
+      "profiles": [
+        {
+          "version": "off",
+          "hz": 9.631984456097047,
+          "validRateWindows": 0,
+          "rateWindows": 627,
+          "results": 627,
+          "safetyPass": true,
+          "budgetPass": true,
+          "cadencePass": false,
+          "scoreChanges": 0,
+          "drawCalls": 10,
+          "triangles": 4586
+        },
+        {
+          "version": "balanced",
+          "hz": 18.994181264729708,
+          "validRateWindows": 674,
+          "rateWindows": 1236,
+          "results": 1236,
+          "safetyPass": true,
+          "budgetPass": true,
+          "cadencePass": false,
+          "scoreChanges": 0,
+          "drawCalls": 9,
+          "triangles": 4490
+        },
+        {
+          "version": "newbalanced",
+          "hz": 18.89756176092985,
+          "validRateWindows": 678,
+          "rateWindows": 1229,
+          "results": 1229,
+          "safetyPass": true,
+          "budgetPass": true,
+          "cadencePass": false,
+          "scoreChanges": 0,
+          "drawCalls": 9,
+          "triangles": 4234
+        },
+        {
+          "version": "low",
+          "hz": 16.727417582683685,
+          "validRateWindows": 8,
+          "rateWindows": 1088,
+          "results": 1088,
+          "safetyPass": true,
+          "budgetPass": true,
+          "cadencePass": false,
+          "scoreChanges": 0,
+          "drawCalls": 8,
+          "triangles": 4394
+        },
+        {
+          "version": "newlow",
+          "hz": 16.57362961796784,
+          "validRateWindows": 12,
+          "rateWindows": 1078,
+          "results": 1078,
+          "safetyPass": true,
+          "budgetPass": true,
+          "cadencePass": false,
+          "scoreChanges": 0,
+          "drawCalls": 8,
+          "triangles": 3882
+        },
+        {
+          "version": "minimum",
+          "hz": 18.667368256278664,
+          "validRateWindows": 489,
+          "rateWindows": 1214,
+          "results": 1214,
+          "safetyPass": true,
+          "budgetPass": true,
+          "cadencePass": false,
+          "scoreChanges": 0,
+          "drawCalls": 8,
+          "triangles": 4394
+        },
+        {
+          "version": "newminimum",
+          "hz": 18.905198422353497,
+          "validRateWindows": 621,
+          "rateWindows": 1230,
+          "results": 1230,
+          "safetyPass": true,
+          "budgetPass": true,
+          "cadencePass": false,
+          "scoreChanges": 0,
+          "drawCalls": 8,
+          "triangles": 3754
+        }
+      ]
+    },
+    {
+      "job": 150567210654,
+      "profiles": [
+        {
+          "version": "newminimum",
+          "hz": 17.41391390164428,
+          "validRateWindows": 170,
+          "rateWindows": 1133,
+          "results": 1133,
+          "safetyPass": true,
+          "budgetPass": true,
+          "cadencePass": false,
+          "scoreChanges": 0,
+          "drawCalls": 8,
+          "triangles": 3754
+        },
+        {
+          "version": "minimum",
+          "hz": 17.833726482445805,
+          "validRateWindows": 249,
+          "rateWindows": 1160,
+          "results": 1160,
+          "safetyPass": true,
+          "budgetPass": true,
+          "cadencePass": false,
+          "scoreChanges": 0,
+          "drawCalls": 8,
+          "triangles": 4394
+        },
+        {
+          "version": "newlow",
+          "hz": 19.02227797853006,
+          "validRateWindows": 636,
+          "rateWindows": 1237,
+          "results": 1237,
+          "safetyPass": true,
+          "budgetPass": true,
+          "cadencePass": false,
+          "scoreChanges": 0,
+          "drawCalls": 8,
+          "triangles": 3882
+        },
+        {
+          "version": "low",
+          "hz": 18.156355120165177,
+          "validRateWindows": 199,
+          "rateWindows": 1181,
+          "results": 1181,
+          "safetyPass": true,
+          "budgetPass": true,
+          "cadencePass": false,
+          "scoreChanges": 0,
+          "drawCalls": 8,
+          "triangles": 4394
+        },
+        {
+          "version": "newbalanced",
+          "hz": 19.496135598390687,
+          "validRateWindows": 956,
+          "rateWindows": 1268,
+          "results": 1268,
+          "safetyPass": true,
+          "budgetPass": true,
+          "cadencePass": false,
+          "scoreChanges": 0,
+          "drawCalls": 9,
+          "triangles": 4234
+        },
+        {
+          "version": "balanced",
+          "hz": 19.40358126764118,
+          "validRateWindows": 871,
+          "rateWindows": 1262,
+          "results": 1262,
+          "safetyPass": true,
+          "budgetPass": true,
+          "cadencePass": false,
+          "scoreChanges": 0,
+          "drawCalls": 9,
+          "triangles": 4490
+        },
+        {
+          "version": "off",
+          "hz": 13.780155516044912,
+          "validRateWindows": 0,
+          "rateWindows": 897,
+          "results": 897,
+          "safetyPass": true,
+          "budgetPass": true,
+          "cadencePass": false,
+          "scoreChanges": 0,
+          "drawCalls": 10,
+          "triangles": 4586
+        }
+      ]
+    },
+    {
+      "job": 150567210750,
+      "profiles": [
+        {
+          "version": "low",
+          "hz": 15.941799058926547,
+          "validRateWindows": 15,
+          "rateWindows": 1037,
+          "results": 1037,
+          "safetyPass": true,
+          "budgetPass": true,
+          "cadencePass": false,
+          "scoreChanges": 0,
+          "drawCalls": 8,
+          "triangles": 4394
+        },
+        {
+          "version": "newlow",
+          "hz": 17.11324075884999,
+          "validRateWindows": 71,
+          "rateWindows": 1113,
+          "results": 1113,
+          "safetyPass": true,
+          "budgetPass": true,
+          "cadencePass": false,
+          "scoreChanges": 0,
+          "drawCalls": 8,
+          "triangles": 3882
+        },
+        {
+          "version": "off",
+          "hz": 9.459493596145505,
+          "validRateWindows": 0,
+          "rateWindows": 616,
+          "results": 616,
+          "safetyPass": true,
+          "budgetPass": true,
+          "cadencePass": false,
+          "scoreChanges": 0,
+          "drawCalls": 10,
+          "triangles": 4586
+        },
+        {
+          "version": "newminimum",
+          "hz": 19.00177057760309,
+          "validRateWindows": 613,
+          "rateWindows": 1236,
+          "results": 1236,
+          "safetyPass": true,
+          "budgetPass": true,
+          "cadencePass": false,
+          "scoreChanges": 0,
+          "drawCalls": 8,
+          "triangles": 3754
+        },
+        {
+          "version": "minimum",
+          "hz": 18.32304199389129,
+          "validRateWindows": 291,
+          "rateWindows": 1192,
+          "results": 1192,
+          "safetyPass": true,
+          "budgetPass": true,
+          "cadencePass": false,
+          "scoreChanges": 0,
+          "drawCalls": 8,
+          "triangles": 4394
+        },
+        {
+          "version": "newbalanced",
+          "hz": 18.61822484373798,
+          "validRateWindows": 483,
+          "rateWindows": 1211,
+          "results": 1211,
+          "safetyPass": true,
+          "budgetPass": true,
+          "cadencePass": false,
+          "scoreChanges": 0,
+          "drawCalls": 9,
+          "triangles": 4234
+        },
+        {
+          "version": "balanced",
+          "hz": 18.8172352961524,
+          "validRateWindows": 581,
+          "rateWindows": 1224,
+          "results": 1224,
+          "safetyPass": true,
+          "budgetPass": true,
+          "cadencePass": false,
+          "scoreChanges": 0,
+          "drawCalls": 9,
+          "triangles": 4490
+        }
+      ]
+    }
+  ]
+}

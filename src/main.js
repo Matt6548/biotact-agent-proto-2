@@ -747,9 +747,10 @@ function updateFreePracticeLive({frame,analysis,strike,response,state,strikeCoun
   }else{
     const now = performance.now();
     const {fps, timestampMs} = frame;
+    const previousSeconds = progress.seconds;
     progress.observe({timestampMs, fps, valid:analysis.quality.ok, confirmed:!!strike}, now);
+    if (progress.seconds !== previousSeconds) liveTime.textContent = clock(progress.seconds);
     if (now - lastMonitorUpdate >= 250 || strike) {
-      liveTime.textContent = clock(progress.seconds);
       liveRate.textContent = Number.isFinite(fps) ? String(fps) : "—";
       liveCount.textContent = String(progress.movements);
       lastMonitorUpdate = now;
@@ -869,7 +870,7 @@ async function startCameraFlow(){
   renderSessionReview();
   syncFieldPackButton();
   deviceDiagnostics.reset();
-  deviceReadinessEl.textContent="Collecting…";
+  deviceReadinessEl.textContent=t("Собираем данные…");
   deviceReadinessEl.dataset.state="insufficient";
   deviceReportExport.disabled=true;
   cameraBusy=true;updatePrimary();

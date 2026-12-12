@@ -70,7 +70,8 @@ test("positive synthetic motion crosses the real analyzer, loses pose and stores
     } finally { performance.now = now; }
   });
   await expect(page.locator("#live-count")).toHaveText("1");
-  await expect(page.locator("#live-time")).toHaveText("0:01");
+  // 81 samples. The first admissible one is #20, leaving 61 × 33 ms = 2013 ms.
+  await expect(page.locator("#live-time")).toHaveText("0:02");
   await expect(page.locator("#setup-state")).toContainText("Встань перед камерой");
   await page.locator(".mode-nav a").click();
   await page.locator('nav a[href="/"]').click();
@@ -79,7 +80,7 @@ test("positive synthetic motion crosses the real analyzer, loses pose and stores
   await expect(page.locator("#all-movements")).toHaveText("1");
   const rows = () => page.evaluate(()=>Object.keys(localStorage)
     .filter(k=>k.startsWith("svecha.original.session.v1.")).map(k=>JSON.parse(localStorage[k])));
-  expect(await rows()).toEqual([{at:expect.any(Number),seconds:1,movements:1}]);
+  expect(await rows()).toEqual([{at:expect.any(Number),seconds:2,movements:1}]);
   page.once("dialog",dialog=>dialog.dismiss());
   await page.locator("#clear-sessions").click();
   expect(await rows()).toHaveLength(1);
