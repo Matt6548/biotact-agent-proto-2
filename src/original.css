@@ -263,3 +263,31 @@ body {
   #app .target-card {min-height:0}
   #app .practice-message {gap:4px}
 }
+
+#app #three-responses {
+  position:absolute;inset:12px auto auto 12px;display:flex;align-items:center;gap:5px;
+  min-height:40px;padding:8px 12px;border:1px solid #5e5141;border-radius:18px;
+  font-size:13px;font-weight:500;background:#191713dc;color:#efdeca;z-index:2
+}
+#app #three-responses[aria-pressed=true] {color:var(--amber);border-color:#efc186;opacity:1}
+#three-responses i {width:8px;height:8px;border-radius:50%;border:1px solid currentColor}
+#three-responses i:first-child {margin-left:5px}
+#three-responses i.lit {background:#ffd38e;box-shadow:0 0 8px #ffad55bb}
+#three-responses small:empty {display:none}
+#confirmation:not(:empty) {
+  position:absolute;bottom:44px;left:50%;transform:translateX(-50%);z-index:2;
+  padding:9px 14px;border-radius:13px;background:#fae6bd;color:#2b1c0d;
+  font-size:15px;font-weight:600;width:max-content;max-width:92%;text-align:center;pointer-events:none
+}
+#app .intro.finished #gesture-guide,.lab[data-live="on"] #hit-feedback {display:none}
+#practice-summary {margin-top:7px;font-size:14px;line-height:1.4;color:var(--muted)}
+#practice-summary b,#practice-summary span {display:block;font-size:inherit;color:inherit}
+#practice-summary b {color:var(--amber);font-variant-numeric:tabular-nums}
+@media(max-width:600px) {
+  #app #three-responses {top:7px;left:7px;min-height:36px;font-size:12px;padding:6px 10px}
+  #practice-summary {font-size:13px}
+}
+#demo-label {
+  position:absolute;top:13px;right:12px;color:var(--amber);padding:7px 9px;
+  background:#221d16e0;border-radius:8px;font-size:12px;pointer-events:none
+}

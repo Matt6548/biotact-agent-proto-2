@@ -1,5 +1,12 @@
 // Copy for the visible original practice. Legacy engineering diagnostics retain their source labels.
 const strings = {
+  "Демо": ["Demo", "Namoyish"],
+  "Включается только по твоему выбору.": ["Only turns on when you choose.", "Faqat siz xohlaganda yoqiladi."],
+  "Три отклика": ["Three responses", "Uch javob"],
+  "Первое движение зачтено!": ["First movement counted!", "Birinchi harakat hisoblandi!"],
+  "Три отклика! Продолжай свободно.": ["Three responses! Keep going at your pace.", "Uch javob! Erkin davom eting."],
+  "Движение не подтверждено. Держи плечи и руки в кадре.": ["No movement confirmed. Keep shoulders and hands in view.", "Harakat tasdiqlanmadi. Yelkalar va qo‘llar kadrda bo‘lsin."],
+  "Меньше секунды уверенного отслеживания. В журнале записи нет.": ["Less than one second of reliable tracking. No entry saved.", "Aniq kuzatuv bir soniyadan kam. Jurnalga yozilmadi."],
   "Повторить": ["Try again", "Qayta urinish"],
   "Симуляция серии": ["Simulate a series", "Ketma-ketlikni sinash"],
   "Как двигаться": ["Show guide", "Qanday harakat qilish"],

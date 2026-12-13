@@ -2,10 +2,10 @@
 import { readFileSync as read, writeFileSync as write, existsSync } from 'node:fs';
 
 const variant = process.argv[2];
-if (!['control','diagnostic','source'].includes(variant) ||
+if (!['control','diagnostic','source','bounded'].includes(variant) ||
     existsSync('.git') || !existsSync('.lab-archive'))
   throw Error('Use run.sh in a separate lab copy');
-const trace = variant !== 'control', source = variant === 'source';
+const trace = variant !== 'control', source = variant === 'source' || variant === 'bounded';
 
 function patch(file, edits) {
   let text = read(file, 'utf8');
@@ -14,6 +14,13 @@ function patch(file, edits) {
     text = text.replace(from, () => to);
   }
   write(file, text);
+}
+// Bound only the tracker's existing bitmap helper. Camera constraints, QA
+// resize override (cap=0), worker, renderer and source gate remain identical.
+if (variant === 'bounded') {
+  patch('src/vision/pose-tracker.js', [
+    ["this.maxInputEdge = maxInputEdge;", "this.maxInputEdge = 384;"],
+  ]);
 }
 if (trace) {
   patch('src/vision/pose-tracker.js', [

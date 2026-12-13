@@ -106,7 +106,8 @@ test("fake webcam initializes private pose runtime and the correct renderer mode
     await page.screenshot({path:testInfo.outputPath("04-mobile-free-practice.png")});
     await page.getByRole("button",{name:"Завершить"}).click();
     await expect.poll(cameraHasLiveTrack).toBe(false);
-    await expect(page.getByRole("button",{name:"Начать упражнение"})).toBeEnabled();
+    await expect(page.getByRole("button",{name:"Повторить"})).toBeEnabled();
+    await expect(page.locator("#practice-summary")).toBeVisible();
   }else{
     await expect(page.locator("#mini-target-canvas canvas")).toHaveCount(0);
     await expect(page.locator(".hero")).toBeVisible();

@@ -1,5 +1,6 @@
 import "./style.css";
 import "./original.css";
+import { connectResponses } from "./response-guide.js";
 import { OriginalProgress, originalHint } from "./features/original-progress.js";
 import { clock, connectJournal } from "./original-journal.js";
 import { originalLanguage, localize, translateMarkup } from "./original-language.js";
@@ -104,6 +105,7 @@ root.innerHTML=`
       <div class="intro-title"><h1>Игра со свечой</h1>
         <button id="guide-toggle" type="button" aria-expanded="true" aria-controls="gesture-guide">Пропустить</button>
       </div>
+      <div role="status" id="practice-summary" hidden></div>
       <div id="gesture-guide">
         <svg viewBox="0 0 80 42" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
           <path d="M12 15 Q37 -4 68 15 M57 15 L68 15 L64 5 M68 24 Q39 44 12 24 M16 34 L12 24 L23 24" />
@@ -131,7 +133,10 @@ root.innerHTML=`
     <article class="target-card">
       <div class="target-head">
         <div class="target-actions"><button class="text-button" id="display-mode" type="button" aria-pressed="false">Лёгкая сцена</button><button class="text-button" id="inspect-camera" type="button">Настроить камеру</button><button class="text-button" id="reset" type="button">Зажечь снова</button></div></div>
-      <div class="scene" aria-label="Виртуальная свеча"><div id="target-canvas" class="target-canvas"></div><div id="hit-feedback" class="hit-feedback" aria-live="polite"></div><div class="target-overlay"><span id="flame-state" aria-live="polite">Пламя спокойно</span><small id="orbit-tip">Повернуть · приблизить</small></div></div>
+      <div class="scene" aria-label="Виртуальная свеча"><div id="target-canvas" class="target-canvas"></div><button type="button" id="three-responses" aria-pressed="false">Три отклика<i></i><i></i><i></i><small></small></button>
+      <div id="confirmation" role="status"></div>
+      <span id="demo-label" hidden>Демо</span>
+      <div id="hit-feedback" class="hit-feedback" aria-live="polite"></div><div class="target-overlay"><span id="flame-state" aria-live="polite">Пламя спокойно</span><small id="orbit-tip">Повернуть · приблизить</small></div></div>
       <div class="flame-demo"><span>Демо без камеры</span><button type="button" id="demo-tilt">Колебание</button><button type="button" id="demo-out">Угасание</button></div>
       <div class="practice-monitor" hidden>
         <span><b id="live-time">0:00</b> <small>Зачтено</small></span>
@@ -152,7 +157,7 @@ root.innerHTML=`
         <video id="camera" playsinline muted></video><canvas id="pose-overlay"></canvas>
         <div class="frame-guide" aria-hidden="true"><span>${handFieldMode?"Держи одну кисть в кадре":"Держи плечи и корпус в кадре"}</span></div>
         <div id="mini-target-canvas" class="mini-target" aria-hidden="true"></div>
-        <div class="camera-empty" id="camera-empty"><i class="framing-icon" aria-hidden="true"></i><strong>Камера пока выключена</strong><span>Включится только после нажатия «Начать упражнение».</span></div>
+        <div class="camera-empty" id="camera-empty"><i class="framing-icon" aria-hidden="true"></i><strong>Камера пока выключена</strong><span>Включается только по твоему выбору.</span></div>
       </div>
       <div class="setup-line"><div><span>Положение</span><strong id="setup-state">Камера не запущена</strong></div></div>
       <label class="auto-choice"><input type="checkbox" id="auto-budget"><span>Снижать детализацию 3D при работе камеры</span></label>
@@ -342,7 +347,9 @@ let localPlayer=readLocalPlayer();
 let relightTimer=null,hitTimer=null,attempts=readHistory(),cameraStarted=false,cameraBusy=false,poseReady=false,calibrated=false,calibrating=false,roundLevel=null,lastRoundOutcome=null,trainingPaused=false;
 const demoButtons = root.querySelectorAll(".flame-demo button");
 const practiceStatus=root.querySelector("#practice-status");
+const responses = connectResponses(root, t);
 const tryDemo = root.querySelector("#try-demo");
+const demoLabel = root.querySelector("#demo-label");
 const guide = root.querySelector("#gesture-guide");
 const guideToggle = root.querySelector("#guide-toggle");
 guideToggle.onclick = () => {
@@ -351,6 +358,7 @@ guideToggle.onclick = () => {
   guideToggle.textContent = t(guide.hidden ? "Как двигаться" : "Пропустить");
 };
 let cameraIssue = "";
+let loadingModel = false;
 function showCameraIssue(error) {
   // Never propagate browser/worker text (which can include device names or URLs).
   const name = error?.name;
@@ -360,7 +368,9 @@ function showCameraIssue(error) {
     : ["NotFoundError","OverconstrainedError"].includes(name) ? "Камера не найдена. Подключи камеру."
     : ["NotReadableError","AbortError"].includes(name) ? "Камера занята. Закрой другие приложения с камерой."
     : "Не удалось включить камеру. Попробуй демо.";
-  if (!cameraIssue) cameraIssue = t(message);
+  if (!cameraIssue) cameraIssue = t(loadingModel
+    ? "Не удалось загрузить распознавание. Обнови страницу." : message);
+  loadingModel = false;
   cameraStatus.dataset.state = "error";
   cameraStatus.textContent = setupState.textContent = cameraIssue;
   updatePrimary();
@@ -538,15 +548,17 @@ function updatePrimary(){
   monitor.hidden = !cameraStarted;
   primaryAction.disabled=cameraBusy;
   stopCamera.disabled = !cameraBusy && !cameraStarted;
+  responses.lock(cameraBusy || cameraStarted);
   stopCamera.hidden = stopCamera.disabled;
   tryDemo.hidden = !stopCamera.hidden;
-  const label = cameraBusy ? "Включаем камеру…" : cameraIssue ? "Повторить"
+  const label = cameraBusy ? "Включаем камеру…" : cameraIssue || responses.finished ? "Повторить"
     : !cameraStarted ? "Начать упражнение" : trainingPaused ? "Продолжить" : "Пауза";
   const action = t(label);
   if (primaryAction.textContent !== action) primaryAction.textContent = action;
   let status = t("Готово к началу");
   if (cameraBusy) status = t("Включаем камеру…");
   else if (cameraIssue) status = cameraIssue;
+  else if (responses.finished) status = t("Упражнение завершено. Можно начать снова.");
   else if (trainingPaused) status = t("Пауза · камера выключена");
   else if (cameraStarted && !poseReady) status = t("Подключаем отслеживание движения");
   else if (cameraStarted && cameraCard.dataset.pose === "stalled") status = t("Нет новых кадров. Перезапусти камеру.");
@@ -620,6 +632,7 @@ function flashResult(){
 }
 let demoFrame = 0;
 function resetCandleOnly(){
+  demoLabel.hidden = true;
   cancelAnimationFrame(demoFrame);
   clearTimeout(relightTimer);
   session.reset();
@@ -661,6 +674,7 @@ function setCameraStatus({state,message,delegate}){
   }
   cameraStatus.textContent=t(message);
   if(state==="ready"){
+    loadingModel = false;
     poseReady=true;
     progress.lastResult = performance.now();
     modelBackendEl.textContent=delegate||"—";
@@ -674,6 +688,7 @@ function setCameraStatus({state,message,delegate}){
     setupState.textContent=t("Запрашиваем доступ к камере…");
     updatePrimary();
   }else if(state==="loading"){
+    loadingModel = true;
     poseReady=false;
     setupState.textContent=t("Камера включена · загружаем распознавание…");
     updatePrimary();
@@ -794,7 +809,10 @@ function updateFreePracticeLive({frame,analysis,strike,response,state,strikeCoun
     const now = performance.now();
     const {fps, timestampMs} = frame;
     const previousSeconds = progress.seconds;
+    const previousMovements = progress.movements;
     progress.observe({timestampMs, fps, valid:analysis.quality.ok, confirmed:!!strike}, now);
+    if (progress.movements !== previousMovements)
+      responses.confirm(previousMovements, progress.movements);
     if (progress.seconds !== previousSeconds) liveTime.textContent = clock(progress.seconds);
     if (now - lastMonitorUpdate >= 250 || strike) {
       liveRate.textContent = Number.isFinite(fps) ? String(fps) : "—";
@@ -822,7 +840,7 @@ function updateFreePracticeLive({frame,analysis,strike,response,state,strikeCoun
     score.textContent=response.visualImpulse.toFixed(2);
     lastStrike.textContent=handFieldMode?"Приближение кисти · условный отклик":t(`${hand} рука · относительное движение`);
     roundCount.textContent=String(strikeCount);
-    hitFeedback.textContent=response.flame.extinguished?t("Пламя погасло"):t("Движение зафиксировано");
+    hitFeedback.textContent=response.flame.extinguished?t("Пламя погасло"):t("Пламя движется");
     hitFeedback.classList.remove("show");void hitFeedback.offsetWidth;hitFeedback.classList.add("show");
     clearTimeout(hitTimer);hitTimer=setTimeout(()=>hitFeedback.classList.remove("show"),1100);
     if(navigator.vibrate)navigator.vibrate(response.flame.extinguished?[28,18,36]:18);
@@ -904,6 +922,7 @@ function updateLive(result){
 
 let cameraGeneration = 0;
 async function startCameraFlow(){
+  responses.start();
   progress = new OriginalProgress();
   liveTime.textContent = "0:00";
   liveCount.textContent = "0";
@@ -920,6 +939,7 @@ async function startCameraFlow(){
   deviceReadinessEl.dataset.state="insufficient";
   deviceReportExport.disabled=true;
   cameraIssue = "";
+  loadingModel = false;
   cameraBusy=true;updatePrimary();
   try{
     if(round.active)round.reset();
@@ -975,6 +995,7 @@ primaryAction.addEventListener("click",async()=>{
   if(!trainingPaused){freePractice.pause();showPausedCamera();return;}
   const generation = ++cameraGeneration;
   cameraIssue = "";
+  loadingModel = false;
   cameraBusy=true;updatePrimary();
   try{
     poseReady=false;
@@ -1016,6 +1037,7 @@ function endPractice(){
   }
   poseReadiness.reset();
   const finished = progress;
+  if (cameraStarted && !handFieldMode) responses.end(finished);
   progress = new OriginalProgress();
   freePractice.stop();stopPracticeTick();analyzer.reset();cameraStarted=false;cameraBusy=false;trainingPaused=false;poseReady=false;calibrated=false;cameraCard.dataset.camera="off";cameraCard.dataset.pose="off";lab.dataset.live="off";
   if (!handFieldMode) finishJournal(finished);
@@ -1023,14 +1045,17 @@ function endPractice(){
   resetCandleOnly();
   ctx.clearRect(0,0,overlay.width,overlay.height);cameraEmpty.hidden=false;
   cameraEmpty.querySelector("strong").textContent=t("Камера пока выключена");
-  cameraEmpty.querySelector("span").textContent=t("Включится только после нажатия «Начать упражнение».");
+  cameraEmpty.querySelector("span").textContent=t("Включается только по твоему выбору.");
   cameraStatus.dataset.state="idle";cameraStatus.textContent=t("Камера выключена");
   stopCamera.disabled=true;qualityEl.textContent="—";fpsEl.textContent="—";modelBackendEl.textContent="—";inferenceEl.textContent="—";busySkipsEl.textContent="—";leftSpeedEl.textContent="—";rightSpeedEl.textContent="—";setupState.textContent=t("Камера не запущена");
   if(round.active){round.reset();roundLevel=null;lastRoundOutcome=null;roundSummary.hidden=true;roundInsight.hidden=true;coachOutcome.textContent=t("Упражнение завершено. Можно начать снова.");coachCues.innerHTML="";}
   updateRound();
   updatePrimary();
 }
-stopCamera.addEventListener("click", endPractice);
+stopCamera.addEventListener("click", () => {
+  endPractice();
+  primaryAction.focus({preventScroll:true});
+});
 window.addEventListener("pagehide", () => {
   if (!candleRenderer) return;
   ++sceneGeneration;
@@ -1047,7 +1072,8 @@ window.addEventListener("pageshow", (event) => {
     switchTarget(preferLight);
   }
 });
-tryDemo.onclick = () => root.querySelector("#demo-tilt").click();
+let nextDemo = "#demo-tilt";
+tryDemo.onclick = () => root.querySelector(nextDemo).click();
 for (const [id, values] of [
   ["demo-tilt", {speed: 7, alignment: 0.9, distance: 0.3}],
   ["demo-out", {speed: 12, alignment: 1, distance: 0.1}],
@@ -1055,6 +1081,8 @@ for (const [id, values] of [
   root.querySelector("#" + id).onclick = () => {
     if (cameraStarted || cameraBusy) return;
     resetCandleOnly();
+    nextDemo = id === "demo-tilt" ? "#demo-out" : "#demo-tilt";
+    demoLabel.hidden = false;
     const response = session.strike(values);
     renderFlame(response, t("Демо без камеры"));
     if (!response.flame.extinguished) {

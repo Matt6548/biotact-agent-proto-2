@@ -1,7 +1,7 @@
 import { writeFileSync } from 'node:fs';
 import { frame, plan, FreePracticeEngine } from '../../v42-lab/trajectory.mjs';
 import { PoseTracker } from '../../../src/vision/pose-tracker.js';
-import { balance, windowCounts } from './gate.mjs';
+import { balance, windowCounts, bitmapSizes } from './gate.mjs';
 
 function p95(values) {
   const sorted = values.filter(Number.isFinite).sort((a,b) => a-b);
@@ -95,14 +95,16 @@ export function analyze({ variant, raw, report:r, out, activeStart:start, active
   });
   const useful = series.filter(([,ready]) => ready >= 20).length;
   r.motionPass = replay.every(x => x.pass);
-  r.timingPass = variant === 'control' || (
+  const input = bitmapSizes(raw.bitmaps,variant);
+  const sourceGate = variant === 'source' || variant === 'bounded';
+  r.timingPass = input.pass && input.count >= raw.results.length && (variant === 'control' || (
     counts.balanced && all.balanced && all.inputs === raw.callbacks.length &&
     !invalidPosts && sends.size === posted.length && matchedReplies === raw.results.length &&
     all.error === 0 && all.sent >= raw.results.length && all.sent-raw.results.length <= 1 &&
     Object.values(timings).every(Number.isFinite) &&
-    (variant !== 'source' || (!duplicate && peak <= 30 && minPostGap >= 25))
-  );
-  const summary = {variant, hz:+r.hz.toFixed(4), secondsAt20:r.secondsAt20, useful,
+    (!sourceGate || (!duplicate && peak <= 30 && minPostGap >= 25))
+  ));
+  const summary = {variant, input, detected:r.detected, hz:+r.hz.toFixed(4), secondsAt20:r.secondsAt20, useful,
     readyHz:+r.readyHz.toFixed(4), samples:samples.length, callbacks:calls.length,
     recoveryMs:r.recoveryMs, late:r.late, overs, duplicate, peak, p95:timings,
     counts, all, matchedReplies, cancelled, invalidPosts, minPostGap, safety:r.safetyPass, timing:r.timingPass, cadence:r.cadencePass, replay};
@@ -114,6 +116,7 @@ export function analyze({ variant, raw, report:r, out, activeStart:start, active
   // Numeric and enum fields only. No source images, model coordinates or DOM data.
   writeFileSync(out+'/clock.json', JSON.stringify({
     start,end,summary,series,decisions:raw.decisions,
+    bitmaps:raw.bitmaps.map(x => [x.t,x.ms,x.w,x.h]),
     allReplies:raw.results.map(x => [x.stamp,x.t,x.inference,x.workerStart,x.workerEnd]),
     columns:['call','reply','age','inference','workerStart','workerEnd','live','lab','ready'],
     samples:samples.map(x => [x.stamp,x.t,x.age,x.inference,x.workerStart,x.workerEnd,x.live,x.lab,+x.ready]),

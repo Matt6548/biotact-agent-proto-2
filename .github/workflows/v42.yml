@@ -63,15 +63,15 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - name: Prespecified bilateral movements and recovery
         run: |
-          mkdir results
-          node tests/v42-lab/movement.mjs results/movement.json
+          mkdir -p test-results/v43
+          node tests/v42-lab/movement.mjs test-results/v43/movement.json
       - name: Check the live counter, journal row, totals and stored values
         shell: bash
         run: |
           python3 PORTABLE_SERVER.py --root dist --host 127.0.0.1 --port 4319 >/tmp/journal-server.log 2>&1 &
           pid=$!
           trap 'kill "$pid" 2>/dev/null || true' EXIT
-          node tests/v42-lab/journal.mjs http://127.0.0.1:4319 results/clock.json
+          node tests/v42-lab/journal.mjs http://127.0.0.1:4319 test-results/v43/clock.json
       - name: First visit, denial, demo and keyboard retry in RU, UZ and EN
         if: github.base_ref == 'astra/svecha-v42-advanced-20261212'
         run: |
@@ -79,18 +79,19 @@ jobs:
           pid=$!
           trap 'kill "$pid" 2>/dev/null || true' EXIT
           node tests/v43-lab/entry.mjs http://127.0.0.1:4313 "$RUNNER_TEMP/entry"
-          cp "$RUNNER_TEMP/entry/entry.json" results/
+          cp "$RUNNER_TEMP/entry/entry.json" test-results/v43/
+          node tests/v43-lab/observer.mjs
       - name: Offline device kit under synthetic camera, no real users
         shell: bash
         run: |
           python3 -B tests/v42-lab/device/field.py . >/tmp/field-server.log 2>&1 &
           pid=$!
           trap 'kill "$pid" 2>/dev/null || true' EXIT
-          node tests/v42-lab/device-smoke.mjs results/field.json
+          FIELD_SHA=${{ github.event.pull_request.head.sha }} node tests/v42-lab/device-smoke.mjs test-results/v43/field.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: v42-movement-and-journal
-          path: results/*.json
+          path: test-results/v43/*.json
           if-no-files-found: error
           retention-days: 14

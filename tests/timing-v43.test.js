@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PoseTracker } from '../src/vision/pose-tracker.js';
-import { SourceGate, outcome, balance, windowCounts } from './v43-lab/timing/gate.mjs';
+import { SourceGate, outcome, balance, windowCounts, bitmapSizes } from './v43-lab/timing/gate.mjs';
 
 test('V4.3 | same 20 timestamps at 999.99, 1000, 1000.01 ms, retain both conventions', () => {
   const tracker = new PoseTracker({});
@@ -44,4 +44,15 @@ test('V4.3 | regular 30 Hz source across 65 s with bounded callback jitter', () 
     sent++;
   }
   assert.ok(sent >= 20*65 && sent <= 30*65);
+});
+test('V4.3 | require actual bitmap dimensions on every frame of every arm', () => {
+  const full = {w:640,h:480}, small = {w:384,h:288};
+  for (const variant of ['control','diagnostic','source','bounded']) {
+    const expected = variant === 'bounded' ? small : full;
+    const other = variant === 'bounded' ? full : small;
+    assert.equal(bitmapSizes([expected,expected],variant).pass,true);
+    assert.equal(bitmapSizes([],variant).pass,false);
+    assert.equal(bitmapSizes([expected,other],variant).pass,false);
+    assert.equal(bitmapSizes([{w:expected.h,h:expected.w}],variant).pass,false);
+  }
 });

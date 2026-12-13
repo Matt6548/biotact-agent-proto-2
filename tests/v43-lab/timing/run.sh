@@ -5,9 +5,9 @@ base=83550f714cbe6b76102d888f50927bc102dc732e
 root=$(pwd -P)
 lab="$root/tests/v43-lab/timing"
 case "${1:-}" in
-  1) order=(control diagnostic source) ;;
-  2) order=(diagnostic source control) ;;
-  3) order=(source control diagnostic) ;;
+  1) order=(control diagnostic source bounded) ;;
+  2) order=(diagnostic bounded source control) ;;
+  3) order=(bounded source control diagnostic) ;;
   *) echo "Usage: bash tests/v43-lab/timing/run.sh {1|2|3} NEW_OUT"; exit 2 ;;
 esac
 mkdir "${2:?fresh output directory}"
@@ -44,6 +44,9 @@ for variant in "${order[@]}"; do
   # Restore the exact frozen files even after a failed previous experiment.
   git -C "$root" archive "$base" src tests/v42-lab | tar -x
   node tests/v43-lab/timing/prepare.mjs "$variant"
+  if [[ "$variant" != control ]]; then
+    if ! node tests/v43-lab/timing/probe.mjs "$variant"; then status=1; fi
+  fi
   ./node_modules/.bin/vite build
   python3 PORTABLE_SERVER.py --root dist --host 127.0.0.1 --port 4270 >server.log 2>&1 &
   pid=$!

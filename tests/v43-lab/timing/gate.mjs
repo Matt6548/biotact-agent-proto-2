@@ -40,3 +40,16 @@ export function windowCounts(tracker, stamps, now) {
   tracker.pruneWindow(live, now);
   return { live: live.length, lab: stamps.filter(t => t <= now && t > now-1000).length };
 }
+
+// Validate every completed bitmap, including warmup, blank and reacquisition.
+// Dimensions come from Chromium's returned ImageBitmap, never from options.
+export function bitmapSizes(bitmaps, variant) {
+  const expected = variant === 'bounded' ? '384x288' : '640x480';
+  const sizes = {};
+  for (const {w,h} of bitmaps) {
+    const key = w + 'x' + h;
+    sizes[key] = (sizes[key] ?? 0) + 1;
+  }
+  return {expected, sizes, count:bitmaps.length,
+    pass:bitmaps.length > 0 && sizes[expected] === bitmaps.length};
+}

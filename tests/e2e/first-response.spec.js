@@ -1,0 +1,145 @@
+import {test,expect} from "@playwright/test";
+
+// Only replies are synthetic here. PoseTracker, the analyzer, clock and storage are real.
+async function fixture(page) {
+  await page.emulateMedia({reducedMotion:"reduce"});
+  await page.addInitScript(()=>{
+    window.activeWorkers = 0;
+    window.Worker = class {
+      constructor(){ window.activeWorkers++; }
+      postMessage({type,bitmap}) {
+        bitmap?.close();
+        if (type!=="init") return;
+        window.reply=data=>this.onmessage({data:{type:"result",...data}});
+        this.onmessage({data:{type:"ready",delegate:"CPU"}});
+      }
+      terminate(){ window.activeWorkers--; }
+    };
+    window.move=({hand=15,delay=0,stop=81,still=false}={})=>{
+      const now=performance.now.bind(performance);
+      let t=window.nextTime??10000;
+      const positions=[...Array(32).fill(0),.08,.16,.24,.32,.4,.4,.4,.4,.4,
+        ...Array.from({length:30},(_,i)=>.4*(1-(i+1)/30)), ...Array(10).fill(0)];
+      try {
+        performance.now=()=>t+delay;
+        for(const x of positions.slice(0,stop)) {
+          const landmarks=Array(33).fill(null), worldLandmarks=Array(33).fill(null);
+          for (const i of [11,12,13,14,15,16,23,24])
+            landmarks[i]={x:.5,y:.5,z:0,visibility:.98};
+          for (const [i,v] of [[11,-.25],[12,.25],[15,0],[16,0],[hand,still?0:x]])
+            worldLandmarks[i]={x:v,y:.2,z:0};
+          window.reply({landmarks,worldLandmarks,timestampMs:t});
+          t+=33;
+        }
+        window.reply({timestampMs:t}); // person left the frame
+        window.nextTime=t+33;
+      } finally {performance.now=now;}
+    };
+  });
+  await page.goto("/");
+}
+
+test("three separate confirmations, pause, loss, continuation and summary agree with the journal",async({page})=>{
+  await page.setViewportSize({width:320,height:568});
+  await fixture(page);
+  const primary=page.locator("#primary-action"), mode=page.locator("#three-responses");
+  const cue=page.locator("#confirmation"), marks=mode.locator(".lit");
+  await expect(mode).toHaveAttribute("aria-pressed","false");
+  await mode.press("Space");
+  await page.locator("#try-demo").click();
+  await expect(page.locator("#demo-label")).toBeVisible();
+  await page.locator("#try-demo").click();
+  await expect(page.locator("#flame-state")).toHaveText("Пламя погасло");
+  await expect(page.locator("#session-count")).toHaveText("0");
+  await page.locator("#reset").click();
+  await expect(cue).toBeEmpty();
+  await expect(marks).toHaveCount(0);
+  await primary.click();
+  await expect(primary).toHaveText("Пауза");
+  await expect(mode).toBeDisabled();
+  await expect(page.locator("#stop-camera")).toBeInViewport({ratio:1});
+  await page.evaluate(()=>move({delay:181}));
+  await expect(cue).toBeEmpty();
+  await expect(page.locator("#live-count")).toHaveText("0");
+  await page.evaluate(()=>move({still:true}));
+  await expect(cue).toBeEmpty();
+  await page.evaluate(()=>move());
+  await expect(cue).toHaveText("Первое движение зачтено!");
+  await expect(cue).toBeInViewport();
+  await expect(marks).toHaveCount(1);
+  await expect(page.locator("#practice-status")).toContainText("Встань перед камерой");
+  await page.locator("#reset").click();
+  await expect(marks).toHaveCount(1);
+  await primary.click();
+  await expect(primary).toHaveText("Продолжить");
+  const paused=await page.locator("#live-time").textContent();
+  await page.evaluate(()=>move());
+  expect(await page.evaluate(()=>[activeWorkers,document.querySelector("#camera").srcObject])).toEqual([0,null]);
+  await expect(page.locator("#live-time")).toHaveText(paused);
+  await expect(marks).toHaveCount(1);
+  await primary.click();
+  await expect(primary).toHaveText("Пауза");
+  for (const n of [2,3,4]) {
+    await page.evaluate(hand=>move({hand}),n%2?15:16);
+    await expect(marks).toHaveCount(Math.min(n,3));
+    await expect(page.locator("#live-count")).toHaveText(String(n));
+    if (n===3) await expect(cue).toHaveText("Три отклика! Продолжай свободно.");
+  }
+  const time=await page.locator("#live-time").textContent();
+  await page.locator("#stop-camera").click();
+  await expect(page.locator("#practice-summary")).toHaveText("Зачтено "+time+" · Движения 4");
+  await expect(page.locator("#all-time")).toHaveText(time);
+  await expect(page.locator("#all-movements")).toHaveText("4");
+  await expect(page.locator("#sessions li span:nth-child(2)")).toHaveText(time);
+  await expect(primary).toHaveText("Повторить");
+  await primary.click();
+  await expect(primary).toHaveText("Пауза");
+  await expect(marks).toHaveCount(0);
+  await page.evaluate(()=>move({stop:22}));
+  await page.locator("#stop-camera").click();
+  await expect(page.locator("#practice-summary")).toContainText("Движение не подтверждено");
+  await expect(page.locator("#practice-summary")).toContainText("Меньше секунды");
+  await expect(page.locator("#session-count")).toHaveText("1");
+});
+
+test("model failure releases video, retry uses a new worker and hiding cannot restart it",async({page})=>{
+  await fixture(page);
+  const go=page.locator("#primary-action");
+  await go.click();
+  await expect(go).toHaveText("Пауза");
+  await page.evaluate(()=>reply({type:"error",error:"sensitive-worker-detail"}));
+  await expect(page.locator("#practice-status")).toContainText("Не удалось загрузить распознавание");
+  await expect(page.locator("body")).not.toContainText("sensitive-worker-detail");
+  const released=()=>page.evaluate(()=>activeWorkers===0 && !document.querySelector("#camera").srcObject);
+  expect(await released()).toBe(true);
+  await go.click();
+  await expect(go).toHaveText("Пауза");
+  expect(await page.evaluate(()=>activeWorkers)).toBe(1);
+  await page.evaluate(()=>{
+    for(const hidden of [true,false]){
+      Object.defineProperty(document,"hidden",{value:hidden,configurable:true});
+      document.dispatchEvent(new Event("visibilitychange"));
+    }
+  });
+  await expect(go).toHaveText("Продолжить");
+  expect(await released()).toBe(true);
+});
+
+test("missing or busy camera, unsupported API and the optional guide",async({page})=>{
+  await fixture(page);
+  const go=page.locator("#primary-action");
+  await page.locator("#guide-toggle").press("Enter");
+  await expect(page.locator("#gesture-guide")).toBeHidden();
+  await page.locator("#guide-toggle").press("Enter");
+  await expect(page.locator("#gesture-guide")).toBeVisible();
+  for (const [name,text] of [["NotFoundError","Камера не найдена"],["NotReadableError","Камера занята"],[null,"Камера недоступна"]]){
+    await page.evaluate(name=>Object.defineProperty(navigator.mediaDevices,"getUserMedia",{
+      configurable:true, value:name?async()=>{throw new DOMException("camera-identifier",name);}:undefined,
+    }) && true,name);
+    await go.click();
+    await expect(page.locator("#practice-status")).toContainText(text);
+    await expect(page.locator("body")).not.toContainText("camera-identifier");
+    await expect(page.locator("#try-demo")).toBeEnabled();
+  }
+  await expect(page.locator("#session-count")).toHaveText("0");
+});
