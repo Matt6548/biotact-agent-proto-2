@@ -1,0 +1,90 @@
+{
+  hz: 29.97,
+  delay: 5,
+  n: 1948,
+  sent: 1415,
+  idleEarly: 533,
+  busyDue: 0,
+  busyEarly: 0,
+  rate: '21.769'
+}
+{
+  hz: 29.97,
+  delay: 24,
+  n: 1948,
+  sent: 1415,
+  idleEarly: 533,
+  busyDue: 0,
+  busyEarly: 0,
+  rate: '21.769'
+}
+{
+  hz: 29.97,
+  delay: 34,
+  n: 1948,
+  sent: 974,
+  idleEarly: 0,
+  busyDue: 672,
+  busyEarly: 302,
+  rate: '14.985'
+}
+{
+  hz: 30,
+  delay: 5,
+  n: 1950,
+  sent: 1230,
+  idleEarly: 720,
+  busyDue: 0,
+  busyEarly: 0,
+  rate: '18.923'
+}
+{
+  hz: 30,
+  delay: 24,
+  n: 1950,
+  sent: 1230,
+  idleEarly: 720,
+  busyDue: 0,
+  busyEarly: 0,
+  rate: '18.923'
+}
+{
+  hz: 30,
+  delay: 34,
+  n: 1950,
+  sent: 975,
+  idleEarly: 0,
+  busyDue: 474,
+  busyEarly: 501,
+  rate: '15.000'
+}
+{
+  hz: 30.03,
+  delay: 5,
+  n: 1951,
+  sent: 1120,
+  idleEarly: 831,
+  busyDue: 0,
+  busyEarly: 0,
+  rate: '17.231'
+}
+{
+  hz: 30.03,
+  delay: 24,
+  n: 1951,
+  sent: 1120,
+  idleEarly: 831,
+  busyDue: 0,
+  busyEarly: 0,
+  rate: '17.231'
+}
+{
+  hz: 30.03,
+  delay: 34,
+  n: 1951,
+  sent: 976,
+  idleEarly: 0,
+  busyDue: 284,
+  busyEarly: 691,
+  rate: '15.015'
+}
