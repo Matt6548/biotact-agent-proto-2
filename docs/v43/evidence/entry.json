@@ -1,0 +1,475 @@
+{
+  "browser": "156.0.8078.4",
+  "passed": 12,
+  "errors": [],
+  "rows": [
+    {
+      "width": 390,
+      "height": 844,
+      "lang": "ru",
+      "steps": [
+        0,
+        1,
+        1,
+        2
+      ],
+      "denied": {
+        "calls": 1,
+        "overflow": false,
+        "scrollY": 0,
+        "primary": {
+          "text": "Повторить",
+          "y": 167,
+          "bottom": 214,
+          "fits": true
+        },
+        "status": {
+          "text": "Нет доступа к камере. Проверь разрешение в браузере",
+          "y": 143,
+          "bottom": 161,
+          "fits": true
+        },
+        "demo": {
+          "text": "Демо без камеры",
+          "y": 167,
+          "bottom": 214,
+          "fits": true
+        },
+        "setupY": 1244,
+        "leaks": false
+      },
+      "demoOK": true,
+      "retryOK": true,
+      "pass": true
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "lang": "uz",
+      "steps": [
+        0,
+        1,
+        1,
+        2
+      ],
+      "denied": {
+        "calls": 1,
+        "overflow": false,
+        "scrollY": 0,
+        "primary": {
+          "text": "Qayta urinish",
+          "y": 167,
+          "bottom": 214,
+          "fits": true
+        },
+        "status": {
+          "text": "Kameraga ruxsat yo‘q. Brauzer ruxsatini tekshiring",
+          "y": 143,
+          "bottom": 161,
+          "fits": true
+        },
+        "demo": {
+          "text": "Kamerasiz namoyish",
+          "y": 167,
+          "bottom": 214,
+          "fits": true
+        },
+        "setupY": 1244,
+        "leaks": false
+      },
+      "demoOK": true,
+      "retryOK": true,
+      "pass": true
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "lang": "en",
+      "steps": [
+        0,
+        1,
+        1,
+        2
+      ],
+      "denied": {
+        "calls": 1,
+        "overflow": false,
+        "scrollY": 0,
+        "primary": {
+          "text": "Try again",
+          "y": 185,
+          "bottom": 232,
+          "fits": true
+        },
+        "status": {
+          "text": "Camera access denied. Check your browser permissions",
+          "y": 162,
+          "bottom": 179,
+          "fits": true
+        },
+        "demo": {
+          "text": "Camera-free demo",
+          "y": 185,
+          "bottom": 232,
+          "fits": true
+        },
+        "setupY": 1263,
+        "leaks": false
+      },
+      "demoOK": true,
+      "retryOK": true,
+      "pass": true
+    },
+    {
+      "width": 320,
+      "height": 568,
+      "lang": "ru",
+      "steps": [
+        0,
+        1,
+        1,
+        2
+      ],
+      "denied": {
+        "calls": 1,
+        "overflow": false,
+        "scrollY": 0,
+        "primary": {
+          "text": "Повторить",
+          "y": 171,
+          "bottom": 217,
+          "fits": true
+        },
+        "status": {
+          "text": "Нет доступа к камере. Проверь разрешение в браузере",
+          "y": 133,
+          "bottom": 167,
+          "fits": true
+        },
+        "demo": {
+          "text": "Демо без камеры",
+          "y": 171,
+          "bottom": 217,
+          "fits": true
+        },
+        "setupY": 972,
+        "leaks": false
+      },
+      "demoOK": true,
+      "retryOK": true,
+      "pass": true
+    },
+    {
+      "width": 320,
+      "height": 568,
+      "lang": "uz",
+      "steps": [
+        0,
+        1,
+        1,
+        2
+      ],
+      "denied": {
+        "calls": 1,
+        "overflow": false,
+        "scrollY": 0,
+        "primary": {
+          "text": "Qayta urinish",
+          "y": 187,
+          "bottom": 234,
+          "fits": true
+        },
+        "status": {
+          "text": "Kameraga ruxsat yo‘q. Brauzer ruxsatini tekshiring",
+          "y": 150,
+          "bottom": 184,
+          "fits": true
+        },
+        "demo": {
+          "text": "Kamerasiz namoyish",
+          "y": 187,
+          "bottom": 234,
+          "fits": true
+        },
+        "setupY": 989,
+        "leaks": false
+      },
+      "demoOK": true,
+      "retryOK": true,
+      "pass": true
+    },
+    {
+      "width": 320,
+      "height": 568,
+      "lang": "en",
+      "steps": [
+        0,
+        1,
+        1,
+        2
+      ],
+      "denied": {
+        "calls": 1,
+        "overflow": false,
+        "scrollY": 0,
+        "primary": {
+          "text": "Try again",
+          "y": 187,
+          "bottom": 234,
+          "fits": true
+        },
+        "status": {
+          "text": "Camera access denied. Check your browser permissions",
+          "y": 150,
+          "bottom": 184,
+          "fits": true
+        },
+        "demo": {
+          "text": "Camera-free demo",
+          "y": 187,
+          "bottom": 234,
+          "fits": true
+        },
+        "setupY": 989,
+        "leaks": false
+      },
+      "demoOK": true,
+      "retryOK": true,
+      "pass": true
+    },
+    {
+      "width": 360,
+      "height": 640,
+      "lang": "ru",
+      "steps": [
+        0,
+        1,
+        1,
+        2
+      ],
+      "denied": {
+        "calls": 1,
+        "overflow": false,
+        "scrollY": 0,
+        "primary": {
+          "text": "Повторить",
+          "y": 171,
+          "bottom": 217,
+          "fits": true
+        },
+        "status": {
+          "text": "Нет доступа к камере. Проверь разрешение в браузере",
+          "y": 133,
+          "bottom": 167,
+          "fits": true
+        },
+        "demo": {
+          "text": "Демо без камеры",
+          "y": 171,
+          "bottom": 217,
+          "fits": true
+        },
+        "setupY": 1056,
+        "leaks": false
+      },
+      "demoOK": true,
+      "retryOK": true,
+      "pass": true
+    },
+    {
+      "width": 360,
+      "height": 640,
+      "lang": "uz",
+      "steps": [
+        0,
+        1,
+        1,
+        2
+      ],
+      "denied": {
+        "calls": 1,
+        "overflow": false,
+        "scrollY": 0,
+        "primary": {
+          "text": "Qayta urinish",
+          "y": 154,
+          "bottom": 200,
+          "fits": true
+        },
+        "status": {
+          "text": "Kameraga ruxsat yo‘q. Brauzer ruxsatini tekshiring",
+          "y": 133,
+          "bottom": 150,
+          "fits": true
+        },
+        "demo": {
+          "text": "Kamerasiz namoyish",
+          "y": 154,
+          "bottom": 200,
+          "fits": true
+        },
+        "setupY": 1039,
+        "leaks": false
+      },
+      "demoOK": true,
+      "retryOK": true,
+      "pass": true
+    },
+    {
+      "width": 360,
+      "height": 640,
+      "lang": "en",
+      "steps": [
+        0,
+        1,
+        1,
+        2
+      ],
+      "denied": {
+        "calls": 1,
+        "overflow": false,
+        "scrollY": 0,
+        "primary": {
+          "text": "Try again",
+          "y": 187,
+          "bottom": 234,
+          "fits": true
+        },
+        "status": {
+          "text": "Camera access denied. Check your browser permissions",
+          "y": 150,
+          "bottom": 184,
+          "fits": true
+        },
+        "demo": {
+          "text": "Camera-free demo",
+          "y": 187,
+          "bottom": 234,
+          "fits": true
+        },
+        "setupY": 1073,
+        "leaks": false
+      },
+      "demoOK": true,
+      "retryOK": true,
+      "pass": true
+    },
+    {
+      "width": 1366,
+      "height": 625,
+      "lang": "ru",
+      "steps": [
+        0,
+        1,
+        1,
+        2
+      ],
+      "denied": {
+        "calls": 1,
+        "overflow": false,
+        "scrollY": 0,
+        "primary": {
+          "text": "Повторить",
+          "y": 87,
+          "bottom": 134,
+          "fits": true
+        },
+        "status": {
+          "text": "Нет доступа к камере. Проверь разрешение в браузере",
+          "y": 61,
+          "bottom": 80,
+          "fits": true
+        },
+        "demo": {
+          "text": "Демо без камеры",
+          "y": 87,
+          "bottom": 134,
+          "fits": true
+        },
+        "setupY": 469,
+        "leaks": false
+      },
+      "demoOK": true,
+      "retryOK": true,
+      "pass": true
+    },
+    {
+      "width": 1366,
+      "height": 625,
+      "lang": "uz",
+      "steps": [
+        0,
+        1,
+        1,
+        2
+      ],
+      "denied": {
+        "calls": 1,
+        "overflow": false,
+        "scrollY": 0,
+        "primary": {
+          "text": "Qayta urinish",
+          "y": 87,
+          "bottom": 134,
+          "fits": true
+        },
+        "status": {
+          "text": "Kameraga ruxsat yo‘q. Brauzer ruxsatini tekshiring",
+          "y": 61,
+          "bottom": 80,
+          "fits": true
+        },
+        "demo": {
+          "text": "Kamerasiz namoyish",
+          "y": 87,
+          "bottom": 134,
+          "fits": true
+        },
+        "setupY": 469,
+        "leaks": false
+      },
+      "demoOK": true,
+      "retryOK": true,
+      "pass": true
+    },
+    {
+      "width": 1366,
+      "height": 625,
+      "lang": "en",
+      "steps": [
+        0,
+        1,
+        1,
+        2
+      ],
+      "denied": {
+        "calls": 1,
+        "overflow": false,
+        "scrollY": 0,
+        "primary": {
+          "text": "Try again",
+          "y": 87,
+          "bottom": 134,
+          "fits": true
+        },
+        "status": {
+          "text": "Camera access denied. Check your browser permissions",
+          "y": 61,
+          "bottom": 80,
+          "fits": true
+        },
+        "demo": {
+          "text": "Camera-free demo",
+          "y": 87,
+          "bottom": 134,
+          "fits": true
+        },
+        "setupY": 469,
+        "leaks": false
+      },
+      "demoOK": true,
+      "retryOK": true,
+      "pass": true
+    }
+  ]
+}

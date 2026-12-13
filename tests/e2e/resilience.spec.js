@@ -31,9 +31,9 @@ test("camera permission failure returns to a retryable state",async({page})=>{
   await page.goto("/");
   await page.getByRole("button",{name:"Начать упражнение"}).click();
 
-  // The user-facing camera error is localized, while the underlying browser
-  // error is still available in the technical status for diagnosis.
-  await expect(page.locator("#setup-state")).toContainText(/Нет доступа|разрешени|permission|unavailable/i);
-  await expect(page.getByRole("button",{name:"Начать упражнение"})).toBeEnabled();
-  await expect(page.locator("#camera-status")).toContainText(/permission|denied/i);
+  const message = "Нет доступа к камере. Проверь разрешение в браузере";
+  for (const selector of ["#practice-status", "#setup-state", "#camera-status"])
+    await expect(page.locator(selector)).toHaveText(message);
+  await expect(page.getByRole("button",{name:"Повторить"})).toBeEnabled();
+  await expect(page.locator("body")).not.toContainText("Permission denied for test");
 });

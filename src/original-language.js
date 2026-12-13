@@ -1,5 +1,17 @@
 // Copy for the visible original practice. Legacy engineering diagnostics retain their source labels.
 const strings = {
+  "Повторить": ["Try again", "Qayta urinish"],
+  "Симуляция серии": ["Simulate a series", "Ketma-ketlikni sinash"],
+  "Как двигаться": ["Show guide", "Qanday harakat qilish"],
+  "Пропустить": ["Skip", "O‘tkazib yuborish"],
+  "Покажи плечи и обе руки. Выведи одну руку вперёд и плавно верни.": ["Keep your shoulders and both hands in view. Reach forward with either hand and bring it back gently.", "Yelkalaringiz va ikkala qo‘lingiz ko‘rinsin. Bir qo‘lingizni oldinga uzating va asta qaytaring."],
+  "Видео обрабатывается только на этом устройстве": ["Video is processed only on this device", "Video faqat shu qurilmada qayta ishlanadi"],
+  "Камера недоступна в этом браузере. Попробуй демо.": ["Camera unavailable in this browser. Try the demo.", "Bu brauzerda kamera ishlamaydi. Namoyishni sinab ko‘ring."],
+  "Нет доступа к камере. Проверь разрешение в браузере": ["Camera access denied. Check your browser permissions", "Kameraga ruxsat yo‘q. Brauzer ruxsatini tekshiring"],
+  "Камера не найдена. Подключи камеру.": ["No camera found. Connect a camera.", "Kamera topilmadi. Kamerani ulang."],
+  "Камера занята. Закрой другие приложения с камерой.": ["Camera busy. Close other apps using it.", "Kamera band. Kamerani ishlatayotgan boshqa ilovalarni yoping."],
+  "Не удалось включить камеру. Попробуй демо.": ["Camera could not start. Try the demo.", "Kamera ishga tushmadi. Namoyishni sinab ko‘ring."],
+  "Не удалось загрузить распознавание. Обнови страницу.": ["Tracking model could not load. Reload the page.", "Harakatni aniqlash modeli yuklanmadi. Sahifani yangilang."],
   "Зачтено": ["Tracked", "Hisoblandi"],
   "Нет записанных попыток": ["No recorded attempts yet.", "Hali urinishlar yo‘q."],
   "Сигнал": ["Quality", "Sifat"],

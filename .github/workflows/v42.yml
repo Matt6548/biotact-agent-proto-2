@@ -1,7 +1,7 @@
 name: SVECHA V4.2 measured cadence
 on:
   pull_request:
-    branches: [astra/svecha-v41-original-20261210]
+    branches: [astra/svecha-v41-original-20261210, astra/svecha-v42-advanced-20261212]
 permissions:
   contents: read
 jobs:
@@ -72,6 +72,14 @@ jobs:
           pid=$!
           trap 'kill "$pid" 2>/dev/null || true' EXIT
           node tests/v42-lab/journal.mjs http://127.0.0.1:4319 results/clock.json
+      - name: First visit, denial, demo and keyboard retry in RU, UZ and EN
+        if: github.base_ref == 'astra/svecha-v42-advanced-20261212'
+        run: |
+          python3 PORTABLE_SERVER.py --root dist --host 127.0.0.1 --port 4313 > /tmp/entry.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          node tests/v43-lab/entry.mjs http://127.0.0.1:4313 "$RUNNER_TEMP/entry"
+          cp "$RUNNER_TEMP/entry/entry.json" results/
       - name: Offline device kit under synthetic camera, no real users
         shell: bash
         run: |

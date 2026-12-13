@@ -101,14 +101,30 @@ root.innerHTML=`
 
   <section class="arena-status" aria-label="Упражнение">
     <div class="intro">
-      <h1>Игра со свечой</h1>
-      <p>Двигай рукой перед камерой и наблюдай, как отклоняется и гаснет виртуальное пламя.</p>
+      <div class="intro-title"><h1>Игра со свечой</h1>
+        <button id="guide-toggle" type="button" aria-expanded="true" aria-controls="gesture-guide">Пропустить</button>
+      </div>
+      <div id="gesture-guide">
+        <svg viewBox="0 0 80 42" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path d="M12 15 Q37 -4 68 15 M57 15 L68 15 L64 5 M68 24 Q39 44 12 24 M16 34 L12 24 L23 24" />
+          <circle cx="12" cy="15" r="4" fill="currentColor"/>
+        </svg>
+        <p>Покажи плечи и обе руки. Выведи одну руку вперёд и плавно верни.</p>
+      </div>
     </div>
-    <div class="practice-message"><strong id="practice-status" aria-live="polite">Готово к началу</strong></div>
+
     <div class="legacy-counter" hidden><span>Goal</span><strong id="arena-goal">Deflect the flame</strong></div>
     <div class="legacy-counter" hidden><span>Round</span><strong id="round-count">0</strong></div>
     <div class="legacy-counter" hidden><span>Target hits</span><strong id="round-success">0</strong></div>
-    <button id="primary-action" type="button">Начать упражнение</button>
+    <div class="practice-message">
+      <strong id="practice-status" role="status" aria-live="polite">Готово к началу</strong>
+      <div class="action-pair">
+        <button id="primary-action" type="button" aria-describedby="practice-status local-only">Начать упражнение</button>
+        <button id="try-demo" type="button">Демо без камеры</button>
+        <button id="stop-camera" type="button" disabled hidden>Завершить</button>
+      </div>
+      <small id="local-only">Видео обрабатывается только на этом устройстве</small>
+    </div>
   </section>
 
   <section class="live-grid">
@@ -138,7 +154,7 @@ root.innerHTML=`
         <div id="mini-target-canvas" class="mini-target" aria-hidden="true"></div>
         <div class="camera-empty" id="camera-empty"><i class="framing-icon" aria-hidden="true"></i><strong>Камера пока выключена</strong><span>Включится только после нажатия «Начать упражнение».</span></div>
       </div>
-      <div class="setup-line"><div><span>Положение</span><strong id="setup-state">Камера не запущена</strong></div><button id="stop-camera" class="text-button" type="button" disabled>Завершить</button></div>
+      <div class="setup-line"><div><span>Положение</span><strong id="setup-state">Камера не запущена</strong></div></div>
       <label class="auto-choice"><input type="checkbox" id="auto-budget"><span>Снижать детализацию 3D при работе камеры</span></label>
       <details class="tracking-details"><summary>Технические данные</summary><div class="metric-strip"><div><span>Графика</span><strong id="graphics-grade">—</strong></div><div><span>Сигнал</span><strong id="quality">—</strong></div><div><span>Pose · Гц</span><strong id="fps">—</strong></div><div><span>Модель</span><strong id="model-backend">—</strong></div><div><span>Расчёт</span><strong id="inference-ms">—</strong></div><div><span>Пропуски/с</span><strong id="busy-skips">—</strong></div><div><span>Левое запястье</span><strong id="left-speed">—</strong></div><div><span>Правое запястье</span><strong id="right-speed">—</strong></div></div><div class="device-readiness-line"><span>Готовность устройства</span><strong id="device-readiness">Собираем данные…</strong><small>Оценка по частоте ответов и времени расчёта.</small></div></details>
       <p class="camera-note"><span class="mobile-privacy">Камера работает локально</span>Освободи место вокруг себя. Не используй настоящую свечу. Оценка движения не измеряет силу удара.</p>
@@ -208,7 +224,7 @@ root.innerHTML=`
   </details>
 
   <details class="simulation"><summary>Engineering simulation controls</summary>
-    <div class="demo-actions"><button id="demo-round" class="secondary-button" type="button">Демо без камеры</button><span>Тестовый режим, не реальная тренировка.</span></div>
+    <div class="demo-actions"><button id="demo-round" class="secondary-button" type="button">Симуляция серии</button><span>Тестовый режим, не реальная тренировка.</span></div>
     <form id="controls" class="controls">
       <label>Strike speed <output id="speed-out">7.0</output><input id="speed" type="range" min="1" max="12" step="0.1" value="7" /></label>
       <label>Alignment <output id="alignment-out">90%</output><input id="alignment" type="range" min="0" max="1" step="0.01" value="0.9" /></label>
@@ -326,6 +342,29 @@ let localPlayer=readLocalPlayer();
 let relightTimer=null,hitTimer=null,attempts=readHistory(),cameraStarted=false,cameraBusy=false,poseReady=false,calibrated=false,calibrating=false,roundLevel=null,lastRoundOutcome=null,trainingPaused=false;
 const demoButtons = root.querySelectorAll(".flame-demo button");
 const practiceStatus=root.querySelector("#practice-status");
+const tryDemo = root.querySelector("#try-demo");
+const guide = root.querySelector("#gesture-guide");
+const guideToggle = root.querySelector("#guide-toggle");
+guideToggle.onclick = () => {
+  guide.hidden = !guide.hidden;
+  guideToggle.setAttribute("aria-expanded", String(!guide.hidden));
+  guideToggle.textContent = t(guide.hidden ? "Как двигаться" : "Пропустить");
+};
+let cameraIssue = "";
+function showCameraIssue(error) {
+  // Never propagate browser/worker text (which can include device names or URLs).
+  const name = error?.name;
+  const message = !navigator.mediaDevices?.getUserMedia
+    ? "Камера недоступна в этом браузере. Попробуй демо."
+    : ["NotAllowedError","SecurityError"].includes(name) ? "Нет доступа к камере. Проверь разрешение в браузере"
+    : ["NotFoundError","OverconstrainedError"].includes(name) ? "Камера не найдена. Подключи камеру."
+    : ["NotReadableError","AbortError"].includes(name) ? "Камера занята. Закрой другие приложения с камерой."
+    : "Не удалось включить камеру. Попробуй демо.";
+  if (!cameraIssue) cameraIssue = t(message);
+  cameraStatus.dataset.state = "error";
+  cameraStatus.textContent = setupState.textContent = cameraIssue;
+  updatePrimary();
+}
 const practiceOptions={video,onUpdate:updateFreePracticeLive,onStatus:setCameraStatus};
 const freePractice=handFieldMode?createHandForwardPractice({...practiceOptions,delegate:"CPU"}):new FreePracticeCameraController({
   ...practiceOptions,
@@ -499,15 +538,23 @@ function updatePrimary(){
   monitor.hidden = !cameraStarted;
   primaryAction.disabled=cameraBusy;
   stopCamera.disabled = !cameraBusy && !cameraStarted;
-  primaryAction.textContent=cameraBusy?t("Включаем камеру…"):!cameraStarted?t("Начать упражнение"):trainingPaused?t("Продолжить"):t("Пауза");
+  stopCamera.hidden = stopCamera.disabled;
+  tryDemo.hidden = !stopCamera.hidden;
+  const label = cameraBusy ? "Включаем камеру…" : cameraIssue ? "Повторить"
+    : !cameraStarted ? "Начать упражнение" : trainingPaused ? "Продолжить" : "Пауза";
+  const action = t(label);
+  if (primaryAction.textContent !== action) primaryAction.textContent = action;
   let status = t("Готово к началу");
   if (cameraBusy) status = t("Включаем камеру…");
+  else if (cameraIssue) status = cameraIssue;
   else if (trainingPaused) status = t("Пауза · камера выключена");
   else if (cameraStarted && !poseReady) status = t("Подключаем отслеживание движения");
   else if (cameraStarted && cameraCard.dataset.pose === "stalled") status = t("Нет новых кадров. Перезапусти камеру.");
   else if (cameraStarted && cameraCard.dataset.pose !== "ready")
     status = handFieldMode ? "Покажи одну кисть" : (lastGuidance || t("Поправь положение"));
   else if (cameraStarted) status = t("Свободная тренировка");
+  if (practiceStatus.hasAttribute("data-warning") !== !!cameraIssue)
+    practiceStatus.toggleAttribute("data-warning", !!cameraIssue);
   if (practiceStatus.textContent !== status) practiceStatus.textContent = status;
 }
 function syncFieldPackButton(){
@@ -605,6 +652,13 @@ function drawPose(landmarks){
 }
 function setCameraStatus({state,message,delegate}){
   cameraStatus.dataset.state=state;
+  if (state === "privacy-block" || state === "error") {
+    poseReady = false;
+    cameraIssue = t("Не удалось загрузить распознавание. Обнови страницу.");
+    if (cameraStarted && !trainingPaused) showPausedCamera();
+    showCameraIssue();
+    return;
+  }
   cameraStatus.textContent=t(message);
   if(state==="ready"){
     poseReady=true;
@@ -614,14 +668,6 @@ function setCameraStatus({state,message,delegate}){
       cameraCard.dataset.pose="missing";
       setupState.textContent=handFieldMode?"Отслеживание готово · покажи одну кисть":t("Отслеживание готово · держи руки в кадре");
     }
-    updatePrimary();
-  }else if(state==="privacy-block"){
-    setupState.textContent="External SDK request blocked · training data remains local";
-    poseReady=false;
-    if(cameraStarted&&!trainingPaused){showPausedCamera();cameraStatus.dataset.state="error";cameraStatus.textContent=message||"Камера остановлена для безопасности";}
-  }else if(state==="error"){
-    poseReady=false;
-    if(cameraStarted&&!trainingPaused){showPausedCamera();cameraStatus.dataset.state="error";cameraStatus.textContent=message||"Ошибка камеры";}
     updatePrimary();
   }else if(state==="starting"){
     poseReady=false;
@@ -873,6 +919,7 @@ async function startCameraFlow(){
   deviceReadinessEl.textContent=t("Собираем данные…");
   deviceReadinessEl.dataset.state="insufficient";
   deviceReportExport.disabled=true;
+  cameraIssue = "";
   cameraBusy=true;updatePrimary();
   try{
     if(round.active)round.reset();
@@ -892,8 +939,7 @@ async function startCameraFlow(){
     if (generation !== cameraGeneration) return;
     freePractice.stop();
     stopPracticeTick();
-    setCameraStatus({state:"error",message:error?.message||"Camera failed"});
-    setupState.textContent=t("Нет доступа к камере. Проверь разрешение и попробуй снова.");
+    showCameraIssue(error);
     cameraStarted=false;
     lab.dataset.live="off";
   }
@@ -928,6 +974,7 @@ primaryAction.addEventListener("click",async()=>{
   if(!cameraStarted){startCameraFlow();return;}
   if(!trainingPaused){freePractice.pause();showPausedCamera();return;}
   const generation = ++cameraGeneration;
+  cameraIssue = "";
   cameraBusy=true;updatePrimary();
   try{
     poseReady=false;
@@ -943,8 +990,7 @@ primaryAction.addEventListener("click",async()=>{
   }catch(error){
     if (generation !== cameraGeneration) return;
     showPausedCamera();
-    cameraStatus.dataset.state="error";
-    cameraStatus.textContent=error?.message||"Не удалось включить камеру";
+    showCameraIssue(error);
   }
   cameraBusy=false;updatePrimary();
 });
@@ -956,6 +1002,7 @@ document.addEventListener("visibilitychange",()=>{
   }
 });
 function endPractice(){
+  cameraIssue = "";
   ++cameraGeneration;
   if(traceRecorder.active){
     const trace=traceRecorder.stop();
@@ -1000,6 +1047,7 @@ window.addEventListener("pageshow", (event) => {
     switchTarget(preferLight);
   }
 });
+tryDemo.onclick = () => root.querySelector("#demo-tilt").click();
 for (const [id, values] of [
   ["demo-tilt", {speed: 7, alignment: 0.9, distance: 0.3}],
   ["demo-out", {speed: 12, alignment: 1, distance: 0.1}],
