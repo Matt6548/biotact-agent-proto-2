@@ -23,7 +23,7 @@ test("simulation supports unlimited strikes with no stages or score gate",async(
   await page.goto("/");
   await page.getByText("История и технические настройки").click();
   await page.getByText("Engineering simulation controls").click();
-  await page.getByRole("button",{name:"Демо без камеры"}).click();
+  await page.getByRole("button",{name:"Симуляция серии"}).click();
   const simulate=page.getByRole("button",{name:"Simulate strike"});
   for(let i=0;i<25;i+=1)await simulate.click();
   await expect(page.locator("#round-count")).toHaveText("25");

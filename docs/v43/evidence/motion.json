@@ -1,0 +1,906 @@
+[
+ {
+  "clip": "boxing",
+  "clockMode": "pts",
+  "mode": "bounded",
+  "hash": "02d4734eebb771e83991a9e1ba942a3770524adbfc4868719ffca19da3d98520",
+  "frames": 428,
+  "sent": 415,
+  "detected": 413,
+  "quality": 134,
+  "validMs": 4186,
+  "rejected": 0,
+  "strikes": 0,
+  "labels": [],
+  "reasons": {
+   "low-frame-rate": 19,
+   "arm-occluded": 255,
+   "implausible-wrist-jump": 7,
+   "no-pose": 2,
+   "low-visibility": 44,
+   "poor-framing": 29
+  },
+  "sizes": [
+   "384x216"
+  ],
+  "bursts": [
+   {
+    "start": 2600,
+    "end": 3350,
+    "valid": 18,
+    "hits": 0,
+    "left": 0,
+    "right": 0,
+    "run": 0,
+    "longest": 9,
+    "arrivals": 22
+   },
+   {
+    "start": 3400,
+    "end": 4100,
+    "valid": 16,
+    "hits": 0,
+    "left": 0,
+    "right": 0,
+    "run": 13,
+    "longest": 13,
+    "arrivals": 20
+   },
+   {
+    "start": 7700,
+    "end": 9300,
+    "valid": 0,
+    "hits": 0,
+    "left": 0,
+    "right": 0,
+    "run": 0,
+    "longest": 0,
+    "arrivals": 47
+   },
+   {
+    "start": 9800,
+    "end": 10400,
+    "valid": 0,
+    "hits": 0,
+    "left": 0,
+    "right": 0,
+    "run": 0,
+    "longest": 0,
+    "arrivals": 17
+   },
+   {
+    "start": 13300,
+    "end": 14070,
+    "valid": 14,
+    "hits": 0,
+    "left": 0,
+    "right": 0,
+    "run": 0,
+    "longest": 4,
+    "arrivals": 23
+   }
+  ],
+  "matched": 0,
+  "errors": 0
+ },
+ {
+  "clip": "boxing",
+  "clockMode": "pts",
+  "mode": "product",
+  "hash": "02d4734eebb771e83991a9e1ba942a3770524adbfc4868719ffca19da3d98520",
+  "frames": 428,
+  "sent": 214,
+  "detected": 213,
+  "quality": 0,
+  "validMs": 0,
+  "rejected": 0,
+  "strikes": 0,
+  "labels": [],
+  "reasons": {
+   "low-frame-rate": 213,
+   "arm-occluded": 132,
+   "no-pose": 1,
+   "poor-framing": 7,
+   "low-visibility": 1
+  },
+  "sizes": [
+   "640x360"
+  ],
+  "bursts": [
+   {
+    "start": 2600,
+    "end": 3350,
+    "valid": 0,
+    "hits": 0,
+    "left": 0,
+    "right": 0,
+    "run": 0,
+    "longest": 0,
+    "arrivals": 11
+   },
+   {
+    "start": 3400,
+    "end": 4100,
+    "valid": 0,
+    "hits": 0,
+    "left": 0,
+    "right": 0,
+    "run": 0,
+    "longest": 0,
+    "arrivals": 11
+   },
+   {
+    "start": 7700,
+    "end": 9300,
+    "valid": 0,
+    "hits": 0,
+    "left": 0,
+    "right": 0,
+    "run": 0,
+    "longest": 0,
+    "arrivals": 25
+   },
+   {
+    "start": 9800,
+    "end": 10400,
+    "valid": 0,
+    "hits": 0,
+    "left": 0,
+    "right": 0,
+    "run": 0,
+    "longest": 0,
+    "arrivals": 9
+   },
+   {
+    "start": 13300,
+    "end": 14070,
+    "valid": 0,
+    "hits": 0,
+    "left": 0,
+    "right": 0,
+    "run": 0,
+    "longest": 0,
+    "arrivals": 12
+   }
+  ],
+  "matched": 0,
+  "errors": 0
+ },
+ {
+  "clip": "boxing",
+  "clockMode": "pts",
+  "mode": "source",
+  "hash": "02d4734eebb771e83991a9e1ba942a3770524adbfc4868719ffca19da3d98520",
+  "frames": 428,
+  "sent": 415,
+  "detected": 412,
+  "quality": 133,
+  "validMs": 4218,
+  "rejected": 0,
+  "strikes": 0,
+  "labels": [],
+  "reasons": {
+   "low-frame-rate": 19,
+   "arm-occluded": 259,
+   "no-pose": 3,
+   "low-visibility": 45,
+   "poor-framing": 29,
+   "implausible-wrist-jump": 3
+  },
+  "sizes": [
+   "640x360"
+  ],
+  "bursts": [
+   {
+    "start": 2600,
+    "end": 3350,
+    "valid": 17,
+    "hits": 0,
+    "left": 0,
+    "right": 0,
+    "run": 0,
+    "longest": 9,
+    "arrivals": 22
+   },
+   {
+    "start": 3400,
+    "end": 4100,
+    "valid": 16,
+    "hits": 0,
+    "left": 0,
+    "right": 0,
+    "run": 16,
+    "longest": 16,
+    "arrivals": 20
+   },
+   {
+    "start": 7700,
+    "end": 9300,
+    "valid": 0,
+    "hits": 0,
+    "left": 0,
+    "right": 0,
+    "run": 0,
+    "longest": 0,
+    "arrivals": 47
+   },
+   {
+    "start": 9800,
+    "end": 10400,
+    "valid": 0,
+    "hits": 0,
+    "left": 0,
+    "right": 0,
+    "run": 0,
+    "longest": 0,
+    "arrivals": 17
+   },
+   {
+    "start": 13300,
+    "end": 14070,
+    "valid": 15,
+    "hits": 0,
+    "left": 0,
+    "right": 0,
+    "run": 0,
+    "longest": 4,
+    "arrivals": 23
+   }
+  ],
+  "matched": 0,
+  "errors": 0
+ },
+ {
+  "clip": "boxing",
+  "clockMode": "uniform",
+  "mode": "bounded",
+  "hash": "02d4734eebb771e83991a9e1ba942a3770524adbfc4868719ffca19da3d98520",
+  "frames": 428,
+  "sent": 428,
+  "detected": 426,
+  "quality": 140,
+  "validMs": 4371.037704371036,
+  "rejected": 0,
+  "strikes": 0,
+  "labels": [],
+  "reasons": {
+   "low-frame-rate": 19,
+   "arm-occluded": 265,
+   "implausible-wrist-jump": 4,
+   "no-pose": 2,
+   "low-visibility": 44,
+   "poor-framing": 28
+  },
+  "sizes": [
+   "384x216"
+  ],
+  "bursts": [
+   {
+    "start": 2600,
+    "end": 3350,
+    "valid": 18,
+    "hits": 0,
+    "left": 0,
+    "right": 0,
+    "run": 0,
+    "longest": 9,
+    "arrivals": 23
+   },
+   {
+    "start": 3400,
+    "end": 4100,
+    "valid": 17,
+    "hits": 0,
+    "left": 0,
+    "right": 0,
+    "run": 1,
+    "longest": 16,
+    "arrivals": 21
+   },
+   {
+    "start": 7700,
+    "end": 9300,
+    "valid": 0,
+    "hits": 0,
+    "left": 0,
+    "right": 0,
+    "run": 0,
+    "longest": 0,
+    "arrivals": 49
+   },
+   {
+    "start": 9800,
+    "end": 10400,
+    "valid": 0,
+    "hits": 0,
+    "left": 0,
+    "right": 0,
+    "run": 0,
+    "longest": 0,
+    "arrivals": 18
+   },
+   {
+    "start": 13300,
+    "end": 14070,
+    "valid": 16,
+    "hits": 0,
+    "left": 0,
+    "right": 0,
+    "run": 5,
+    "longest": 8,
+    "arrivals": 23
+   }
+  ],
+  "matched": 0,
+  "errors": 0
+ },
+ {
+  "clip": "boxing",
+  "clockMode": "uniform",
+  "mode": "product",
+  "hash": "02d4734eebb771e83991a9e1ba942a3770524adbfc4868719ffca19da3d98520",
+  "frames": 428,
+  "sent": 428,
+  "detected": 425,
+  "quality": 134,
+  "validMs": 4070.737404070738,
+  "rejected": 0,
+  "strikes": 1,
+  "labels": [],
+  "reasons": {
+   "low-frame-rate": 19,
+   "arm-occluded": 268,
+   "implausible-wrist-jump": 6,
+   "no-pose": 3,
+   "low-visibility": 41,
+   "poor-framing": 29
+  },
+  "sizes": [
+   "640x360"
+  ],
+  "bursts": [
+   {
+    "start": 2600,
+    "end": 3350,
+    "valid": 18,
+    "hits": 0,
+    "left": 0,
+    "right": 0,
+    "run": 0,
+    "longest": 9,
+    "arrivals": 23
+   },
+   {
+    "start": 3400,
+    "end": 4100,
+    "valid": 17,
+    "hits": 0,
+    "left": 0,
+    "right": 0,
+    "run": 14,
+    "longest": 14,
+    "arrivals": 21
+   },
+   {
+    "start": 7700,
+    "end": 9300,
+    "valid": 0,
+    "hits": 0,
+    "left": 0,
+    "right": 0,
+    "run": 0,
+    "longest": 0,
+    "arrivals": 49
+   },
+   {
+    "start": 9800,
+    "end": 10400,
+    "valid": 0,
+    "hits": 0,
+    "left": 0,
+    "right": 0,
+    "run": 0,
+    "longest": 0,
+    "arrivals": 18
+   },
+   {
+    "start": 13300,
+    "end": 14070,
+    "valid": 12,
+    "hits": 0,
+    "left": 0,
+    "right": 0,
+    "run": 0,
+    "longest": 4,
+    "arrivals": 23
+   }
+  ],
+  "matched": 0,
+  "errors": 0
+ },
+ {
+  "clip": "boxing",
+  "clockMode": "uniform",
+  "mode": "source",
+  "hash": "02d4734eebb771e83991a9e1ba942a3770524adbfc4868719ffca19da3d98520",
+  "frames": 428,
+  "sent": 428,
+  "detected": 425,
+  "quality": 134,
+  "validMs": 4070.737404070738,
+  "rejected": 0,
+  "strikes": 1,
+  "labels": [],
+  "reasons": {
+   "low-frame-rate": 19,
+   "arm-occluded": 268,
+   "implausible-wrist-jump": 6,
+   "no-pose": 3,
+   "low-visibility": 41,
+   "poor-framing": 29
+  },
+  "sizes": [
+   "640x360"
+  ],
+  "bursts": [
+   {
+    "start": 2600,
+    "end": 3350,
+    "valid": 18,
+    "hits": 0,
+    "left": 0,
+    "right": 0,
+    "run": 0,
+    "longest": 9,
+    "arrivals": 23
+   },
+   {
+    "start": 3400,
+    "end": 4100,
+    "valid": 17,
+    "hits": 0,
+    "left": 0,
+    "right": 0,
+    "run": 14,
+    "longest": 14,
+    "arrivals": 21
+   },
+   {
+    "start": 7700,
+    "end": 9300,
+    "valid": 0,
+    "hits": 0,
+    "left": 0,
+    "right": 0,
+    "run": 0,
+    "longest": 0,
+    "arrivals": 49
+   },
+   {
+    "start": 9800,
+    "end": 10400,
+    "valid": 0,
+    "hits": 0,
+    "left": 0,
+    "right": 0,
+    "run": 0,
+    "longest": 0,
+    "arrivals": 18
+   },
+   {
+    "start": 13300,
+    "end": 14070,
+    "valid": 12,
+    "hits": 0,
+    "left": 0,
+    "right": 0,
+    "run": 0,
+    "longest": 4,
+    "arrivals": 23
+   }
+  ],
+  "matched": 0,
+  "errors": 0
+ },
+ {
+  "clip": "motion",
+  "clockMode": "pts",
+  "mode": "bounded",
+  "hash": "1c8370a29c52b5b1538f03f8c63be6cdc9333dea3cbd77cc8f2af0dbe496d5b4",
+  "frames": 405,
+  "sent": 405,
+  "detected": 405,
+  "quality": 365,
+  "validMs": 11443,
+  "rejected": 0,
+  "strikes": 0,
+  "labels": [
+   {
+    "t": 450,
+    "up": 8,
+    "down": 7,
+    "okUp": 0,
+    "okDown": 6
+   },
+   {
+    "t": 1400,
+    "up": 10,
+    "down": 11,
+    "okUp": 6,
+    "okDown": 11
+   },
+   {
+    "t": 2350,
+    "up": 8,
+    "down": 10,
+    "okUp": 7,
+    "okDown": 10
+   },
+   {
+    "t": 11300,
+    "up": 9,
+    "down": 6,
+    "okUp": 7,
+    "okDown": 6
+   },
+   {
+    "t": 12100,
+    "up": 8,
+    "down": 6,
+    "okUp": 5,
+    "okDown": 6
+   },
+   {
+    "t": 12900,
+    "up": 10,
+    "down": 10,
+    "okUp": 8,
+    "okDown": 10
+   }
+  ],
+  "reasons": {
+   "low-frame-rate": 19,
+   "implausible-wrist-jump": 21
+  },
+  "sizes": [
+   "384x288"
+  ],
+  "rawCycles": 6,
+  "validCycles": 5,
+  "errors": 0
+ },
+ {
+  "clip": "motion",
+  "clockMode": "pts",
+  "mode": "product",
+  "hash": "1c8370a29c52b5b1538f03f8c63be6cdc9333dea3cbd77cc8f2af0dbe496d5b4",
+  "frames": 405,
+  "sent": 256,
+  "detected": 256,
+  "quality": 0,
+  "validMs": 0,
+  "rejected": 0,
+  "strikes": 0,
+  "labels": [
+   {
+    "t": 450,
+    "up": 5,
+    "down": 4,
+    "okUp": 0,
+    "okDown": 0
+   },
+   {
+    "t": 1400,
+    "up": 6,
+    "down": 7,
+    "okUp": 0,
+    "okDown": 0
+   },
+   {
+    "t": 2350,
+    "up": 5,
+    "down": 6,
+    "okUp": 0,
+    "okDown": 0
+   },
+   {
+    "t": 11300,
+    "up": 6,
+    "down": 4,
+    "okUp": 0,
+    "okDown": 0
+   },
+   {
+    "t": 12100,
+    "up": 6,
+    "down": 4,
+    "okUp": 0,
+    "okDown": 0
+   },
+   {
+    "t": 12900,
+    "up": 6,
+    "down": 7,
+    "okUp": 0,
+    "okDown": 0
+   }
+  ],
+  "reasons": {
+   "low-frame-rate": 256
+  },
+  "sizes": [
+   "640x480"
+  ],
+  "rawCycles": 6,
+  "validCycles": 0,
+  "errors": 0
+ },
+ {
+  "clip": "motion",
+  "clockMode": "pts",
+  "mode": "source",
+  "hash": "1c8370a29c52b5b1538f03f8c63be6cdc9333dea3cbd77cc8f2af0dbe496d5b4",
+  "frames": 405,
+  "sent": 405,
+  "detected": 405,
+  "quality": 385,
+  "validMs": 12780,
+  "rejected": 0,
+  "strikes": 0,
+  "labels": [
+   {
+    "t": 450,
+    "up": 8,
+    "down": 7,
+    "okUp": 0,
+    "okDown": 7
+   },
+   {
+    "t": 1400,
+    "up": 10,
+    "down": 11,
+    "okUp": 10,
+    "okDown": 11
+   },
+   {
+    "t": 2350,
+    "up": 8,
+    "down": 10,
+    "okUp": 8,
+    "okDown": 10
+   },
+   {
+    "t": 11300,
+    "up": 8,
+    "down": 6,
+    "okUp": 8,
+    "okDown": 6
+   },
+   {
+    "t": 12100,
+    "up": 8,
+    "down": 6,
+    "okUp": 8,
+    "okDown": 6
+   },
+   {
+    "t": 12900,
+    "up": 10,
+    "down": 10,
+    "okUp": 10,
+    "okDown": 10
+   }
+  ],
+  "reasons": {
+   "low-frame-rate": 19,
+   "implausible-wrist-jump": 1
+  },
+  "sizes": [
+   "640x480"
+  ],
+  "rawCycles": 6,
+  "validCycles": 5,
+  "errors": 0
+ },
+ {
+  "clip": "motion",
+  "clockMode": "uniform",
+  "mode": "bounded",
+  "hash": "1c8370a29c52b5b1538f03f8c63be6cdc9333dea3cbd77cc8f2af0dbe496d5b4",
+  "frames": 405,
+  "sent": 405,
+  "detected": 405,
+  "quality": 365,
+  "validMs": 11444.778111444777,
+  "rejected": 0,
+  "strikes": 0,
+  "labels": [
+   {
+    "t": 450,
+    "up": 8,
+    "down": 7,
+    "okUp": 0,
+    "okDown": 6
+   },
+   {
+    "t": 1400,
+    "up": 10,
+    "down": 11,
+    "okUp": 6,
+    "okDown": 11
+   },
+   {
+    "t": 2350,
+    "up": 8,
+    "down": 10,
+    "okUp": 7,
+    "okDown": 10
+   },
+   {
+    "t": 11300,
+    "up": 9,
+    "down": 6,
+    "okUp": 7,
+    "okDown": 6
+   },
+   {
+    "t": 12100,
+    "up": 8,
+    "down": 6,
+    "okUp": 5,
+    "okDown": 6
+   },
+   {
+    "t": 12900,
+    "up": 10,
+    "down": 10,
+    "okUp": 8,
+    "okDown": 10
+   }
+  ],
+  "reasons": {
+   "low-frame-rate": 19,
+   "implausible-wrist-jump": 21
+  },
+  "sizes": [
+   "384x288"
+  ],
+  "rawCycles": 6,
+  "validCycles": 5,
+  "errors": 0
+ },
+ {
+  "clip": "motion",
+  "clockMode": "uniform",
+  "mode": "product",
+  "hash": "1c8370a29c52b5b1538f03f8c63be6cdc9333dea3cbd77cc8f2af0dbe496d5b4",
+  "frames": 405,
+  "sent": 405,
+  "detected": 405,
+  "quality": 385,
+  "validMs": 12779.446112779448,
+  "rejected": 0,
+  "strikes": 0,
+  "labels": [
+   {
+    "t": 450,
+    "up": 8,
+    "down": 7,
+    "okUp": 0,
+    "okDown": 7
+   },
+   {
+    "t": 1400,
+    "up": 10,
+    "down": 11,
+    "okUp": 10,
+    "okDown": 11
+   },
+   {
+    "t": 2350,
+    "up": 8,
+    "down": 10,
+    "okUp": 8,
+    "okDown": 10
+   },
+   {
+    "t": 11300,
+    "up": 8,
+    "down": 6,
+    "okUp": 8,
+    "okDown": 6
+   },
+   {
+    "t": 12100,
+    "up": 8,
+    "down": 6,
+    "okUp": 8,
+    "okDown": 6
+   },
+   {
+    "t": 12900,
+    "up": 10,
+    "down": 10,
+    "okUp": 10,
+    "okDown": 10
+   }
+  ],
+  "reasons": {
+   "low-frame-rate": 19,
+   "implausible-wrist-jump": 1
+  },
+  "sizes": [
+   "640x480"
+  ],
+  "rawCycles": 6,
+  "validCycles": 5,
+  "errors": 0
+ },
+ {
+  "clip": "motion",
+  "clockMode": "uniform",
+  "mode": "source",
+  "hash": "1c8370a29c52b5b1538f03f8c63be6cdc9333dea3cbd77cc8f2af0dbe496d5b4",
+  "frames": 405,
+  "sent": 405,
+  "detected": 405,
+  "quality": 385,
+  "validMs": 12779.446112779448,
+  "rejected": 0,
+  "strikes": 0,
+  "labels": [
+   {
+    "t": 450,
+    "up": 8,
+    "down": 7,
+    "okUp": 0,
+    "okDown": 7
+   },
+   {
+    "t": 1400,
+    "up": 10,
+    "down": 11,
+    "okUp": 10,
+    "okDown": 11
+   },
+   {
+    "t": 2350,
+    "up": 8,
+    "down": 10,
+    "okUp": 8,
+    "okDown": 10
+   },
+   {
+    "t": 11300,
+    "up": 8,
+    "down": 6,
+    "okUp": 8,
+    "okDown": 6
+   },
+   {
+    "t": 12100,
+    "up": 8,
+    "down": 6,
+    "okUp": 8,
+    "okDown": 6
+   },
+   {
+    "t": 12900,
+    "up": 10,
+    "down": 10,
+    "okUp": 10,
+    "okDown": 10
+   }
+  ],
+  "reasons": {
+   "low-frame-rate": 19,
+   "implausible-wrist-jump": 1
+  },
+  "sizes": [
+   "640x480"
+  ],
+  "rawCycles": 6,
+  "validCycles": 5,
+  "errors": 0
+ }
+]

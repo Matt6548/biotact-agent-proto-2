@@ -37,11 +37,14 @@
       trial.ages.push(age);
       if (ready && age<=180) bin.freshAdmitted++;
     }
+    if (ready && capture<=now && now-capture<=180 && second>=39 && trial.returnMs===null)
+      trial.returnMs=Math.round(now-trial.start-39000);
     const count=Number($("#live-count").textContent);
     if (count>trial.previous) {
       const label=$("#last-strike").textContent;
       const side=label.includes("Левая")?"L":label.includes("Правая")?"R":"?";
       trial.events.push({second,side});
+      trial.firstMs??=Math.round(now-trial.start);
     }
     trial.previous=count;
   }
@@ -83,12 +86,13 @@
       return {start:t,side,matching:events.filter(e=>e.side===side).length,events:events.length};
     });
     // No automatic truth labels: the operator must verify that the cue was followed.
-    const summary={version:"V4.2",protocol:1,reason,profile:r.profile,
+    const summary={version:"V4.3",build:fieldBuild,protocol:2,reason,profile:r.profile,
       measuredSeconds:complete?65:Math.min(65,Math.max(0,Math.floor((performance.now()-r.start)/1000))),
       hz:complete?Number((count("results")/65).toFixed(3)):null,p95ms:p95,
       secondsAt20:passSeconds("results"),secondsAdmitted20:passSeconds("admitted"),
       secondsFreshAdmitted20:passSeconds("freshAdmitted"),cadencePass:complete&&count("results")>=1300,
       cuesShown:r.cueLag.length,maxCueLagMs:r.cueLag.length?Math.max(...r.cueLag):null,
+      firstMs:r.firstMs,firstFreshAfterRevealMs:r.returnMs,
       slots,events:r.events,seconds:r.seconds,
       tracksStopped:r.tracks.length>0&&r.tracks.every(t=>t.readyState==="ended"),workersStopped:workerCount===0};
     action.hidden=true;
@@ -104,7 +108,7 @@
       message.textContent="Сначала нажмите «Начать упражнение» и дождитесь ответов Pose.";return;
     }
     const grade=profile();
-    trial={profile:["3D","minimum"].includes(grade)?grade:"css",start:performance.now()+5000,
+    trial={firstMs:null,returnMs:null,profile:["3D","minimum"].includes(grade)?grade:"css",start:performance.now()+5000,
       seconds:Array.from({length:65},()=>({results:0,admitted:0,freshAdmitted:0})),events:[],ages:[],cueLag:[],tracks,
       previous:Number($("#live-count").textContent)};
     action.textContent="Прервать";

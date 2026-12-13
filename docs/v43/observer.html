@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<title>СВЕЧА · Лист наблюдателя</title>
+<style>
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:#161716;color:#f8f2e5;font:16px/1.45 system-ui,sans-serif}
+main{width:min(1140px,94%);margin:32px auto 80px}
+header,footer,nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{border-bottom:1px solid #4d473d;padding-bottom:12px}
+header i{display:block;width:14px;height:23px;background:#ffcc8a;border-radius:90% 0 65% 40%;transform:rotate(16deg)}
+header span{margin-left:auto;color:#d8cabb}
+h1,h2{font:normal 2.8rem/1.1 Georgia,serif;letter-spacing:-.03em;margin:30px 0 12px}
+h2{font-size:1.7rem}
+p{max-width:78ch;color:#d5cdbf;margin:10px 0}
+strong,output{color:#ffd19a}
+section{background:#232320;border:1px solid #494437;border-radius:16px;padding:18px 22px;margin:20px 0}
+section h2{margin:0 0 12px}
+table{width:100%;border-collapse:collapse;text-align:left;font-size:.92rem;font-variant-numeric:tabular-nums}
+th,td{padding:9px 4px;border-bottom:1px solid #464338;vertical-align:top}
+th{font-weight:500;color:#ded6ca}
+td{color:#ffe0ab;font-weight:600}
+td small{display:block;color:#c4bbae;font-weight:400}
+button,select{font:inherit;font-size:.9rem;border:1px solid #706756;border-radius:8px;min-height:42px;background:#25251e;color:inherit;padding:6px 9px}
+button{cursor:pointer;padding-inline:16px}
+button:first-child{background:#ffd398;color:#211d18}
+button:disabled{opacity:.6;cursor:default}
+button:focus-visible,select:focus-visible,h2:focus-visible{outline:3px solid #ffce83;outline-offset:3px}
+fieldset{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 16px;padding:12px 16px 18px;margin:16px 0;border:1px solid #514d42;border-radius:12px}
+legend{padding-inline:8px;color:#f4d6a1}
+label{display:flex;flex-direction:column;justify-content:flex-end;gap:4px;color:#d7d1c6;font-size:.87rem}
+select{width:100%;color:#fff7e9}
+select:disabled{color:#a29a8a;border-style:dashed}
+footer{padding:18px 0 6px}
+details{margin-top:20px}
+summary{cursor:pointer;font-weight:600;padding:8px 0}
+@media(max-width:850px){fieldset{grid-template-columns:repeat(2,minmax(0,1fr))}h1{font-size:2rem}}
+@media(max-width:630px){
+ section{padding:12px}fieldset{padding:10px;gap:8px}label,select{font-size:.81rem}select{padding:3px}
+ thead{position:absolute;clip-path:inset(100%);width:1px;height:1px;overflow:hidden}
+ table,tbody,tr,td,th{display:block;width:100%}
+ tr{padding:8px 0;border-bottom:1px solid #464338}
+ td,th{border:0;padding:4px}td{display:flex;gap:6px;align-items:center;flex-wrap:wrap}td::before{content:attr(data-name);margin-right:auto;color:#d4cdbf;font-weight:400}
+ th{color:#fff2e0;font-weight:650}
+}
+@media(max-width:370px){fieldset{grid-template-columns:1fr}}
+</style>
+<main>
+<header><i aria-hidden="true"></i><b>СВЕЧА</b><span>V4.3 · закрытый пилот</span></header>
+<h1>Лист наблюдателя</h1>
+<p>Для согласованного наблюдения. Никаких имён, камер и загрузок на сервер. Отметки исчезнут при выходе со страницы. Сохранить можно только общие числа.</p>
+<nav aria-label="Перейти к наблюдениям"><button id="goA">Заполнить A</button><button id="goB">Заполнить B</button></nav>
+<section>
+<h2 tabindex="-1" id="summary">Сводка</h2>
+<output id="status" role="status"></output>
+<p>В числителе подтверждённые «да», в знаменателе все учтённые в группе, в том числе без ответа. Пропуски показаны отдельно. Пустой знаменатель обозначен прочерком.</p>
+<table><thead><tr><th scope="col">Группа</th><th scope="col">Старт</th><th scope="col">Отклик ≤60 с</th><th scope="col">Повтор</th><th scope="col">Возврат</th></tr></thead><tbody></tbody></table>
+<p id="counts"></p><p id="barriers"></p>
+<footer><button id="save" disabled>Скачать сводку JSON</button><button id="clear">Очистить</button></footer>
+</section>
+<details>
+<summary>Как считать и о чём спросить</summary>
+<p>Отметьте исход для каждого из 10 согласившихся взрослых. По пять приглашений A и B. Если нет ответа, отметьте это явно. Если лист закрыт, сведите возвраты отдельно по тексту приглашения и разрешению камеры.</p>
+<p>Старт — демо или практика без подсказки наблюдателя. Отклик — первый переход счётчика с 0 на 1 за 60 секунд от открытия. Демо, отклонение пламени и розжиг не засчитываются. Повтор — добровольная вторая попытка после окончания первой. Возврат — самостоятельное открытие на следующий календарный день.</p>
+<p>Спросите после попытки «Как ты понял, что движение засчитано?», «Где хотелось закрыть страницу?», «Что захотелось повторить?». Отметьте одну главную причину затруднения без дословной записи.</p>
+<p>Ориентиры для всей группы — 8/10 начинают, 7/10 получают отклик, 5/10 повторяют и 3/10 возвращаются. При малой выборке и добровольном выборе режима результаты описательные.</p>
+</details>
+<div id="sheet"></div>
+<button id="up">К сводке</button>
+</main>
+<script>
+const el = (tag,text) => {
+  const node=document.createElement(tag);
+  if(text!==undefined)node.textContent=text;
+  return node;
+};
+const answer = {"":"Нет данных",yes:"Да",no:"Нет"};
+const captions = {start:"Старт",first:"Отклик ≤60 с",again:"Повтор",next:"Возврат"};
+const obstacles = {"":"Нет данных",none:"Нет барьера",access:"Вход",trust:"Приватность",device:"Камера",help:"Подсказка",tracking:"Распознавание",repeat:"Повтор",other:"Другое"};
+const fields = {
+  state:["Наблюдение",{"":"Ожидается",seen:"Есть ответ",absent:"Нет ответа"}],
+  camera:["Камера",{"":"Неизвестно",allow:"Разрешена",deny:"Отказ",later:"Отказ → да",unused:"Без запроса"}],
+  unsupported:["Устройство не поддерживается",answer],
+  mode:["Режим первой попытки",{"":"Неизвестно",free:"Свободно",three:"Три отклика",demo:"Демо"}],
+  start:["Старт без помощи",answer],first:["Отклик за минуту",answer],
+  again:["Повтор по желанию",answer],next:["Возврат на следующий день",answer],
+  obstacle:["Главный барьер",obstacles]
+};
+const rows=[];
+const sheet=document.querySelector("#sheet");
+const activeCamera = r => ["allow","later"].includes(r.camera);
+for (const group of ["A","B"]){
+  sheet.append(el("h2","Приглашение "+group));
+  for(let n=0;n<5;n++){
+    const box=el("fieldset"), controls={};
+    box.append(el("legend","Наблюдение · "+group));
+    for(const [key,[caption,options]] of Object.entries(fields)){
+      const label=el("label",caption);
+      const select=el("select");
+      select.name=key;
+      select.autocomplete="off";
+      for(const [value,title] of Object.entries(options)) select.add(new Option(title,value));
+      controls[key]=select;
+      label.append(select);
+      box.append(label);
+    }
+    sheet.append(box);
+    rows.push({group,controls});
+  }
+}
+const groups = {
+  all:["Все",()=>true],
+  allowed:["Камера разрешена",activeCamera],
+  A:["Текст A",r=>r.group==="A"],B:["Текст B",r=>r.group==="B"],
+  ACamera:["A с камерой",r=>r.group==="A" && activeCamera(r)],
+  BCamera:["B с камерой",r=>r.group==="B" && activeCamera(r)],
+  three:["Три отклика",r=>r.mode==="three"],free:["Свободно",r=>r.mode==="free"],
+  denied:["Был отказ",r=>["deny","later"].includes(r.camera)],
+  unavailable:["Нет поддержки",r=>r.unsupported==="yes"],
+  absent:["Нет ответа",r=>r.state==="absent"]
+};
+function update(){
+  const observations=[];
+  for (const {group,controls} of rows){
+    const entry={group};
+    for(const [key,select] of Object.entries(controls)){
+      const noAnswer = key!=="state" && entry.state!=="seen";
+      const noCamera = key==="first" && ["deny","unused"].includes(entry.camera);
+      select.disabled=noAnswer||noCamera;
+      if (noAnswer) select.value="";
+      else if (noCamera) select.value="no";
+      else if (select.dataset.inferred==="yes") select.value="";
+      select.dataset.inferred=noCamera?"yes":"";
+      if(key==="first") select.querySelector('[value="yes"]').disabled=!activeCamera(entry);
+      if(key==="first" && !activeCamera(entry) && select.value==="yes")select.value="";
+      entry[key]=select.value;
+    }
+    if(entry.state) observations.push(entry);
+  }
+  const n=observations.length;
+  document.querySelector("#status").textContent=n===0?"Наблюдений пока нет":(n<10?"Промежуточная сводка · ":"Учтены все исходы · ")+n+" из 10";
+  const table=document.querySelector("tbody");
+  table.replaceChildren();
+  const summary={count:n,groups:{},obstacles:{}};
+  for (const [name,[label,include]] of Object.entries(groups)){
+    const sample=observations.filter(include);
+    const count=sample.length;
+    const totals={count};
+    const row=el("tr"), title=el("th",label);
+    row.hidden=!count && !["all","allowed"].includes(name);
+    title.scope="row";
+    row.append(title);
+    for(const [key,caption] of Object.entries(captions)){
+      const yes=sample.filter(r=>r[key]==="yes").length;
+      const missing=sample.filter(r=>!r[key]).length;
+      const cell=el("td",count?yes+"/"+count:"—");
+      cell.dataset.name=caption;
+      if (missing)cell.append(el("small","Без данных "+missing));
+      totals[key]={yes,missing};
+      row.append(cell);
+    }
+    summary.groups[name]=totals;
+    table.append(row);
+  }
+  const {denied,unavailable,absent}=summary.groups;
+  document.querySelector("#counts").textContent=n?"Отказы "+denied.count+" · без поддержки "+unavailable.count+" · без ответа "+absent.count+". Группы могут пересекаться.":"";
+  const hints=[];
+  for(const [key,caption] of Object.entries(obstacles)){
+    const count=observations.filter(r=>r.state==="seen" && r.obstacle===key).length;
+    summary.obstacles[key||"missing"]=count;
+    if(count)hints.push(caption+" "+count);
+  }
+  document.querySelector("#barriers").textContent=hints.join(" · ");
+  document.querySelector("#save").disabled=!n;
+  return summary;
+}
+function clearSheet(){
+  for (const {controls} of rows) controls.state.value="";
+  update();
+}
+document.querySelector("#clear").onclick=()=>{if(confirm("Удалить все отметки?"))clearSheet();};
+document.querySelector("#save").onclick=()=>{
+  const blob=new Blob([JSON.stringify(update(),null,2)],{type:"application/json"});
+  const a=el("a");
+  a.download="svecha-pilot-counts.json";
+  a.href=URL.createObjectURL(blob);
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+};
+for (const [id,index] of [["goA",0],["goB",5]]) {
+  document.getElementById(id).onclick=()=>{
+    const group=rows.slice(index,index+5);
+    (group.find(row=>!row.controls.state.value)||group[0]).controls.state.focus();
+  };
+}
+document.getElementById("up").onclick=()=>document.getElementById("summary").focus();
+sheet.onchange=update;
+window.addEventListener("pagehide",clearSheet);
+clearSheet();
+</script>
+</html>

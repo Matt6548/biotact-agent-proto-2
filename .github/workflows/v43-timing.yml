@@ -1,0 +1,36 @@
+name: SVECHA V4.3 isolated cadence lab
+on:
+  pull_request:
+    branches: [astra/svecha-v42-advanced-20261212]
+permissions:
+  contents: read
+jobs:
+  matched:
+    name: Pose 65 s · four matched arms · repeat ${{ matrix.repeat }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        repeat: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-fund --no-audit
+      - run: node --test tests/timing-v43.test.js
+      - run: npx playwright install --with-deps chromium
+      - name: Frozen PR 46 · CPU Pose · baseline, instrumentation, source gate and bounded input
+        run: bash tests/v43-lab/timing/run.sh ${{ matrix.repeat }} numeric
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v43-pose-timing-${{ matrix.repeat }}
+          path: numeric/**/*.json
+          if-no-files-found: error
+          retention-days: 14

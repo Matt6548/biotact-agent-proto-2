@@ -24,6 +24,11 @@ try {
   const raw=fs.readFileSync(output,'utf8');
   const r=JSON.parse(raw);
   assert.doesNotMatch(raw,/landmark|data:image|base64|useragent|deviceid|video|coordinates/i);
+  assert.equal(r.version,"V4.3");
+  assert.match(r.build.distSha256,/^[0-9a-f]{64}$/);
+  if(process.env.FIELD_SHA) assert.equal(r.build.checkout,process.env.FIELD_SHA);
+  assert.equal(r.firstMs,null);
+  assert.equal(r.firstFreshAfterRevealMs,null);
   assert.equal(r.profile,"css");
   assert.equal(r.reason,"complete");
   assert.equal(r.seconds.length,65);

@@ -1,0 +1,46 @@
+name: SVECHA V4.3 public motion controls
+on:
+  pull_request:
+    branches: [astra/svecha-v42-advanced-20261212]
+permissions:
+  contents: read
+jobs:
+  movement:
+    name: Local CPU Pose · source timestamps · ${{ matrix.clip }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    strategy:
+      fail-fast: false
+      matrix:
+        clip: [motion, boxing]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund
+      - run: npm run prepare:vision
+      - run: npx playwright install --with-deps chromium
+      - name: Verify public media, replay without recording, report unconfirmed windows as failures
+        env:
+          CLIP: ${{ matrix.clip }}
+        run: |
+          command -v ffmpeg >/dev/null || sudo apt-get update -qq
+          command -v ffmpeg >/dev/null || sudo apt-get install -y ffmpeg
+          export CV_MOVEMENT="$RUNNER_TEMP/exercise.webm" CV_BOXER="$RUNNER_TEMP/boxer.webm"
+          if [ "$CLIP" = motion ]; then
+            curl -fsSL --retry 3 --max-time 90 -A 'SvechaLocalTest/1.0 (https://github.com/Matt6548/biotact-agent-proto-2)' https://upload.wikimedia.org/wikipedia/commons/5/57/Jumping_jacks_and_burpees.webm -o "$CV_MOVEMENT"
+          else
+            curl -fsSL --retry 3 --max-time 90 -A 'SvechaLocalTest/1.0 (https://github.com/Matt6548/biotact-agent-proto-2)' https://upload.wikimedia.org/wikipedia/commons/a/a9/Boxer.webm -o "$CV_BOXER"
+          fi
+          bash tests/v43-lab/clips/run.sh "$CLIP" numeric
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v43-clips-${{ matrix.clip }}
+          path: numeric/*.json
+          if-no-files-found: error
+          retention-days: 14

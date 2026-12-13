@@ -1,0 +1,391 @@
+{
+  "browser": "156.0.8078.4",
+  "passed": 0,
+  "errors": [],
+  "rows": [
+    {
+      "width": 390,
+      "height": 844,
+      "lang": "ru",
+      "steps": [
+        0,
+        1
+      ],
+      "denied": {
+        "calls": 1,
+        "overflow": false,
+        "scrollY": 0,
+        "primary": {
+          "text": "Начать упражнение",
+          "y": 150,
+          "bottom": 197,
+          "fits": true
+        },
+        "status": {
+          "text": "Готово к началу",
+          "y": 165,
+          "bottom": 182,
+          "fits": true
+        },
+        "demo": null,
+        "setupY": 1133,
+        "leaks": true
+      },
+      "demoOK": false,
+      "retryOK": false,
+      "pass": false
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "lang": "uz",
+      "steps": [
+        0,
+        1
+      ],
+      "denied": {
+        "calls": 1,
+        "overflow": false,
+        "scrollY": 0,
+        "primary": {
+          "text": "Mashqni boshlash",
+          "y": 150,
+          "bottom": 197,
+          "fits": true
+        },
+        "status": {
+          "text": "Boshlashga tayyor",
+          "y": 165,
+          "bottom": 182,
+          "fits": true
+        },
+        "demo": null,
+        "setupY": 1133,
+        "leaks": true
+      },
+      "demoOK": false,
+      "retryOK": false,
+      "pass": false
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "lang": "en",
+      "steps": [
+        0,
+        1
+      ],
+      "denied": {
+        "calls": 1,
+        "overflow": false,
+        "scrollY": 0,
+        "primary": {
+          "text": "Start practice",
+          "y": 150,
+          "bottom": 197,
+          "fits": true
+        },
+        "status": {
+          "text": "Ready to start",
+          "y": 165,
+          "bottom": 182,
+          "fits": true
+        },
+        "demo": null,
+        "setupY": 1100,
+        "leaks": true
+      },
+      "demoOK": false,
+      "retryOK": false,
+      "pass": false
+    },
+    {
+      "width": 320,
+      "height": 568,
+      "lang": "ru",
+      "steps": [
+        0,
+        1
+      ],
+      "denied": {
+        "calls": 1,
+        "overflow": false,
+        "scrollY": 0,
+        "primary": {
+          "text": "Начать упражнение",
+          "y": 150,
+          "bottom": 197,
+          "fits": true
+        },
+        "status": {
+          "text": "Готово к началу",
+          "y": 165,
+          "bottom": 182,
+          "fits": true
+        },
+        "demo": null,
+        "setupY": 964,
+        "leaks": true
+      },
+      "demoOK": false,
+      "retryOK": false,
+      "pass": false
+    },
+    {
+      "width": 320,
+      "height": 568,
+      "lang": "uz",
+      "steps": [
+        0,
+        1
+      ],
+      "denied": {
+        "calls": 1,
+        "overflow": false,
+        "scrollY": 0,
+        "primary": {
+          "text": "Mashqni boshlash",
+          "y": 150,
+          "bottom": 197,
+          "fits": true
+        },
+        "status": {
+          "text": "Boshlashga tayyor",
+          "y": 165,
+          "bottom": 182,
+          "fits": true
+        },
+        "demo": null,
+        "setupY": 972,
+        "leaks": true
+      },
+      "demoOK": false,
+      "retryOK": false,
+      "pass": false
+    },
+    {
+      "width": 320,
+      "height": 568,
+      "lang": "en",
+      "steps": [
+        0,
+        1
+      ],
+      "denied": {
+        "calls": 1,
+        "overflow": false,
+        "scrollY": 0,
+        "primary": {
+          "text": "Start practice",
+          "y": 150,
+          "bottom": 197,
+          "fits": true
+        },
+        "status": {
+          "text": "Ready to start",
+          "y": 165,
+          "bottom": 182,
+          "fits": true
+        },
+        "demo": null,
+        "setupY": 972,
+        "leaks": true
+      },
+      "demoOK": false,
+      "retryOK": false,
+      "pass": false
+    },
+    {
+      "width": 360,
+      "height": 640,
+      "lang": "ru",
+      "steps": [
+        0,
+        1
+      ],
+      "denied": {
+        "calls": 1,
+        "overflow": false,
+        "scrollY": 0,
+        "primary": {
+          "text": "Начать упражнение",
+          "y": 150,
+          "bottom": 197,
+          "fits": true
+        },
+        "status": {
+          "text": "Готово к началу",
+          "y": 165,
+          "bottom": 182,
+          "fits": true
+        },
+        "demo": null,
+        "setupY": 1012,
+        "leaks": true
+      },
+      "demoOK": false,
+      "retryOK": false,
+      "pass": false
+    },
+    {
+      "width": 360,
+      "height": 640,
+      "lang": "uz",
+      "steps": [
+        0,
+        1
+      ],
+      "denied": {
+        "calls": 1,
+        "overflow": false,
+        "scrollY": 0,
+        "primary": {
+          "text": "Mashqni boshlash",
+          "y": 150,
+          "bottom": 197,
+          "fits": true
+        },
+        "status": {
+          "text": "Boshlashga tayyor",
+          "y": 165,
+          "bottom": 182,
+          "fits": true
+        },
+        "demo": null,
+        "setupY": 1012,
+        "leaks": true
+      },
+      "demoOK": false,
+      "retryOK": false,
+      "pass": false
+    },
+    {
+      "width": 360,
+      "height": 640,
+      "lang": "en",
+      "steps": [
+        0,
+        1
+      ],
+      "denied": {
+        "calls": 1,
+        "overflow": false,
+        "scrollY": 0,
+        "primary": {
+          "text": "Start practice",
+          "y": 150,
+          "bottom": 197,
+          "fits": true
+        },
+        "status": {
+          "text": "Ready to start",
+          "y": 165,
+          "bottom": 182,
+          "fits": true
+        },
+        "demo": null,
+        "setupY": 1012,
+        "leaks": true
+      },
+      "demoOK": false,
+      "retryOK": false,
+      "pass": false
+    },
+    {
+      "width": 1366,
+      "height": 625,
+      "lang": "ru",
+      "steps": [
+        0,
+        1
+      ],
+      "denied": {
+        "calls": 1,
+        "overflow": false,
+        "scrollY": 0,
+        "primary": {
+          "text": "Начать упражнение",
+          "y": 77,
+          "bottom": 128,
+          "fits": true
+        },
+        "status": {
+          "text": "Готово к началу",
+          "y": 93,
+          "bottom": 112,
+          "fits": true
+        },
+        "demo": null,
+        "setupY": 427,
+        "leaks": true
+      },
+      "demoOK": false,
+      "retryOK": false,
+      "pass": false
+    },
+    {
+      "width": 1366,
+      "height": 625,
+      "lang": "uz",
+      "steps": [
+        0,
+        1
+      ],
+      "denied": {
+        "calls": 1,
+        "overflow": false,
+        "scrollY": 0,
+        "primary": {
+          "text": "Mashqni boshlash",
+          "y": 77,
+          "bottom": 128,
+          "fits": true
+        },
+        "status": {
+          "text": "Boshlashga tayyor",
+          "y": 93,
+          "bottom": 112,
+          "fits": true
+        },
+        "demo": null,
+        "setupY": 427,
+        "leaks": true
+      },
+      "demoOK": false,
+      "retryOK": false,
+      "pass": false
+    },
+    {
+      "width": 1366,
+      "height": 625,
+      "lang": "en",
+      "steps": [
+        0,
+        1
+      ],
+      "denied": {
+        "calls": 1,
+        "overflow": false,
+        "scrollY": 0,
+        "primary": {
+          "text": "Start practice",
+          "y": 67,
+          "bottom": 118,
+          "fits": true
+        },
+        "status": {
+          "text": "Ready to start",
+          "y": 83,
+          "bottom": 102,
+          "fits": true
+        },
+        "demo": null,
+        "setupY": 408,
+        "leaks": true
+      },
+      "demoOK": false,
+      "retryOK": false,
+      "pass": false
+    }
+  ]
+}
