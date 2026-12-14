@@ -15,13 +15,14 @@ async function fixture(page) {
       }
       terminate(){ window.activeWorkers--; }
     };
-    window.move=({hand=15,delay=0,stop=81,still=false,sideways=false,missingHip=false,period=33,leave=true}={})=>{
+    window.move=({hand=15,delay=0,callbackLag=0,stop=81,still=false,sideways=false,missingHip=false,period=33,leave=true}={})=>{
       const now=performance.now.bind(performance);
       let t=window.nextTime??10000;
       const positions=[...Array(32).fill(0),.08,.16,.24,.32,.4,.4,.4,.4,.4,
         ...Array.from({length:30},(_,i)=>.4*(1-(i+1)/30)), ...Array(10).fill(0)];
       try {
-        performance.now=()=>t+delay;
+        let clockReads=0;
+        performance.now=()=>t+delay+(clockReads++?callbackLag:0);
         for(const x of positions.slice(0,stop)) {
           const landmarks=Array(33).fill(null), worldLandmarks=Array(33).fill(null);
           for (const i of [11,12,13,14,15,16,23,24])
@@ -33,6 +34,7 @@ async function fixture(page) {
           if (missingHip) worldLandmarks[23]=null;
           if (sideways) worldLandmarks[hand].x+=x;
           else worldLandmarks[hand].z-=still?0:x;
+          clockReads=0;
           window.reply({landmarks,worldLandmarks,timestampMs:t});
           t+=period;
         }
@@ -105,6 +107,36 @@ test("three separate confirmations, pause, loss, continuation and summary agree 
   await expect(page.locator("#practice-summary")).toContainText("Движение не подтверждено");
   await expect(page.locator("#practice-summary")).toContainText("Меньше секунды");
   await expect(page.locator("#session-count")).toHaveText("1");
+});
+
+test("the flame and journal share receipt time at the 180 ms boundary despite callback work",async({page})=>{
+  await fixture(page);
+  const go=page.locator("#primary-action"), stop=page.locator("#stop-camera");
+  let recorded=0;
+  for(const age of [179.9,180,180.001,181]){
+    await go.click();
+    await expect(go).toHaveText("Пауза");
+    await page.evaluate(age=>move({delay:age,callbackLag:.2,leave:false}),age);
+    const accepted=age<=180;
+    if(accepted){
+      await expect(page.locator("#round-count")).toHaveText("1");
+      await expect(page.locator("#live-count")).toHaveText("1");
+      await expect(page.locator("#confirmation")).toHaveText("Первое движение зачтено!");
+      recorded++;
+    }else{
+      await expect(page.locator("#score")).toHaveText("—");
+      await expect(page.locator("#live-count")).toHaveText("0");
+      await expect(page.locator("#confirmation")).toBeEmpty();
+      await expect(page.locator("#practice-status")).toContainText("Кадр запоздал");
+    }
+    await go.click();
+    await expect(go).toHaveText("Продолжить");
+    await stop.click();
+    await expect(page.locator("#practice-summary")).toContainText(`Движения ${accepted?1:0}`);
+    await expect(page.locator("#all-movements")).toHaveText(String(recorded));
+    await expect(page.locator("#session-count")).toHaveText(String(recorded));
+    expect(await page.evaluate(()=>activeWorkers)).toBe(0);
+  }
 });
 
 test("model failure releases video, retry uses a new worker and hiding cannot restart it",async({page})=>{

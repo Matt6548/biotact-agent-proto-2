@@ -1,5 +1,6 @@
 const LANDMARK_INDICES=[11,12,13,14,15,16,23,24];
 const WORLD_INDICES=[15,16];
+const BODY_INDICES=[11,12,15,16,23,24];
 
 const finite=(value,fallback=0)=>Number.isFinite(Number(value))?Number(value):fallback;
 
@@ -39,7 +40,11 @@ function cleanMotionTrace(trace){
     t:Math.round(finite(frame?.t)),
     fps:Math.max(0,Math.round(finite(frame?.fps))),
     l:cleanPointMap(frame?.l,LANDMARK_INDICES),
-    w:cleanPointMap(frame?.w,WORLD_INDICES),
+    w:cleanPointMap(frame?.w,BODY_INDICES.every(i=>Object.hasOwn(frame?.w??{},i))?BODY_INDICES:WORLD_INDICES),
+    // Preserve only the observed numeric age or invalid-age marker. Do not
+    // synthesize freshness for legacy traces or copy arbitrary diagnostics.
+    ...(frame&&Object.hasOwn(frame,"ageMs")
+      ?{ageMs:Number.isFinite(frame.ageMs)&&frame.ageMs>=0?frame.ageMs:null}:{}),
   }));
 
   return{

@@ -814,7 +814,10 @@ function updateFreePracticeLive({frame,analysis,strike,response,state,strikeCoun
     qualityEl.textContent=ready?"Кисть в кадре":"Нет уверенного отслеживания";
     setupState.textContent=handFramingMessage(analysis);
   }else{
-    const now = performance.now();
+    // Use the same receipt instant as the analyzer's frameToResultMs check.
+    // Re-reading the clock after analysis could reject a confirmed impulse
+    // only in the journal when callback work crosses the 180 ms boundary.
+    const now = Number.isFinite(frame.receivedAtMs) ? frame.receivedAtMs : performance.now();
     const {fps, timestampMs} = frame;
     const previousSeconds = progress.seconds;
     const previousMovements = progress.movements;

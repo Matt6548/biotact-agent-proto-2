@@ -145,6 +145,9 @@ export class PoseTracker {
 
       this.onResult?.({
         ...data,
+        // One receipt clock drives both the analyzer's age and the journal.
+        // UI work after this callback must not change an accepted result.
+        receivedAtMs: now,
         fps: this.frameTimes.length,
         diagnostics: {
           inferenceMs: Number.isFinite(data.inferenceMs) ? data.inferenceMs : null,
