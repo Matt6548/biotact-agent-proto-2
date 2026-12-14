@@ -1,0 +1,9 @@
+{
+  "clip": "motion",
+  "originalSha256": "1c8370a29c52b5b1538f03f8c63be6cdc9333dea3cbd77cc8f2af0dbe496d5b4",
+  "decodedJpegSha256": "144e2f45e7e862cf6ac4b6009b4ef1beace4aab0365d25fc27d6192ba047f3f8",
+  "frames": 405,
+  "ffmpegVersion": "ffmpeg version 7.1.6-0+deb13u1 Copyright (c) 2000-2026 the FFmpeg developers",
+  "browser": "143.0.7499.0",
+  "note": "Same decode command as reviewed check.mjs. No images retained in this fingerprint report."
+}

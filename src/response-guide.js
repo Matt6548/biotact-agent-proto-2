@@ -1,4 +1,17 @@
 import { clock } from "./original-journal.js";
+import { originalHint } from "./features/original-progress.js";
+
+// Describe existing tracking decisions. This never changes acceptance or scoring.
+export function summaryHint(reasons = [], status = "waiting", lightweight = false) {
+  if (status === "waiting") return "Ответы отслеживания ещё не получены. Повтори запуск камеры.";
+  if (status === "stalled") return originalHint([], status, lightweight);
+  if (!reasons.length) return "";
+  const hint = originalHint(reasons, status, lightweight);
+  if (hint === "Проверяем частоту кадров…")
+    return "Недостаточно данных для оценки частоты. Повтори попытку.";
+  return hint === "Восстанавливаем отслеживание…"
+    ? "Отслеживание было нестабильным. Повтори попытку." : hint;
+}
 
 // Read the journal's accepted aggregate. No new motion, time or score calculation.
 export function responseText(before, after, three, t) {
@@ -8,9 +21,9 @@ export function responseText(before, after, three, t) {
   return t("Движения") + " · " + after;
 }
 
-export function summaryText({seconds, movements}, t) {
+export function summaryText({seconds, movements}, t, reason = "") {
   const lines = [t("Зачтено") + " " + clock(seconds) + " · " + t("Движения") + " " + movements];
-  if (!movements) lines.push(t("Движение не подтверждено. Держи плечи и руки в кадре."));
+  if (!movements) lines.push(t("Движение не подтверждено.") + (reason ? " " + reason : ""));
   if (seconds < 1) lines.push(t("Меньше секунды уверенного отслеживания. В журнале записи нет."));
   return lines;
 }
@@ -54,11 +67,11 @@ export function connectResponses(root, t) {
       paint(after);
       cue.textContent = message;
     },
-    end(session) {
+    end(session, reason = "") {
       cue.textContent = "";
       intro.classList.add("finished");
       guideToggle.hidden = true;
-      summary.replaceChildren(...summaryText(session,t).map((text,i) => {
+      summary.replaceChildren(...summaryText(session,t,reason).map((text,i) => {
         const line = document.createElement(i ? "span" : "b");
         line.textContent = text;
         return line;

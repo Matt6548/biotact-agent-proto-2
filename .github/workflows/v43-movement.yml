@@ -1,7 +1,7 @@
 name: SVECHA V4.3 public motion controls
 on:
   pull_request:
-    branches: [astra/svecha-v42-advanced-20261212]
+    branches: [astra/svecha-v42-advanced-20261212, astra/svecha-v43-first-response-20261213]
 permissions:
   contents: read
 jobs:

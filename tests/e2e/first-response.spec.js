@@ -15,7 +15,7 @@ async function fixture(page) {
       }
       terminate(){ window.activeWorkers--; }
     };
-    window.move=({hand=15,delay=0,stop=81,still=false}={})=>{
+    window.move=({hand=15,delay=0,stop=81,still=false,period=33,leave=true}={})=>{
       const now=performance.now.bind(performance);
       let t=window.nextTime??10000;
       const positions=[...Array(32).fill(0),.08,.16,.24,.32,.4,.4,.4,.4,.4,
@@ -29,10 +29,10 @@ async function fixture(page) {
           for (const [i,v] of [[11,-.25],[12,.25],[15,0],[16,0],[hand,still?0:x]])
             worldLandmarks[i]={x:v,y:.2,z:0};
           window.reply({landmarks,worldLandmarks,timestampMs:t});
-          t+=33;
+          t+=period;
         }
-        window.reply({timestampMs:t}); // person left the frame
-        window.nextTime=t+33;
+        if (leave) window.reply({timestampMs:t}); // person left the frame
+        window.nextTime=t+period;
       } finally {performance.now=now;}
     };
   });
@@ -142,4 +142,44 @@ test("missing or busy camera, unsupported API and the optional guide",async({pag
     await expect(page.locator("#try-demo")).toBeEnabled();
   }
   await expect(page.locator("#session-count")).toHaveText("0");
+});
+
+test("zero summaries keep low rate, missing results and model errors through Stop",async({page})=>{
+  await fixture(page);
+  const go=page.locator("#primary-action"), stop=page.locator("#stop-camera");
+  const summary=page.locator("#practice-summary");
+  await go.click();
+  await expect(go).toHaveText("Пауза");
+  await page.evaluate(()=>move({period:55,still:true,leave:false}));
+  await expect(page.locator("#setup-state")).toContainText("Меньше 20 Гц");
+  const rateHint=await page.locator("#setup-state").textContent();
+  await go.click(); // Preserve the cause when pause interrupts the live clock.
+  await stop.click();
+  await expect(summary).toContainText(rateHint);
+  await expect(summary).not.toContainText("Держи плечи");
+  await expect(page.locator("#session-count")).toHaveText("0");
+
+  await go.click();
+  await expect(go).toHaveText("Пауза");
+  await stop.click();
+  await expect(summary).toContainText(/Ответы отслеживания ещё не получены|Нет новых кадров/);
+  await expect(summary).not.toContainText("Меньше 20 Гц");
+
+  await go.click();
+  await expect(go).toHaveText("Пауза");
+  await page.evaluate(()=>reply({type:"error",error:"sensitive-model-detail"}));
+  await expect(go).toHaveText("Повторить");
+  await stop.click();
+  await expect(summary).toContainText("Не удалось загрузить распознавание. Обнови страницу.");
+  await expect(page.locator("body")).not.toContainText("sensitive-model-detail");
+  await expect(page.locator("#session-count")).toHaveText("0");
+
+  await go.click();
+  await expect(go).toHaveText("Пауза");
+  await page.evaluate(()=>move({still:true,leave:false}));
+  await stop.click();
+  await expect(summary).toContainText("Движение не подтверждено.");
+  await expect(summary).not.toContainText("Не удалось загрузить");
+  await expect(summary).not.toContainText("Держи плечи");
+  await expect(page.locator("#session-count")).toHaveText("1");
 });
