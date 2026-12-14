@@ -15,7 +15,7 @@ async function fixture(page) {
       }
       terminate(){ window.activeWorkers--; }
     };
-    window.move=({hand=15,delay=0,stop=81,still=false,period=33,leave=true}={})=>{
+    window.move=({hand=15,delay=0,stop=81,still=false,sideways=false,missingHip=false,period=33,leave=true}={})=>{
       const now=performance.now.bind(performance);
       let t=window.nextTime??10000;
       const positions=[...Array(32).fill(0),.08,.16,.24,.32,.4,.4,.4,.4,.4,
@@ -26,8 +26,13 @@ async function fixture(page) {
           const landmarks=Array(33).fill(null), worldLandmarks=Array(33).fill(null);
           for (const i of [11,12,13,14,15,16,23,24])
             landmarks[i]={x:.5,y:.5,z:0,visibility:.98};
-          for (const [i,v] of [[11,-.25],[12,.25],[15,0],[16,0],[hand,still?0:x]])
-            worldLandmarks[i]={x:v,y:.2,z:0};
+          for(const [i,x] of [[11,-.25],[12,.25],[23,-.16],[24,.16]])
+            worldLandmarks[i]={x,y:i < 20 ? .2 : .68,z:0};
+          worldLandmarks[15]={x:-.25,y:.2,z:-.15};
+          worldLandmarks[16]={x:.25,y:.2,z:-.15};
+          if (missingHip) worldLandmarks[23]=null;
+          if (sideways) worldLandmarks[hand].x+=x;
+          else worldLandmarks[hand].z-=still?0:x;
           window.reply({landmarks,worldLandmarks,timestampMs:t});
           t+=period;
         }
@@ -182,4 +187,29 @@ test("zero summaries keep low rate, missing results and model errors through Sto
   await expect(summary).not.toContainText("Не удалось загрузить");
   await expect(summary).not.toContainText("Держи плечи");
   await expect(page.locator("#session-count")).toHaveText("1");
+});
+
+test("direction cue, incomplete body, retry and a forward reach share one journal",async({page})=>{
+  await page.setViewportSize({width:320,height:568});
+  await fixture(page);
+  const go=page.locator("#primary-action"), end=page.locator("#stop-camera");
+  const status=page.locator("#practice-status");
+  await go.click();
+  await expect(go).toHaveText("Пауза");
+  await page.evaluate(()=>move({leave:false,missingHip:true}));
+  await expect(status).toContainText("оба плеча и бёдра");
+  await page.evaluate(()=>move({leave:false,sideways:true}));
+  await expect(status).toContainText("прямо вперёд");
+  await expect(end).toBeInViewport({ratio:1});
+  await expect(page.locator("#live-count")).toHaveText("0");
+  await end.click();
+  await expect(page.locator("#practice-summary")).toContainText("прямо вперёд");
+  await go.click();
+  await expect(go).toHaveText("Пауза");
+  await page.evaluate(()=>move({leave:false,hand:16}));
+  await expect(page.locator("#live-count")).toHaveText("1");
+  await expect(status).not.toContainText("прямо вперёд");
+  await end.click();
+  await expect(page.locator("#all-movements")).toHaveText("1");
+  expect(await page.evaluate(()=>activeWorkers)).toBe(0);
 });

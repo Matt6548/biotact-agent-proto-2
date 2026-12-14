@@ -1,6 +1,12 @@
-# СВЕЧА V4.3 · закрытая проверка первого опыта
+# СВЕЧА V4.4 · закрытая проверка первого опыта
 
-**План для BOSH. Набор и рассылка не начаты.** На 13 декабря 2026 года наблюдений нет. Доли по всем участникам и по разрешившим камеру пока не определены. Нулевые результаты подставлять нельзя. Условия перехода к пилоту — [задание №48](https://github.com/Matt6548/biotact-agent-proto-2/issues/48) и [решение BOSH](https://github.com/Matt6548/biotact-agent-proto-2/pull/46#issuecomment-7669922214).
+**План для BOSH. Набор и рассылка не начаты.** На 14 декабря 2026 года наблюдений нет. Доли по всем участникам и по разрешившим камеру пока не определены. Нулевые результаты подставлять нельзя. Условия перехода к пилоту — [задание №48](https://github.com/Matt6548/biotact-agent-proto-2/issues/48) и [решение BOSH](https://github.com/Matt6548/biotact-agent-proto-2/pull/46#issuecomment-7669922214).
+
+## Проверяемая сборка V4.4
+
+Сборка из ветки `astra/svecha-v44-body-direction-20261214`, поверх №50. Идентификатором служит пара из неизменяемого адреса Preview и полного SHA в [передаче BOSH по №48](https://github.com/Matt6548/biotact-agent-proto-2/issues/48). Вместо `{PREVIEW}` подставить этот адрес HTTPS без конечной косой черты после приёмки. Корневая страница — свеча, студия доступна по `/v4/`. Ссылки предыдущей версии исключены. Вход Vercel ограничивает приглашения. Пока путь гостя не проверен и не санкционирован, набор закрыт.
+
+Допуск требует отдельного подтверждения направления на реальных движениях, трёх серий по 65 с с частотой ответов ≥20 Гц в каждой, оценки пригодных секунд и восстановления. Действуют предел 180 мс и [протокол устройств](../../tests/v42-lab/device/README_RU.txt). HP и Redmi проверяются отдельно. Не использовать позитивную синтетику или Demo как подтверждение на людях. На публичном видео Boxer всё ещё нет подтверждения пяти размеченных окон. Нужны завершённые наблюдаемые траектории обеих рук. Распознавание не измеряет силу, глубину или воздушный поток.
 
 ## До приглашений
 
@@ -15,19 +21,19 @@
 
 ### RU
 
-**A** · Сможешь наклонить пламя движением руки? Попробуй виртуальную свечу в браузере. Без установки и регистрации. Камеру включаешь только ты. Рядом со стартом есть «Демо без камеры».
+**A** · Сможешь наклонить пламя движением руки вперёд? Попробуй виртуальную свечу в браузере. Без установки и регистрации. Камеру включаешь только ты. Рядом со стартом есть «Демо без камеры».
 
 **B** · Попробуй трижды вызвать отклик свечи. Три отдельных движения, в своём темпе. Установка и регистрация не нужны. Камера по желанию. Рядом со стартом есть «Демо без камеры».
 
-`https://svecha-v4-preview-git-astra-svecha-v43-first-res-7c25fe-himoya1.vercel.app/?lang=ru`
+`{PREVIEW}/?lang=ru`
 
 ### UZ · lotin
 
-**A** · Qo‘l harakati bilan alangani og‘dira olasizmi? Brauzerda virtual shamni sinab ko‘ring. O‘rnatish va ro‘yxatdan o‘tish shart emas. Kamerani o‘zingiz yoqasiz. Boshlash tugmasi yonida «Kamerasiz namoyish» bor.
+**A** · Qo‘lni oldinga uzatib, alangani og‘dira olasizmi? Brauzerda virtual shamni sinab ko‘ring. O‘rnatish va ro‘yxatdan o‘tish shart emas. Kamerani o‘zingiz yoqasiz. Boshlash tugmasi yonida «Kamerasiz namoyish» bor.
 
 **B** · Qo‘lingizni uch marta harakatlantiring. Sham alangasi har safar javob beradimi? O‘zingizga qulay sur’atni tanlang. O‘rnatish va ro‘yxatdan o‘tish shart emas. Kamera ixtiyoriy. Boshlash tugmasi yonida «Kamerasiz namoyish» bor.
 
-`https://svecha-v4-preview-git-astra-svecha-v43-first-res-7c25fe-himoya1.vercel.app/?lang=uz`
+`{PREVIEW}/?lang=uz`
 
 ### EN
 
@@ -35,7 +41,7 @@
 
 **B** · Can you make the candle respond three times? Try three separate movements at your own pace. No installation or account needed. The camera is optional. Find “Camera-free demo” next to Start.
 
-`https://svecha-v4-preview-git-astra-svecha-v43-first-res-7c25fe-himoya1.vercel.app/?lang=en`
+`{PREVIEW}/?lang=en`
 
 ## Что отмечать
 

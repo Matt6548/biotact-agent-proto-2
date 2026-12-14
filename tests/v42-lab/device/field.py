@@ -44,8 +44,8 @@ def main():
         print("Verified SHA256SUMS.txt")
     source = root / "dist"
     html = (source / "index.html").read_text(encoding="utf8")
-    if "SVECHA Original V4.3" not in html:
-        raise SystemExit("Expected a V4.3 candidate")
+    if "SVECHA Original V4.4" not in html:
+        raise SystemExit("Expected a V4.4 candidate")
     spec = importlib.util.spec_from_file_location("portable", root / "PORTABLE_SERVER.py")
     server = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(server)

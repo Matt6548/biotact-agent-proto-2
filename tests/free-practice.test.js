@@ -28,7 +28,9 @@ function frame(t, x, { fps = 30, occluded = false } = {}) {
   if (occluded) landmarks[15].visibility = .05;
   worldLandmarks[11] = { x: -.25, y: .2, z: 0 };
   worldLandmarks[12] = { x: .25, y: .2, z: 0 };
-  worldLandmarks[15] = { x, y: .2, z: 0 };
+  worldLandmarks[23] = { x: -.16, y: .68, z: 0 };
+  worldLandmarks[24] = { x: .16, y: .68, z: 0 };
+  worldLandmarks[15] = { x: -.25, y: .2, z: -.15-x };
   worldLandmarks[16] = { x: 0, y: .2, z: 0 };
   return { landmarks, worldLandmarks, timestampMs: t, fps };
 }

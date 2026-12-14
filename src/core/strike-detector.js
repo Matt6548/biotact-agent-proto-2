@@ -1,3 +1,4 @@
+import { forwardTravel } from "./body-direction.js";
 import { straightnessScore } from "./motion-model.js";
 
 const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
@@ -31,10 +32,15 @@ export class StrikeDetector {
     this.peakSpeed = 0;
     this.path = [];
     this.lastPoint = null;
+    this.lastBody = null;
+    this.bodyStart = null;
+    this.stanceIssue = null;
+    this.directionMetrics = null;
     this.startReach = null;
   }
 
-  update({ t, speed, point, origin = null }) {
+  update({ t, speed, point, origin = null, bodyPoint = null }) {
+    this.directionMetrics = null;
     const { startSpeed, releaseSpeed, minPeakSpeed, minDurationMs, maxDurationMs, refractoryMs,
       minDisplacement, minStraightness, minExtension } = this.config;
     if (!Number.isFinite(t) || !Number.isFinite(speed) || speed < 0 || !validPoint(point)) {
@@ -43,12 +49,16 @@ export class StrikeDetector {
     }
 
     const precedingPoint = this.lastPoint;
+    const precedingBody = this.lastBody;
+    this.lastBody = bodyPoint;
     this.lastPoint = point;
 
     if (!this.active) {
       if (speed >= startSpeed && t - this.lastStrikeAt >= refractoryMs) {
         this.active = true;
         this.startedAt = t;
+        this.bodyStart = precedingBody ?? bodyPoint;
+        this.stanceIssue = this.bodyStart?.stance || bodyPoint?.stance;
         this.peakSpeed = speed;
         this.path = precedingPoint ? [precedingPoint, point] : [point];
         this.startReach = validPoint(origin) ? distance(point, origin) : null;
@@ -56,6 +66,7 @@ export class StrikeDetector {
       return null;
     }
 
+    this.stanceIssue ||= bodyPoint?.stance;
     this.peakSpeed = Math.max(this.peakSpeed, speed);
     this.path.push(point);
     const durationMs = t - this.startedAt;
@@ -73,9 +84,18 @@ export class StrikeDetector {
       const straightness = straightnessScore(this.path);
       const extension = this.startReach !== null && validPoint(origin)
         ? distance(point, origin) - this.startReach : null;
-      const detected = this.peakSpeed >= minPeakSpeed && durationMs >= minDurationMs &&
+      const enoughMotion = this.peakSpeed >= minPeakSpeed && durationMs >= minDurationMs &&
         displacement >= minDisplacement && straightness >= minStraightness &&
         (extension === null || extension >= minExtension);
+      // Only the generic low-level detector supports point-only inputs.
+      // LiveTrainingAnalyzer requires the body frame on every accepted sample.
+      if (enoughMotion && this.bodyStart && bodyPoint)
+        this.directionMetrics = forwardTravel(this.bodyStart,bodyPoint,minDisplacement);
+      if (this.directionMetrics && this.stanceIssue) {
+        this.directionMetrics.ok = false;
+        this.directionMetrics.reason = this.stanceIssue;
+      }
+      const detected = enoughMotion && ((!this.bodyStart && !bodyPoint) || this.directionMetrics?.ok);
       const event = {
         detected,
         t,

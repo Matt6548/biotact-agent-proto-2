@@ -62,7 +62,11 @@ test("positive synthetic motion crosses the real analyzer, loses pose and stores
       for (const x of positions) {
         const landmarks = Array(33).fill(null), worldLandmarks = Array(33).fill(null);
         for (const i of [11,12,13,14,15,16,23,24]) landmarks[i]={x:.5,y:.5,z:0,visibility:.98};
-        for (const [i,v] of [[11,-.25],[12,.25],[15,x],[16,0]]) worldLandmarks[i]={x:v,y:.2,z:0};
+        for(const [i,x] of [[11,-.25],[12,.25],[23,-.16],[24,.16]])
+          worldLandmarks[i]={x,y:i < 20 ? .2 : .68,z:0};
+        worldLandmarks[15]={x:-.25,y:.2,z:-.15};
+        worldLandmarks[16]={x:.25,y:.2,z:-.15};
+        worldLandmarks[15].z-=x;
         window.reply({landmarks,worldLandmarks,timestampMs:t});
         t+=33;
       }

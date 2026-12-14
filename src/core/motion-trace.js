@@ -1,5 +1,6 @@
 const LANDMARK_INDICES=[11,12,13,14,15,16,23,24];
 const WORLD_INDICES=[15,16];
+const BODY_INDICES=[11,12,15,16,23,24];
 
 function compactPoint(point){
   if(!point)return null;
@@ -22,7 +23,10 @@ export function compactPoseFrame({landmarks,worldLandmarks,timestampMs,fps}={}){
   if(!landmarks||!worldLandmarks)return null;
   const l={},w={};
   for(const index of LANDMARK_INDICES)l[index]=compactPoint(landmarks[index]);
-  for(const index of WORLD_INDICES)w[index]=compactPoint(worldLandmarks[index]);
+  // Opt-in local engineering replay only. Legacy wrist-only traces still
+  // import but cannot establish the new direction of a reach.
+  const indices=BODY_INDICES.every(i=>worldLandmarks[i])?BODY_INDICES:WORLD_INDICES;
+  for(const index of indices)w[index]=compactPoint(worldLandmarks[index]);
   return{
     t:Math.round(Number(timestampMs)||0),
     fps:Math.max(0,Math.round(Number(fps)||0)),
@@ -131,7 +135,7 @@ export function validateMotionTrace(trace){
        !Number.isSafeInteger(frame.t)||frame.t<0||
        !Number.isInteger(frame.fps)||frame.fps<0||frame.fps>1000||
        !validPointMap(frame.l,LANDMARK_INDICES)||
-       !validPointMap(frame.w,WORLD_INDICES)){
+       !(validPointMap(frame.w,WORLD_INDICES)||validPointMap(frame.w,BODY_INDICES))){
       return{ok:false,reason:"invalid-frame"};
     }
     if(frame.t<previousT)return{ok:false,reason:"nonmonotonic-timestamps"};

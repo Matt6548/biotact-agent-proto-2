@@ -86,7 +86,7 @@
       return {start:t,side,matching:events.filter(e=>e.side===side).length,events:events.length};
     });
     // No automatic truth labels: the operator must verify that the cue was followed.
-    const summary={version:"V4.3",build:fieldBuild,protocol:2,reason,profile:r.profile,
+    const summary={version:"V4.4",build:fieldBuild,protocol:2,reason,profile:r.profile,
       measuredSeconds:complete?65:Math.min(65,Math.max(0,Math.floor((performance.now()-r.start)/1000))),
       hz:complete?Number((count("results")/65).toFixed(3)):null,p95ms:p95,
       secondsAt20:passSeconds("results"),secondsAdmitted20:passSeconds("admitted"),

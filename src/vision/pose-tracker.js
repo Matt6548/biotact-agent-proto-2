@@ -1,3 +1,4 @@
+import { SourceGate } from './source-pacing.js';
 import {boundedInputSize} from './input-size.js';
 // Anchor the studio's sampling clock to deadlines, so late camera callbacks do not
 // shift every later deadline. Missed periods never accumulate a burst of work.
@@ -7,7 +8,7 @@ export function nextSampleDeadline(previous, now, interval) {
 }
 
 export class PoseTracker {
-  constructor({ video, onResult, onStatus, workerFactory = null, workerInit = {}, maxInputEdge = null, alignFramePacing = false }) {
+  constructor({ video, onResult, onStatus, workerFactory = null, workerInit = {}, maxInputEdge = null, alignFramePacing = false, sourcePacing = false }) {
     this.video = video;
     this.onResult = onResult;
     this.onStatus = onStatus;
@@ -23,6 +24,7 @@ export class PoseTracker {
     this.lastSentAt = 0;
     this.minFrameIntervalMs = 1000 / 30;
     this.alignFramePacing = alignFramePacing;
+    this.sourceClock = sourcePacing ? new SourceGate() : null;
     this.nextDue = null;
     this.frameTimes = [];
     this.busySkipTimes = [];
@@ -94,6 +96,7 @@ export class PoseTracker {
     const stream=this.stream;
     stream?.getTracks().forEach((track) => track.stop());
     this.stream = null;
+    if (this.sourceClock) this.sourceClock = new SourceGate();
     this.nextDue = null;
     // A late stop from an older controller must not detach a replacement stream.
     if (stream && this.video?.srcObject===stream) this.video.srcObject = null;
@@ -169,11 +172,13 @@ export class PoseTracker {
     if (!this.running) return;
     const generation=this.generation;
 
-    const callback = async () => {
+    const callback = async (_, metadata) => {
       if (!this.running || generation!==this.generation) return;
       const now = performance.now();
       const videoReady = this.video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA;
-      const due = this.alignFramePacing
+      const due = this.sourceClock
+        ? this.sourceClock.due((metadata?.mediaTime ?? this.video.currentTime) * 1000, now)
+        : this.alignFramePacing
         ? this.nextDue === null || now + 2 >= this.nextDue
         : now - this.lastSentAt >= this.minFrameIntervalMs;
 
@@ -187,15 +192,18 @@ export class PoseTracker {
           }
           this.lastSentAt = now;
           this.frameBusy = true;
+          let bitmap;
           try {
             const size=boundedInputSize(this.video.videoWidth,this.video.videoHeight,this.maxInputEdge);
-            const bitmap = size ? await createImageBitmap(this.video,size) : await createImageBitmap(this.video);
+            bitmap = size ? await createImageBitmap(this.video,size) : await createImageBitmap(this.video);
             if (!this.running || generation!==this.generation || !this.worker) {
               bitmap.close?.();
               return;
             }
             this.worker.postMessage({ type: "frame", bitmap, timestampMs: now }, [bitmap]);
+            this.sourceClock?.sent(performance.now());
           } catch (error) {
+            bitmap?.close?.();
             if (generation!==this.generation) return;
             this.frameBusy = false;
             if (this.running) this.onStatus?.({ state: "error", message: String(error?.message || error) });

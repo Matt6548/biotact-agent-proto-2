@@ -1,0 +1,36 @@
+name: SVECHA V4.4 cadence and direction lab
+on:
+  pull_request:
+    branches: [bosh/v43-review-fixes-20261214]
+permissions:
+  contents: read
+jobs:
+  matched:
+    name: Pose 65 s · four matched arms · repeat ${{ matrix.repeat }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        repeat: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-fund --no-audit
+      - run: node --test tests/v44-lab/timing/quality.test.mjs
+      - run: npx playwright install --with-deps chromium
+      - name: Frozen PR 50 · CPU Pose · baseline, source, direction and joint overlay
+        run: bash tests/v44-lab/timing/run.sh ${{ matrix.repeat }} numeric
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v44-pose-timing-${{ matrix.repeat }}
+          path: numeric/**/*.json
+          if-no-files-found: error
+          retention-days: 14

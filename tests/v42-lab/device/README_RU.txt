@@ -1,4 +1,4 @@
-СВЕЧА V4.3 • КОМПЛЕКТ CODEX / HP / REDMI
+СВЕЧА V4.4 • КОМПЛЕКТ CODEX / HP / REDMI
 Только после отдельного согласования Азамата на испытания устройства.
 
 Обычный запуск — в разрешённом Preview из отчёта №48. Для измерений HP
@@ -8,9 +8,9 @@
 экрана, двигайтесь в комфортном темпе. Не компенсируйте задержку усилием.
 
 1. В новом каталоге PowerShell возьмите точный SHA из приёмки №48.
-   git clone https://github.com/Matt6548/biotact-agent-proto-2.git svecha-v43
-   cd svecha-v43
-   git fetch origin refs/pull/49/head
+   git clone https://github.com/Matt6548/biotact-agent-proto-2.git svecha-v44
+   cd svecha-v44
+   git fetch origin refs/heads/astra/svecha-v44-body-direction-20261214
    git switch --detach FETCH_HEAD
    git rev-parse HEAD
    Сверьте вывод с проверяемым SHA до сборки.

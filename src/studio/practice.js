@@ -7,7 +7,7 @@ const maxGapMs = 180; // Same discontinuity boundary as the default Pose analyze
 
 export class StudioInput {
   constructor() {
-    this.analyzer = new LiveTrainingAnalyzer();
+    this.analyzer = new LiveTrainingAnalyzer({positionOnly:true});
   }
 
   read(frame) {
