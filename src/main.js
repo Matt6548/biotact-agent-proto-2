@@ -108,10 +108,11 @@ root.innerHTML=`
       <div role="status" id="practice-summary" hidden></div>
       <div id="gesture-guide">
         <svg viewBox="0 0 80 42" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-          <path d="M12 15 Q37 -4 68 15 M57 15 L68 15 L64 5 M68 24 Q39 44 12 24 M16 34 L12 24 L23 24" />
-          <circle cx="12" cy="15" r="4" fill="currentColor"/>
+          <circle cx="32" cy="9" r="7"/>
+          <path d="M15 38V29Q15 20 24 20H40L48 24M23 29V38M40 37L50 33"/>
+          <circle cx="57" cy="27" r="9"/><circle cx="57" cy="27" r="14" opacity=".5" stroke-dasharray="3 4"/>
         </svg>
-        <p>Покажи плечи и обе руки. Выведи одну руку вперёд и плавно верни.</p>
+        <p>Встань лицом к камере. Покажи руки и корпус до бёдер. Выведи руку вперёд от плеча и плавно верни.</p>
       </div>
     </div>
 
@@ -269,6 +270,7 @@ const monitor = root.querySelector(".practice-monitor");
 const demoStrip = root.querySelector(".flame-demo");
 let progress = new OriginalProgress();
 let lastGuidance = "";
+let reachHintUntil = -Infinity;
 let lastMonitorUpdate = -Infinity;
 try { budgetChoice.checked = localStorage.getItem("svecha.original.budget") === "true"; } catch {}
 budgetChoice.onchange = () => {
@@ -380,7 +382,7 @@ function showCameraIssue(error) {
 const practiceOptions={video,onUpdate:updateFreePracticeLive,onStatus:setCameraStatus};
 const freePractice=handFieldMode?createHandForwardPractice({...practiceOptions,delegate:"CPU"}):new FreePracticeCameraController({
   ...practiceOptions,
-  trackerFactory: options => new PoseTracker({...options, workerInit: originalWorkerOptions(target)}),
+  trackerFactory: options => new PoseTracker({...options, sourcePacing: true, workerInit: originalWorkerOptions(target)}),
 });
 if(handFieldMode){
   // Pose trace format does not support hands. Keep only aggregate device report.
@@ -567,6 +569,7 @@ function updatePrimary(){
   else if (cameraStarted && cameraCard.dataset.pose === "stalled") status = t("Нет новых кадров. Перезапусти камеру.");
   else if (cameraStarted && cameraCard.dataset.pose !== "ready")
     status = handFieldMode ? "Покажи одну кисть" : (lastGuidance || t("Поправь положение"));
+  else if (cameraStarted && !handFieldMode && cameraCard.dataset.reach === "adjust") status = lastGuidance;
   else if (cameraStarted) status = t("Свободная тренировка");
   if (practiceStatus.hasAttribute("data-warning") !== !!cameraIssue)
     practiceStatus.toggleAttribute("data-warning", !!cameraIssue);
@@ -688,6 +691,7 @@ function setCameraStatus({state,message,delegate}){
     updatePrimary();
   }else if(state==="starting"){
     lastSummaryReason = t(summaryHint());
+    reachHintUntil = -Infinity;
     poseReady=false;
     setupState.textContent=t("Запрашиваем доступ к камере…");
     updatePrimary();
@@ -824,7 +828,14 @@ function updateFreePracticeLive({frame,analysis,strike,response,state,strikeCoun
       lastMonitorUpdate = now;
     }
     drawPose(frame.landmarks);
-    const reasons = analysis.quality.reasons;
+    // A well-tracked sideways reach is still valid tracking time. Show
+    // the correction separately without creating a hit or changing the rate.
+    if (!analysis.quality.ok || strike) reachHintUntil = -Infinity;
+    else if (analysis.directionReason === "not-forward") reachHintUntil = now + 1800;
+    const reach = analysis.directionReason || (now < reachHintUntil ? "not-forward" : null);
+    const reasons = analysis.quality.ok && reach ? [reach] : analysis.quality.reasons;
+    const reachState = reach ? "adjust" : "idle";
+    if (cameraCard.dataset.reach !== reachState) cameraCard.dataset.reach = reachState;
     lastSummaryReason = t(summaryHint(reasons, progress.status(now), target.dataset.rendererKind === "fallback"));
     const hint = originalHint(reasons, progress.status(now), target.dataset.rendererKind === "fallback");
     lastGuidance = t(hint);
@@ -934,6 +945,7 @@ async function startCameraFlow(){
   liveCount.textContent = "0";
   liveRate.textContent = "—";
   lastGuidance = "";
+  reachHintUntil = -Infinity;
   lastMonitorUpdate = -Infinity;
   const generation = ++cameraGeneration;
   trainingSessionReview.reset();
@@ -980,6 +992,7 @@ function startRound({simulation=false}={}){
 function showPausedCamera(){
   progress.interrupt();
   lastGuidance = "";
+  reachHintUntil = -Infinity;
   liveRate.textContent = fpsEl.textContent = "—";
   qualityEl.textContent = "—";
   lastMonitorUpdate = -Infinity;
@@ -1063,12 +1076,11 @@ stopCamera.addEventListener("click", () => {
   primaryAction.focus({preventScroll:true});
 });
 window.addEventListener("pagehide", () => {
-  if (!candleRenderer) return;
   ++sceneGeneration;
   endPractice();
   clearTimeout(relightTimer);
   clearTimeout(hitTimer);
-  candleRenderer.dispose();
+  candleRenderer?.dispose();
   candleRenderer = null;
 });
 window.addEventListener("pageshow", (event) => {

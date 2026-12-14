@@ -14,6 +14,7 @@ on:
       - astra/svecha-v41-original-20261210
       - astra/svecha-v42-advanced-20261212
       - astra/svecha-v43-first-response-20261213
+      - bosh/v43-review-fixes-20261214
 
 permissions:
   contents: read

@@ -1,7 +1,7 @@
 name: SVECHA V4.2 measured cadence
 on:
   pull_request:
-    branches: [astra/svecha-v41-original-20261210, astra/svecha-v42-advanced-20261212]
+    branches: [astra/svecha-v41-original-20261210, astra/svecha-v42-advanced-20261212, bosh/v43-review-fixes-20261214]
 permissions:
   contents: read
 jobs:
@@ -65,6 +65,8 @@ jobs:
         run: |
           mkdir -p test-results/v43
           node tests/v42-lab/movement.mjs test-results/v43/movement.json
+          node tests/bosh-v43/direction-probe.mjs . test-results/v43/direction.json
+          node tests/v44-lab/holdout.mjs . test-results/v43/holdout.json
       - name: Check the live counter, journal row, totals and stored values
         shell: bash
         run: |
@@ -73,7 +75,7 @@ jobs:
           trap 'kill "$pid" 2>/dev/null || true' EXIT
           node tests/v42-lab/journal.mjs http://127.0.0.1:4319 test-results/v43/clock.json
       - name: First visit, denial, demo and keyboard retry in RU, UZ and EN
-        if: github.base_ref == 'astra/svecha-v42-advanced-20261212'
+        if: github.base_ref == 'astra/svecha-v42-advanced-20261212' || github.base_ref == 'bosh/v43-review-fixes-20261214'
         run: |
           python3 PORTABLE_SERVER.py --root dist --host 127.0.0.1 --port 4313 > /tmp/entry.log 2>&1 &
           pid=$!

@@ -1,3 +1,4 @@
+import { torsoFrame } from "../core/body-direction.js";
 import { SpeedCalibration } from "../core/calibration.js";
 import { averageVisibility, inFrameRatio, qualityGate, RollingMedian, velocityBetween } from "../core/motion-model.js";
 import { StrikeDetector } from "../core/strike-detector.js";
@@ -12,7 +13,8 @@ function hasPoint(point){
 }
 
 export class LiveTrainingAnalyzer{
-  constructor(){
+  constructor({positionOnly=false}={}){
+    this.positionOnly=positionOnly;
     this.detectors={left:new StrikeDetector(),right:new StrikeDetector()};
     this.previous={left:null,right:null};
     this.speedFilters={left:new RollingMedian(3),right:new RollingMedian(3)};
@@ -61,7 +63,7 @@ export class LiveTrainingAnalyzer{
     return true;
   }
 
-  analyze({landmarks,worldLandmarks,timestampMs,fps}){
+  analyze({landmarks,worldLandmarks,timestampMs,fps,diagnostics}){
     if(!landmarks||!worldLandmarks){
       this.resetMotionState();
       return{
@@ -96,6 +98,17 @@ export class LiveTrainingAnalyzer{
         quality.ok=false;
         quality.reasons.push("tracking-gap");
       }
+    }
+
+    const age=diagnostics?.frameToResultMs;
+    if(age!=null && (!Number.isFinite(age)||age<0||age>MAX_TRACKING_GAP_MS)){
+      quality.ok=false;
+      quality.reasons.push("stale-frame");
+    }
+    const body=this.positionOnly?{}:torsoFrame(worldLandmarks,landmarks);
+    if(body.reason){
+      quality.ok=false;
+      quality.reasons.push(body.reason);
     }
 
     if(missingWrist){
@@ -149,6 +162,7 @@ export class LiveTrainingAnalyzer{
         profile:this.profile,
         trackingReset:false,
         trackingPrimed:true,
+        directionReason:body.stance,
       };
     }
 
@@ -168,11 +182,11 @@ export class LiveTrainingAnalyzer{
 
     if(this.calibration.active)this.calibration.add(maxWristSpeed);
 
-    const leftStrike=this.calibration.active?null:this.detectors.left.update({
-      t:timestampMs,speed:leftSpeed,point:leftPoint,origin:worldLandmarks[KEY.leftShoulder],
+    const leftStrike=this.positionOnly||this.calibration.active?null:this.detectors.left.update({
+      t:timestampMs,speed:leftSpeed,point:leftPoint,bodyPoint:body.project(leftPoint,worldLandmarks[KEY.leftShoulder]),origin:worldLandmarks[KEY.leftShoulder],
     });
-    const rightStrike=this.calibration.active?null:this.detectors.right.update({
-      t:timestampMs,speed:rightSpeed,point:rightPoint,origin:worldLandmarks[KEY.rightShoulder],
+    const rightStrike=this.positionOnly||this.calibration.active?null:this.detectors.right.update({
+      t:timestampMs,speed:rightSpeed,point:rightPoint,bodyPoint:body.project(rightPoint,worldLandmarks[KEY.rightShoulder]),origin:worldLandmarks[KEY.rightShoulder],
     });
 
     this.previous.left=leftPoint;
@@ -186,6 +200,8 @@ export class LiveTrainingAnalyzer{
     // Do not count the second arm or a trailing release as a separate strike.
     const strike=candidate&&timestampMs-this.lastEmittedAt>=300?candidate:null;
     if(strike)this.lastEmittedAt=timestampMs;
+    const directionMetrics=this.calibration.active?null:
+      (this.detectors[strike?.hand ?? "left"].directionMetrics ?? this.detectors.right.directionMetrics);
 
     return{
       quality,
@@ -198,6 +214,8 @@ export class LiveTrainingAnalyzer{
         maxWristSpeed
       },
       strike,
+      directionMetrics,
+      directionReason:body.stance || (directionMetrics && !directionMetrics.ok ? directionMetrics.reason ?? "not-forward" : null),
       calibrating:this.calibration.active,
       profile:this.profile,
       trackingReset:false,

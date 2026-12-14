@@ -12,7 +12,11 @@ function poseFrame({t,wristX,fps=30}){
     landmarks[index]={x:.5,y:.5,z:0,visibility:.96};
   }
 
-  worldLandmarks[15]={x:wristX,y:.2,z:0,visibility:.96};
+  worldLandmarks[11]={x:-.25,y:.2,z:0};
+  worldLandmarks[12]={x:.25,y:.2,z:0};
+  worldLandmarks[23]={x:-.16,y:.68,z:0};
+  worldLandmarks[24]={x:.16,y:.68,z:0};
+  worldLandmarks[15]={x:-.25,y:.2,z:-.15-wristX,visibility:.96};
   worldLandmarks[16]={x:0,y:.2,z:0,visibility:.96};
 
   return{landmarks,worldLandmarks,timestampMs:t,fps};

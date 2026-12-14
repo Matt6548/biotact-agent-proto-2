@@ -90,6 +90,11 @@ export function originalHint(reasons, status, lightweight) {
     ? "Меньше 20 Гц. Закрой лишние приложения."
     : "Меньше 20 Гц. Попробуй лёгкую сцену.";
   if (reasons.includes("low-frame-rate")) return "Проверяем частоту кадров…";
+  if (reasons.includes("stale-frame")) return "Кадр запоздал. Дождись устойчивого отслеживания.";
+  if (reasons.includes("body-geometry")) return "Покажи камере оба плеча и бёдра.";
+  if (reasons.includes("stand-upright")) return "Выпрямись и выведи руку вперёд от плеча.";
+  if (reasons.includes("face-camera")) return "Повернись лицом к камере.";
+  if (reasons.includes("not-forward")) return "Выведи руку прямо вперёд от плеча.";
   if (reasons.length) return "Восстанавливаем отслеживание…";
   return "Всё готово · двигайся свободно";
 }
