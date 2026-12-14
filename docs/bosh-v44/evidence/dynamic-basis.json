@@ -1,0 +1,696 @@
+{
+  "scope": "Synthetic direct FreePracticeEngine audit. Dynamic rigid transforms do not establish physical-camera accuracy. Rear-facing poses are outside the stated supported stance and are already disclosed as a limitation.",
+  "sha": "af7d501f61a7578c6d44c7e695fb9d681b962ac4",
+  "supportedCases": 26,
+  "supportedFailures": 0,
+  "unsupportedCases": 4,
+  "result": [
+    {
+      "case": "front",
+      "hand": "left",
+      "expected": 1,
+      "unsupported": false,
+      "valid": 12,
+      "total": 12,
+      "hits": 1,
+      "events": [
+        {
+          "index": 9,
+          "detected": true,
+          "t": 1297,
+          "durationMs": 165,
+          "peakSpeed": 2.4242424242424248,
+          "straightness": 1,
+          "displacement": 0.32000000000000006,
+          "extension": 0.24000000000000005,
+          "sampleCount": 7,
+          "confidence": 0.9203856749311294,
+          "hand": "left"
+        }
+      ],
+      "direction": [
+        {
+          "index": 9,
+          "advance": 0.32000000000000006,
+          "transverse": 0,
+          "ok": true
+        }
+      ],
+      "reasons": []
+    },
+    {
+      "case": "front",
+      "hand": "right",
+      "expected": 1,
+      "unsupported": false,
+      "valid": 12,
+      "total": 12,
+      "hits": 1,
+      "events": [
+        {
+          "index": 9,
+          "detected": true,
+          "t": 1297,
+          "durationMs": 165,
+          "peakSpeed": 2.4242424242424248,
+          "straightness": 1,
+          "displacement": 0.32000000000000006,
+          "extension": 0.24000000000000005,
+          "sampleCount": 7,
+          "confidence": 0.9203856749311294,
+          "hand": "right"
+        }
+      ],
+      "direction": [
+        {
+          "index": 9,
+          "advance": 0.32000000000000006,
+          "transverse": 0,
+          "ok": true
+        }
+      ],
+      "reasons": []
+    },
+    {
+      "case": "side",
+      "hand": "left",
+      "expected": 0,
+      "unsupported": false,
+      "valid": 12,
+      "total": 12,
+      "hits": 0,
+      "events": [],
+      "direction": [
+        {
+          "index": 9,
+          "advance": 0,
+          "transverse": 0.32000000000000006,
+          "ok": false
+        }
+      ],
+      "reasons": [
+        "not-forward"
+      ]
+    },
+    {
+      "case": "side",
+      "hand": "right",
+      "expected": 0,
+      "unsupported": false,
+      "valid": 12,
+      "total": 12,
+      "hits": 0,
+      "events": [],
+      "direction": [
+        {
+          "index": 9,
+          "advance": 0,
+          "transverse": 0.32000000000000006,
+          "ok": false
+        }
+      ],
+      "reasons": [
+        "not-forward"
+      ]
+    },
+    {
+      "case": "back",
+      "hand": "left",
+      "expected": 0,
+      "unsupported": false,
+      "valid": 12,
+      "total": 12,
+      "hits": 0,
+      "events": [],
+      "direction": [
+        {
+          "index": 9,
+          "advance": -0.32,
+          "transverse": 0,
+          "ok": false
+        }
+      ],
+      "reasons": [
+        "not-forward"
+      ]
+    },
+    {
+      "case": "back",
+      "hand": "right",
+      "expected": 0,
+      "unsupported": false,
+      "valid": 12,
+      "total": 12,
+      "hits": 0,
+      "events": [],
+      "direction": [
+        {
+          "index": 9,
+          "advance": -0.32,
+          "transverse": 0,
+          "ok": false
+        }
+      ],
+      "reasons": [
+        "not-forward"
+      ]
+    },
+    {
+      "case": "up",
+      "hand": "left",
+      "expected": 0,
+      "unsupported": false,
+      "valid": 12,
+      "total": 12,
+      "hits": 0,
+      "events": [],
+      "direction": [
+        {
+          "index": 9,
+          "advance": 0,
+          "transverse": 0.32000000000000006,
+          "ok": false
+        }
+      ],
+      "reasons": [
+        "not-forward"
+      ]
+    },
+    {
+      "case": "up",
+      "hand": "right",
+      "expected": 0,
+      "unsupported": false,
+      "valid": 12,
+      "total": 12,
+      "hits": 0,
+      "events": [],
+      "direction": [
+        {
+          "index": 9,
+          "advance": 0,
+          "transverse": 0.32000000000000006,
+          "ok": false
+        }
+      ],
+      "reasons": [
+        "not-forward"
+      ]
+    },
+    {
+      "case": "rigid-yaw",
+      "hand": "left",
+      "expected": 0,
+      "unsupported": false,
+      "valid": 12,
+      "total": 12,
+      "hits": 0,
+      "events": [],
+      "direction": [],
+      "reasons": []
+    },
+    {
+      "case": "rigid-yaw",
+      "hand": "right",
+      "expected": 0,
+      "unsupported": false,
+      "valid": 12,
+      "total": 12,
+      "hits": 0,
+      "events": [],
+      "direction": [],
+      "reasons": []
+    },
+    {
+      "case": "rigid-lean",
+      "hand": "left",
+      "expected": 0,
+      "unsupported": false,
+      "valid": 12,
+      "total": 12,
+      "hits": 0,
+      "events": [],
+      "direction": [],
+      "reasons": []
+    },
+    {
+      "case": "rigid-lean",
+      "hand": "right",
+      "expected": 0,
+      "unsupported": false,
+      "valid": 12,
+      "total": 12,
+      "hits": 0,
+      "events": [],
+      "direction": [],
+      "reasons": []
+    },
+    {
+      "case": "rigid-translation",
+      "hand": "left",
+      "expected": 0,
+      "unsupported": false,
+      "valid": 12,
+      "total": 12,
+      "hits": 0,
+      "events": [],
+      "direction": [],
+      "reasons": []
+    },
+    {
+      "case": "rigid-translation",
+      "hand": "right",
+      "expected": 0,
+      "unsupported": false,
+      "valid": 12,
+      "total": 12,
+      "hits": 0,
+      "events": [],
+      "direction": [],
+      "reasons": []
+    },
+    {
+      "case": "front-dynamic-yaw-right",
+      "hand": "left",
+      "expected": 1,
+      "unsupported": false,
+      "valid": 12,
+      "total": 12,
+      "hits": 1,
+      "events": [
+        {
+          "index": 10,
+          "detected": true,
+          "t": 1330,
+          "durationMs": 165,
+          "peakSpeed": 3.360018035329394,
+          "straightness": 0.8516691171256432,
+          "displacement": 0.3465013365770003,
+          "extension": 0.16000000000000003,
+          "sampleCount": 7,
+          "confidence": 0.948084190993975,
+          "hand": "left"
+        }
+      ],
+      "direction": [
+        {
+          "index": 10,
+          "advance": 0.2400000000000001,
+          "transverse": 1.3877787807814457e-17,
+          "ok": true
+        }
+      ],
+      "reasons": []
+    },
+    {
+      "case": "front-dynamic-yaw-right",
+      "hand": "right",
+      "expected": 1,
+      "unsupported": false,
+      "valid": 12,
+      "total": 12,
+      "hits": 1,
+      "events": [
+        {
+          "index": 10,
+          "detected": true,
+          "t": 1330,
+          "durationMs": 198,
+          "peakSpeed": 4.4946495363257615,
+          "straightness": 0.8702625214739024,
+          "displacement": 0.6063662805563157,
+          "extension": 0.24000000000000005,
+          "sampleCount": 8,
+          "confidence": 0.9545918825158659,
+          "hand": "right"
+        }
+      ],
+      "direction": [
+        {
+          "index": 10,
+          "advance": 0.32000000000000006,
+          "transverse": 2.7755575615628914e-17,
+          "ok": true
+        }
+      ],
+      "reasons": []
+    },
+    {
+      "case": "front-dynamic-yaw-left",
+      "hand": "left",
+      "expected": 1,
+      "unsupported": false,
+      "valid": 12,
+      "total": 12,
+      "hits": 1,
+      "events": [
+        {
+          "index": 10,
+          "detected": true,
+          "t": 1330,
+          "durationMs": 198,
+          "peakSpeed": 4.4946495363257615,
+          "straightness": 0.8702625214739024,
+          "displacement": 0.6063662805563157,
+          "extension": 0.24000000000000005,
+          "sampleCount": 8,
+          "confidence": 0.9545918825158659,
+          "hand": "left"
+        }
+      ],
+      "direction": [
+        {
+          "index": 10,
+          "advance": 0.32000000000000006,
+          "transverse": 2.7755575615628914e-17,
+          "ok": true
+        }
+      ],
+      "reasons": []
+    },
+    {
+      "case": "front-dynamic-yaw-left",
+      "hand": "right",
+      "expected": 1,
+      "unsupported": false,
+      "valid": 12,
+      "total": 12,
+      "hits": 1,
+      "events": [
+        {
+          "index": 10,
+          "detected": true,
+          "t": 1330,
+          "durationMs": 165,
+          "peakSpeed": 3.360018035329394,
+          "straightness": 0.8516691171256432,
+          "displacement": 0.3465013365770003,
+          "extension": 0.16000000000000003,
+          "sampleCount": 7,
+          "confidence": 0.948084190993975,
+          "hand": "right"
+        }
+      ],
+      "direction": [
+        {
+          "index": 10,
+          "advance": 0.2400000000000001,
+          "transverse": 1.3877787807814457e-17,
+          "ok": true
+        }
+      ],
+      "reasons": []
+    },
+    {
+      "case": "front-dynamic-pitch",
+      "hand": "left",
+      "expected": 1,
+      "unsupported": false,
+      "valid": 12,
+      "total": 12,
+      "hits": 1,
+      "events": [
+        {
+          "index": 10,
+          "detected": true,
+          "t": 1330,
+          "durationMs": 198,
+          "peakSpeed": 3.9226307575930033,
+          "straightness": 0.9601986560999707,
+          "displacement": 0.5567966583260034,
+          "extension": 0.24000000000000016,
+          "sampleCount": 8,
+          "confidence": 0.9860695296349897,
+          "hand": "left"
+        }
+      ],
+      "direction": [
+        {
+          "index": 10,
+          "advance": 0.3200000000000001,
+          "transverse": 3.469446951953614e-18,
+          "ok": true
+        }
+      ],
+      "reasons": []
+    },
+    {
+      "case": "front-dynamic-pitch",
+      "hand": "right",
+      "expected": 1,
+      "unsupported": false,
+      "valid": 12,
+      "total": 12,
+      "hits": 1,
+      "events": [
+        {
+          "index": 10,
+          "detected": true,
+          "t": 1330,
+          "durationMs": 198,
+          "peakSpeed": 3.9226307575930033,
+          "straightness": 0.9601986560999707,
+          "displacement": 0.5567966583260034,
+          "extension": 0.24000000000000016,
+          "sampleCount": 8,
+          "confidence": 0.9860695296349897,
+          "hand": "right"
+        }
+      ],
+      "direction": [
+        {
+          "index": 10,
+          "advance": 0.3200000000000001,
+          "transverse": 3.469446951953614e-18,
+          "ok": true
+        }
+      ],
+      "reasons": []
+    },
+    {
+      "case": "side-dynamic-yaw",
+      "hand": "left",
+      "expected": 0,
+      "unsupported": false,
+      "valid": 12,
+      "total": 12,
+      "hits": 0,
+      "events": [],
+      "direction": [
+        {
+          "index": 10,
+          "advance": -1.1102230246251565e-16,
+          "transverse": 0.31999999999999995,
+          "ok": false
+        }
+      ],
+      "reasons": [
+        "not-forward"
+      ]
+    },
+    {
+      "case": "side-dynamic-yaw",
+      "hand": "right",
+      "expected": 0,
+      "unsupported": false,
+      "valid": 12,
+      "total": 12,
+      "hits": 0,
+      "events": [],
+      "direction": [
+        {
+          "index": 10,
+          "advance": 5.551115123125783e-17,
+          "transverse": 0.31999999999999995,
+          "ok": false
+        }
+      ],
+      "reasons": [
+        "not-forward"
+      ]
+    },
+    {
+      "case": "back-dynamic-yaw",
+      "hand": "left",
+      "expected": 0,
+      "unsupported": false,
+      "valid": 12,
+      "total": 12,
+      "hits": 0,
+      "events": [],
+      "direction": [
+        {
+          "index": 10,
+          "advance": -0.31999999999999995,
+          "transverse": 1.3877787807814457e-17,
+          "ok": false
+        }
+      ],
+      "reasons": [
+        "not-forward"
+      ]
+    },
+    {
+      "case": "back-dynamic-yaw",
+      "hand": "right",
+      "expected": 0,
+      "unsupported": false,
+      "valid": 12,
+      "total": 12,
+      "hits": 0,
+      "events": [],
+      "direction": [],
+      "reasons": []
+    },
+    {
+      "case": "up-dynamic-yaw",
+      "hand": "left",
+      "expected": 0,
+      "unsupported": false,
+      "valid": 12,
+      "total": 12,
+      "hits": 0,
+      "events": [],
+      "direction": [
+        {
+          "index": 10,
+          "advance": -5.551115123125783e-17,
+          "transverse": 0.32000000000000006,
+          "ok": false
+        }
+      ],
+      "reasons": [
+        "not-forward"
+      ]
+    },
+    {
+      "case": "up-dynamic-yaw",
+      "hand": "right",
+      "expected": 0,
+      "unsupported": false,
+      "valid": 12,
+      "total": 12,
+      "hits": 0,
+      "events": [],
+      "direction": [
+        {
+          "index": 10,
+          "advance": -2.7755575615628914e-17,
+          "transverse": 0.32000000000000006,
+          "ok": false
+        }
+      ],
+      "reasons": [
+        "not-forward"
+      ]
+    },
+    {
+      "case": "rear-facing-forward",
+      "hand": "left",
+      "expected": 0,
+      "unsupported": true,
+      "valid": 12,
+      "total": 12,
+      "hits": 0,
+      "events": [],
+      "direction": [
+        {
+          "index": 9,
+          "advance": -0.32000000000000006,
+          "transverse": 1.1433121957086401e-17,
+          "ok": false
+        }
+      ],
+      "reasons": [
+        "not-forward"
+      ]
+    },
+    {
+      "case": "rear-facing-forward",
+      "hand": "right",
+      "expected": 0,
+      "unsupported": true,
+      "valid": 12,
+      "total": 12,
+      "hits": 0,
+      "events": [],
+      "direction": [
+        {
+          "index": 9,
+          "advance": -0.32000000000000006,
+          "transverse": 1.1433121957086401e-17,
+          "ok": false
+        }
+      ],
+      "reasons": [
+        "not-forward"
+      ]
+    },
+    {
+      "case": "rear-facing-backward",
+      "hand": "left",
+      "expected": 0,
+      "unsupported": true,
+      "valid": 12,
+      "total": 12,
+      "hits": 1,
+      "events": [
+        {
+          "index": 9,
+          "detected": true,
+          "t": 1297,
+          "durationMs": 165,
+          "peakSpeed": 2.4242424242424243,
+          "straightness": 1,
+          "displacement": 0.32,
+          "extension": 0.24,
+          "sampleCount": 7,
+          "confidence": 0.9203856749311294,
+          "hand": "left"
+        }
+      ],
+      "direction": [
+        {
+          "index": 9,
+          "advance": 0.32,
+          "transverse": 1.1433121957086389e-17,
+          "ok": true
+        }
+      ],
+      "reasons": []
+    },
+    {
+      "case": "rear-facing-backward",
+      "hand": "right",
+      "expected": 0,
+      "unsupported": true,
+      "valid": 12,
+      "total": 12,
+      "hits": 1,
+      "events": [
+        {
+          "index": 9,
+          "detected": true,
+          "t": 1297,
+          "durationMs": 165,
+          "peakSpeed": 2.4242424242424243,
+          "straightness": 1,
+          "displacement": 0.31999999999999995,
+          "extension": 0.23999999999999996,
+          "sampleCount": 7,
+          "confidence": 0.9203856749311294,
+          "hand": "right"
+        }
+      ],
+      "direction": [
+        {
+          "index": 9,
+          "advance": 0.31999999999999995,
+          "transverse": 1.1433121957086382e-17,
+          "ok": true
+        }
+      ],
+      "reasons": []
+    }
+  ]
+}

@@ -1,0 +1,47 @@
+{
+  "scope": "Synthetic rotation of the repository trajectory through the unchanged FreePracticeEngine. No model inference or people. This identifies directional invariance, not the cause of a recorded video event.",
+  "sourceSha": "af7d501f61a7578c6d44c7e695fb9d681b962ac4",
+  "rows": [
+    {
+      "direction": "forward",
+      "total": 48,
+      "accepted": 48,
+      "reasons": {},
+      "events": [
+        {
+          "detected": true,
+          "t": 1666.6666666666665,
+          "durationMs": 166.66666666666652,
+          "peakSpeed": 2.4352941176470644,
+          "straightness": 1,
+          "displacement": 0.28817647058823526,
+          "extension": 0.20699999999999996,
+          "sampleCount": 7,
+          "confidence": 0.9075962566844924,
+          "hand": "left"
+        }
+      ]
+    },
+    {
+      "direction": "sideways",
+      "total": 48,
+      "accepted": 48,
+      "reasons": {},
+      "events": []
+    },
+    {
+      "direction": "backward",
+      "total": 48,
+      "accepted": 48,
+      "reasons": {},
+      "events": []
+    },
+    {
+      "direction": "upward",
+      "total": 48,
+      "accepted": 48,
+      "reasons": {},
+      "events": []
+    }
+  ]
+}

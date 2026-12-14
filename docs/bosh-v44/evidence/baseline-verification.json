@@ -1,0 +1,202 @@
+{
+  "date": "2026-12-14",
+  "sourceSha": "af7d501f61a7578c6d44c7e695fb9d681b962ac4",
+  "local": {
+    "node": "24.24.0",
+    "browser": "143.0.7499.0",
+    "unit": {
+      "passed": 219,
+      "failed": 0
+    },
+    "build": "pass",
+    "launch": "pass",
+    "deploymentConfig": "pass",
+    "browserSuite": {
+      "passed": 39,
+      "skipped": 2,
+      "failed": 1,
+      "failure": "One timeout at screenshot after gameplay assertions, smoke.spec.js simulation supports unlimited strikes",
+      "retry": {
+        "passed": 1,
+        "failed": 0,
+        "durationMs": 19053.837,
+        "timeoutChanged": false
+      }
+    },
+    "camera": "synthetic"
+  },
+  "ci": {
+    "general": {
+      "run": 49230918051,
+      "unitPass": 219,
+      "browserPass": 40,
+      "browserSkip": 2
+    },
+    "pose": {
+      "run": 49230918064,
+      "pass": 6
+    },
+    "clips": {
+      "run": 49230918134,
+      "rows": 28,
+      "errors": 0,
+      "motionVariantsPassed": 4,
+      "boxingWindowsPassed": 0,
+      "boxingWindowsTotal": 5
+    }
+  },
+  "deployment": {
+    "url": "https://svecha-v4-preview-gk8cr71vm-himoya1.vercel.app",
+    "id": "dpl_A6uitki93E382MuSAyYzbH2zQEfg",
+    "state": "READY",
+    "target": "preview",
+    "head": "af7d501f61a7578c6d44c7e695fb9d681b962ac4",
+    "routes": [
+      {
+        "path": "/",
+        "status": 200
+      },
+      {
+        "path": "/v4/",
+        "status": 200
+      }
+    ],
+    "assets": [
+      {
+        "path": "assets/candle-renderer-D8fEcTdC.js",
+        "status": 200,
+        "sha256": "cf88bb0a8a86ab91b390901769e52ed029a555acdf66cda44744f914c230b4c5",
+        "bytes": 593248,
+        "match": true
+      },
+      {
+        "path": "assets/candle-target-2tGjooIG.js",
+        "status": 200,
+        "sha256": "8cbe3d82516aea56243f15b28995dfdee3d9616a4d37191a4ed27977d13f5e25",
+        "bytes": 328,
+        "match": true
+      },
+      {
+        "path": "assets/hand-worker-CP7rQNGP.js",
+        "status": 200,
+        "sha256": "4c621ce35723bdef886ff6f1f6c3ee94f17bb2fe7afd6b3ce1aa0044e819b0ab",
+        "bytes": 4440,
+        "match": true
+      },
+      {
+        "path": "assets/index-BLBKLqcK.js",
+        "status": 200,
+        "sha256": "b73445dc8615e8c3f25e473021a6703f144ac441ae3c10035e79795170f1f8f8",
+        "bytes": 93817,
+        "match": true
+      },
+      {
+        "path": "assets/index-BsQZ6sUH.css",
+        "status": 200,
+        "sha256": "170670e2d222746c53c5dcabb81ea0847278480c43e26ac5660c4238cce60a94",
+        "bytes": 43470,
+        "match": true
+      },
+      {
+        "path": "assets/index-CmS7oDRx.css",
+        "status": 200,
+        "sha256": "eaf099d0540c11ad317a18f038687d270ae1c1b585b471307c81d86cef637205",
+        "bytes": 8189,
+        "match": true
+      },
+      {
+        "path": "assets/index-w8hHE7kq.js",
+        "status": 200,
+        "sha256": "5d870c8cf50ea58144f0b864ba81a628c71525b1ea62f518d99f3f1b09307226",
+        "bytes": 15468,
+        "match": true
+      },
+      {
+        "path": "assets/pose-worker-D6wiMpzf.js",
+        "status": 200,
+        "sha256": "3a194076959f9f430e1ae302eb70d0ca1a4354bcbc5f685c65479b4cc75b0b07",
+        "bytes": 3177,
+        "match": true
+      },
+      {
+        "path": "assets/preload-helper-B6M5twlE.js",
+        "status": 200,
+        "sha256": "12587257ff98c5afbbad6049356bcb0fd58c18f1697c6ec080271d5f4fb2a73d",
+        "bytes": 17579,
+        "match": true
+      },
+      {
+        "path": "assets/vision_bundle-CR4qhQbr.js",
+        "status": 200,
+        "sha256": "9f94ab33a1d420cde867099a964c076a9ab207da01b7f8e26c448b809b66ec4d",
+        "bytes": 134830,
+        "match": true
+      },
+      {
+        "path": "assets/vision_bundle-CsJMtQe0.js",
+        "status": 200,
+        "sha256": "edabc14639ab3032f4428e59c3d3d3f6531aa35dc9f2691a85625bf7d768eed9",
+        "bytes": 134830,
+        "match": true
+      }
+    ],
+    "hiddenRoutes": [
+      {
+        "path": "/field.js",
+        "status": 404
+      },
+      {
+        "path": "/tests/v44-lab/clips/",
+        "status": 404
+      },
+      {
+        "path": "/docs/v44/README.md",
+        "status": 404
+      }
+    ]
+  },
+  "performance": {
+    "scope": "Exact-SHA GitHub CPU Pose logs on static licensed lab input, three65s series. Independently read, not rerun as physical devices.",
+    "rows": [
+      {
+        "job": 151454402104,
+        "repeat": 1,
+        "hz": 25.971789316352986,
+        "readyHz": 16.330396834793884,
+        "secondsReadyAt20": 27,
+        "ageP95": 33.31500000000233,
+        "maxPending": 1,
+        "late": 0,
+        "external": 0
+      },
+      {
+        "job": 151454402454,
+        "repeat": 2,
+        "hz": 15.69623646987491,
+        "readyHz": 0,
+        "secondsReadyAt20": 0,
+        "ageP95": 45.57500000001164,
+        "maxPending": 1,
+        "late": 0,
+        "external": 0
+      },
+      {
+        "job": 151454402521,
+        "repeat": 3,
+        "hz": 15.490784711978607,
+        "readyHz": 0,
+        "secondsReadyAt20": 0,
+        "ageP95": 48.53999999992084,
+        "maxPending": 1,
+        "late": 0,
+        "external": 0
+      }
+    ]
+  },
+  "limits": [
+    "No physical HP or Redmi camera test.",
+    "UI test inputs and clocks are controlled.",
+    "Motion4/4 is four variants of one negative video, not four people or accuracy samples.",
+    "Back-facing orientation remains outside the documented frontal stance."
+  ]
+}

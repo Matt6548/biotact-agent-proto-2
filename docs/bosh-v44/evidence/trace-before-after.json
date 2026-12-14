@@ -1,0 +1,560 @@
+{
+  "sourceSha": "af7d501f61a7578c6d44c7e695fb9d681b962ac4",
+  "scope": "Synthetic trajectory and the unchanged FreePracticeEngine. No model inference, camera, physical device or person. In-memory trace is exported through JSON before replay. Only age and world-anchor preservation are changed.",
+  "criticalFrameIndex": 8,
+  "frameCount": 12,
+  "cases": [
+    {
+      "criticalAge": "25",
+      "liveEvents": [
+        297
+      ],
+      "originalTrace": {
+        "validation": {
+          "ok": true,
+          "frameCount": 12
+        },
+        "events": [
+          297
+        ],
+        "framesWithAge": 0,
+        "worldIndices": [
+          "11",
+          "12",
+          "15",
+          "16",
+          "23",
+          "24"
+        ]
+      },
+      "fixedTrace": {
+        "validation": {
+          "ok": true,
+          "frameCount": 12
+        },
+        "events": [
+          297
+        ],
+        "framesWithAge": 12,
+        "worldIndices": [
+          "11",
+          "12",
+          "15",
+          "16",
+          "23",
+          "24"
+        ]
+      },
+      "originalFieldPack": {
+        "validation": {
+          "ok": true,
+          "frameCount": 12
+        },
+        "events": [],
+        "framesWithAge": 0,
+        "worldIndices": [
+          "15",
+          "16"
+        ]
+      },
+      "fixedFieldPack": {
+        "validation": {
+          "ok": true,
+          "frameCount": 12
+        },
+        "events": [
+          297
+        ],
+        "framesWithAge": 12,
+        "worldIndices": [
+          "11",
+          "12",
+          "15",
+          "16",
+          "23",
+          "24"
+        ]
+      }
+    },
+    {
+      "criticalAge": "180",
+      "liveEvents": [
+        297
+      ],
+      "originalTrace": {
+        "validation": {
+          "ok": true,
+          "frameCount": 12
+        },
+        "events": [
+          297
+        ],
+        "framesWithAge": 0,
+        "worldIndices": [
+          "11",
+          "12",
+          "15",
+          "16",
+          "23",
+          "24"
+        ]
+      },
+      "fixedTrace": {
+        "validation": {
+          "ok": true,
+          "frameCount": 12
+        },
+        "events": [
+          297
+        ],
+        "framesWithAge": 12,
+        "worldIndices": [
+          "11",
+          "12",
+          "15",
+          "16",
+          "23",
+          "24"
+        ]
+      },
+      "originalFieldPack": {
+        "validation": {
+          "ok": true,
+          "frameCount": 12
+        },
+        "events": [],
+        "framesWithAge": 0,
+        "worldIndices": [
+          "15",
+          "16"
+        ]
+      },
+      "fixedFieldPack": {
+        "validation": {
+          "ok": true,
+          "frameCount": 12
+        },
+        "events": [
+          297
+        ],
+        "framesWithAge": 12,
+        "worldIndices": [
+          "11",
+          "12",
+          "15",
+          "16",
+          "23",
+          "24"
+        ]
+      }
+    },
+    {
+      "criticalAge": "180.001",
+      "liveEvents": [],
+      "originalTrace": {
+        "validation": {
+          "ok": true,
+          "frameCount": 12
+        },
+        "events": [
+          297
+        ],
+        "framesWithAge": 0,
+        "worldIndices": [
+          "11",
+          "12",
+          "15",
+          "16",
+          "23",
+          "24"
+        ]
+      },
+      "fixedTrace": {
+        "validation": {
+          "ok": true,
+          "frameCount": 12
+        },
+        "events": [],
+        "framesWithAge": 12,
+        "worldIndices": [
+          "11",
+          "12",
+          "15",
+          "16",
+          "23",
+          "24"
+        ]
+      },
+      "originalFieldPack": {
+        "validation": {
+          "ok": true,
+          "frameCount": 12
+        },
+        "events": [],
+        "framesWithAge": 0,
+        "worldIndices": [
+          "15",
+          "16"
+        ]
+      },
+      "fixedFieldPack": {
+        "validation": {
+          "ok": true,
+          "frameCount": 12
+        },
+        "events": [],
+        "framesWithAge": 12,
+        "worldIndices": [
+          "11",
+          "12",
+          "15",
+          "16",
+          "23",
+          "24"
+        ]
+      }
+    },
+    {
+      "criticalAge": "181",
+      "liveEvents": [],
+      "originalTrace": {
+        "validation": {
+          "ok": true,
+          "frameCount": 12
+        },
+        "events": [
+          297
+        ],
+        "framesWithAge": 0,
+        "worldIndices": [
+          "11",
+          "12",
+          "15",
+          "16",
+          "23",
+          "24"
+        ]
+      },
+      "fixedTrace": {
+        "validation": {
+          "ok": true,
+          "frameCount": 12
+        },
+        "events": [],
+        "framesWithAge": 12,
+        "worldIndices": [
+          "11",
+          "12",
+          "15",
+          "16",
+          "23",
+          "24"
+        ]
+      },
+      "originalFieldPack": {
+        "validation": {
+          "ok": true,
+          "frameCount": 12
+        },
+        "events": [],
+        "framesWithAge": 0,
+        "worldIndices": [
+          "15",
+          "16"
+        ]
+      },
+      "fixedFieldPack": {
+        "validation": {
+          "ok": true,
+          "frameCount": 12
+        },
+        "events": [],
+        "framesWithAge": 12,
+        "worldIndices": [
+          "11",
+          "12",
+          "15",
+          "16",
+          "23",
+          "24"
+        ]
+      }
+    },
+    {
+      "criticalAge": "-1",
+      "liveEvents": [],
+      "originalTrace": {
+        "validation": {
+          "ok": true,
+          "frameCount": 12
+        },
+        "events": [
+          297
+        ],
+        "framesWithAge": 0,
+        "worldIndices": [
+          "11",
+          "12",
+          "15",
+          "16",
+          "23",
+          "24"
+        ]
+      },
+      "fixedTrace": {
+        "validation": {
+          "ok": true,
+          "frameCount": 12
+        },
+        "events": [],
+        "framesWithAge": 12,
+        "worldIndices": [
+          "11",
+          "12",
+          "15",
+          "16",
+          "23",
+          "24"
+        ]
+      },
+      "originalFieldPack": {
+        "validation": {
+          "ok": true,
+          "frameCount": 12
+        },
+        "events": [],
+        "framesWithAge": 0,
+        "worldIndices": [
+          "15",
+          "16"
+        ]
+      },
+      "fixedFieldPack": {
+        "validation": {
+          "ok": true,
+          "frameCount": 12
+        },
+        "events": [],
+        "framesWithAge": 12,
+        "worldIndices": [
+          "11",
+          "12",
+          "15",
+          "16",
+          "23",
+          "24"
+        ]
+      }
+    },
+    {
+      "criticalAge": "NaN",
+      "liveEvents": [],
+      "originalTrace": {
+        "validation": {
+          "ok": true,
+          "frameCount": 12
+        },
+        "events": [
+          297
+        ],
+        "framesWithAge": 0,
+        "worldIndices": [
+          "11",
+          "12",
+          "15",
+          "16",
+          "23",
+          "24"
+        ]
+      },
+      "fixedTrace": {
+        "validation": {
+          "ok": true,
+          "frameCount": 12
+        },
+        "events": [],
+        "framesWithAge": 12,
+        "worldIndices": [
+          "11",
+          "12",
+          "15",
+          "16",
+          "23",
+          "24"
+        ]
+      },
+      "originalFieldPack": {
+        "validation": {
+          "ok": true,
+          "frameCount": 12
+        },
+        "events": [],
+        "framesWithAge": 0,
+        "worldIndices": [
+          "15",
+          "16"
+        ]
+      },
+      "fixedFieldPack": {
+        "validation": {
+          "ok": true,
+          "frameCount": 12
+        },
+        "events": [],
+        "framesWithAge": 12,
+        "worldIndices": [
+          "11",
+          "12",
+          "15",
+          "16",
+          "23",
+          "24"
+        ]
+      }
+    },
+    {
+      "criticalAge": "Infinity",
+      "liveEvents": [],
+      "originalTrace": {
+        "validation": {
+          "ok": true,
+          "frameCount": 12
+        },
+        "events": [
+          297
+        ],
+        "framesWithAge": 0,
+        "worldIndices": [
+          "11",
+          "12",
+          "15",
+          "16",
+          "23",
+          "24"
+        ]
+      },
+      "fixedTrace": {
+        "validation": {
+          "ok": true,
+          "frameCount": 12
+        },
+        "events": [],
+        "framesWithAge": 12,
+        "worldIndices": [
+          "11",
+          "12",
+          "15",
+          "16",
+          "23",
+          "24"
+        ]
+      },
+      "originalFieldPack": {
+        "validation": {
+          "ok": true,
+          "frameCount": 12
+        },
+        "events": [],
+        "framesWithAge": 0,
+        "worldIndices": [
+          "15",
+          "16"
+        ]
+      },
+      "fixedFieldPack": {
+        "validation": {
+          "ok": true,
+          "frameCount": 12
+        },
+        "events": [],
+        "framesWithAge": 12,
+        "worldIndices": [
+          "11",
+          "12",
+          "15",
+          "16",
+          "23",
+          "24"
+        ]
+      }
+    },
+    {
+      "criticalAge": "unknown",
+      "liveEvents": [
+        297
+      ],
+      "originalTrace": {
+        "validation": {
+          "ok": true,
+          "frameCount": 12
+        },
+        "events": [
+          297
+        ],
+        "framesWithAge": 0,
+        "worldIndices": [
+          "11",
+          "12",
+          "15",
+          "16",
+          "23",
+          "24"
+        ]
+      },
+      "fixedTrace": {
+        "validation": {
+          "ok": true,
+          "frameCount": 12
+        },
+        "events": [
+          297
+        ],
+        "framesWithAge": 11,
+        "worldIndices": [
+          "11",
+          "12",
+          "15",
+          "16",
+          "23",
+          "24"
+        ]
+      },
+      "originalFieldPack": {
+        "validation": {
+          "ok": true,
+          "frameCount": 12
+        },
+        "events": [],
+        "framesWithAge": 0,
+        "worldIndices": [
+          "15",
+          "16"
+        ]
+      },
+      "fixedFieldPack": {
+        "validation": {
+          "ok": true,
+          "frameCount": 12
+        },
+        "events": [
+          297
+        ],
+        "framesWithAge": 11,
+        "worldIndices": [
+          "11",
+          "12",
+          "15",
+          "16",
+          "23",
+          "24"
+        ]
+      }
+    }
+  ],
+  "limits": [
+    "Legacy traces without an age remain readable and keep age absent. Their original freshness is unknown.",
+    "Legacy wrist-only records cannot establish V4.4 body direction.",
+    "The existing format rounds timestamps and FPS. This probe does not establish full live equivalence for fractional input clocks or every data set.",
+    "The field-pack UI is an opt-in legacy engineering flow requiring completed round evidence. The ordinary training journal is unchanged."
+  ]
+}

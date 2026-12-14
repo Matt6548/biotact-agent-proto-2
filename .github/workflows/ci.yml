@@ -15,6 +15,7 @@ on:
       - astra/svecha-v42-advanced-20261212
       - astra/svecha-v43-first-response-20261213
       - bosh/v43-review-fixes-20261214
+      - astra/svecha-v44-body-direction-20261214
 
 permissions:
   contents: read
@@ -37,6 +38,9 @@ jobs:
 
       - name: Unit tests
         run: npm test
+
+      - name: Isolated frame-source laboratory contracts
+        run: node --test tests/bosh-v44-frame-source/*.test.mjs
 
       - name: Production build
         run: npm run build

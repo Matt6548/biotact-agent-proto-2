@@ -1,0 +1,22 @@
+{
+  "date": "2026-12-14",
+  "baseCommit": "af7d501f61a7578c6d44c7e695fb9d681b962ac4",
+  "scope": "Deterministic event simulation only. No actual Pose, camera or game rendering.",
+  "sourceHz": 30,
+  "durationMs": 65000,
+  "syntheticServiceMs": 38,
+  "baselineReplies": 975,
+  "verifiedWakeReplies": 1710,
+  "testsPassed": 11,
+  "testsFailed": 0,
+  "constraintsVerified": {
+    "maxInFlight": 1,
+    "duplicateSourceTimestamps": 0,
+    "maxPostsInRollingSecond": 30,
+    "minimumPostGapMs": 25
+  },
+  "files": {
+    "verified-tracker.mjs": "2f1a9158c493a170c98e4d6669fb9443496cfe61688fb092c4b54d30d033c601",
+    "verified-tracker.test.mjs": "88f9d3f5afe98a52f125b8d74f9d67daaaac97a8ad47549cbe1a5ca3f88dc0b5"
+  }
+}

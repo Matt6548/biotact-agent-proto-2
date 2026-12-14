@@ -19,7 +19,7 @@ function expandPoint(point){
   };
 }
 
-export function compactPoseFrame({landmarks,worldLandmarks,timestampMs,fps}={}){
+export function compactPoseFrame({landmarks,worldLandmarks,timestampMs,fps,diagnostics}={}){
   if(!landmarks||!worldLandmarks)return null;
   const l={},w={};
   for(const index of LANDMARK_INDICES)l[index]=compactPoint(landmarks[index]);
@@ -27,11 +27,17 @@ export function compactPoseFrame({landmarks,worldLandmarks,timestampMs,fps}={}){
   // import but cannot establish the new direction of a reach.
   const indices=BODY_INDICES.every(i=>worldLandmarks[i])?BODY_INDICES:WORLD_INDICES;
   for(const index of indices)w[index]=compactPoint(worldLandmarks[index]);
-  return{
+  const frame={
     t:Math.round(Number(timestampMs)||0),
     fps:Math.max(0,Math.round(Number(fps)||0)),
     l,w
   };
+  // Keep the age that the live analyzer actually checked, without rounding
+  // across the 180 ms boundary. null means an observed invalid age. A missing
+  // field is legacy/unknown timing, never evidence that a frame was fresh.
+  const age=diagnostics?.frameToResultMs;
+  if(age!=null)frame.ageMs=Number.isFinite(age)&&age>=0?age:null;
+  return frame;
 }
 
 export function expandPoseFrame(frame){
@@ -45,6 +51,8 @@ export function expandPoseFrame(frame){
     worldLandmarks,
     timestampMs:Number(frame.t)||0,
     fps:Number(frame.fps)||0,
+    ...(Object.hasOwn(frame,"ageMs")
+      ?{diagnostics:{frameToResultMs:frame.ageMs===null?NaN:frame.ageMs}}:{}),
   };
 }
 
@@ -131,7 +139,9 @@ export function validateMotionTrace(trace){
   if(Object.hasOwn(trace,"frameCount")&&trace.frameCount!==trace.frames.length)return{ok:false,reason:"invalid-frame-count"};
   let previousT=-Infinity;
   for(const frame of trace.frames){
-    if(!exactKeys(frame,["t","fps","l","w"])||
+    const hasAge=frame!==null&&typeof frame==="object"&&Object.hasOwn(frame,"ageMs");
+    if(!exactKeys(frame,hasAge?["t","fps","l","w","ageMs"]:["t","fps","l","w"])||
+       (hasAge&&frame.ageMs!==null&&(!Number.isFinite(frame.ageMs)||frame.ageMs<0))||
        !Number.isSafeInteger(frame.t)||frame.t<0||
        !Number.isInteger(frame.fps)||frame.fps<0||frame.fps>1000||
        !validPointMap(frame.l,LANDMARK_INDICES)||

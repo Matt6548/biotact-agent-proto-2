@@ -1,0 +1,87 @@
+{
+  "baselineSha": "af7d501f61a7578c6d44c7e695fb9d681b962ac4",
+  "sourceState": "Modified worktree over baseline; exact file hashes below, final commit recorded in PR.",
+  "node": "v24.24.0",
+  "browser": "143.0.7499.0",
+  "unitPassed": 223,
+  "checks": [
+    {
+      "name": "fixed-unit",
+      "exitCode": 0,
+      "seconds": 1.622
+    },
+    {
+      "name": "fixed-build",
+      "exitCode": 0,
+      "seconds": 8.905
+    },
+    {
+      "name": "fixed-launch",
+      "exitCode": 0,
+      "seconds": 0.472
+    },
+    {
+      "name": "fixed-config",
+      "exitCode": 0,
+      "seconds": 0.095
+    },
+    {
+      "name": "fixed-diff",
+      "exitCode": 0,
+      "seconds": 0.039
+    }
+  ],
+  "browserStats": {
+    "startTime": "2026-12-14T07:49:06.868Z",
+    "duration": 14014.448,
+    "expected": 3,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  },
+  "browserTests": [
+    {
+      "title": "three separate confirmations, pause, loss, continuation and summary agree with the journal",
+      "tests": [
+        {
+          "project": "studio-chromium",
+          "status": "expected"
+        }
+      ]
+    },
+    {
+      "title": "the flame and journal share receipt time at the 180 ms boundary despite callback work",
+      "tests": [
+        {
+          "project": "studio-chromium",
+          "status": "expected"
+        }
+      ]
+    },
+    {
+      "title": "model failure releases video, retry uses a new worker and hiding cannot restart it",
+      "tests": [
+        {
+          "project": "studio-chromium",
+          "status": "expected"
+        }
+      ]
+    }
+  ],
+  "browserErrors": [],
+  "fileSha256": {
+    "src/main.js": "e524370a041539b0397a6a9593052003d919f44d38194be1a26bbb8976ecc27a",
+    "src/vision/pose-tracker.js": "744c2c2c0ff69434ad0dd704e05f5f2d6e9a7a8e6906a18389ab5e412b26f4d6",
+    "src/core/motion-trace.js": "ca8446dbcb2add8de45dfaff9865a6173046187981723c354de374ac24da45ae",
+    "src/core/field-test-pack.js": "f337a110897af83e0eca6be73ccf3b8fe0aaee06966cf17ac0e72a734bd14762",
+    "tests/motion-trace-freshness.test.js": "8db323dd743871235c76d9f9639e0d154dc3c45214e9bef01df8b34d8060dab2",
+    "tests/e2e/first-response.spec.js": "17e5398b42c04f9db2aa936d1daaaa28a25df98462b96191e708a48f3a1fad9c"
+  },
+  "scope": "Actual built application and synthetic camera/Worker. Diagnostic video disabled locally. No physical camera, HP or Redmi validation.",
+  "laboratory": {
+    "passed": 19,
+    "failed": 0,
+    "skipped": 0,
+    "scope": "11 controller contracts and 8 verdict/accounting tests; no new browser or real-Pose run after verdict hardening"
+  }
+}

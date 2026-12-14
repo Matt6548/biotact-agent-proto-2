@@ -1,0 +1,72 @@
+{
+  "date": "2026-12-14",
+  "baseCommit": "af7d501f61a7578c6d44c7e695fb9d681b962ac4",
+  "scope": "Independent extraction of existing exact-SHA CI summaries. No new real-Pose measurements.",
+  "productSlowRuns": [
+    {
+      "job": 151454402454,
+      "url": "https://github.com/Matt6548/biotact-agent-proto-2/actions/runs/49230918023/job/151454402454",
+      "hz": 15.69623646987491,
+      "readyHz": 0,
+      "secondsReadyAt20": 0,
+      "callbacks": 1948,
+      "busyCallbacks": 926,
+      "callbackGapP50Ms": 33.330000000001746,
+      "replyGapP50Ms": 65.99000000000524,
+      "captureToReplyP50Ms": 38,
+      "captureToReplyP95Ms": 45.57500000001164,
+      "inferenceP50Ms": 35.08999999999651,
+      "late": 0,
+      "maxPending": 1,
+      "cadencePass": false
+    },
+    {
+      "job": 151454402521,
+      "url": "https://github.com/Matt6548/biotact-agent-proto-2/actions/runs/49230918023/job/151454402521",
+      "hz": 15.490784711978607,
+      "readyHz": 0,
+      "secondsReadyAt20": 0,
+      "callbacks": 1949,
+      "busyCallbacks": 942,
+      "callbackGapP50Ms": 33.330000000001746,
+      "replyGapP50Ms": 65.99499999999534,
+      "captureToReplyP50Ms": 39.75500000000466,
+      "captureToReplyP95Ms": 48.53999999992084,
+      "inferenceP50Ms": 36.06000000005588,
+      "late": 0,
+      "maxPending": 1,
+      "cadencePass": false
+    }
+  ],
+  "pairedSlowRun": {
+    "job": 151454402726,
+    "url": "https://github.com/Matt6548/biotact-agent-proto-2/actions/runs/49230918127/job/151454402726",
+    "variant": "integrated",
+    "hz": 16.8633,
+    "readyHz": 1.5065,
+    "usefulSeconds": 0,
+    "counts": {
+      "inputs": 1921,
+      "idleEarly": 0,
+      "busyDue": 686,
+      "busyEarly": 137,
+      "notReady": 0,
+      "error": 0,
+      "sent": 1098,
+      "classified": 1921,
+      "balanced": true
+    },
+    "p95": {
+      "bitmap": 2.125,
+      "prepare": 2.14,
+      "toWorker": 0.165,
+      "model": 39.665,
+      "fromWorker": 8.05,
+      "renderSubmit": 0.295,
+      "age": 45.36
+    },
+    "duplicate": 0,
+    "peakPosts": 30,
+    "safety": true
+  }
+}
