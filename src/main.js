@@ -1,6 +1,6 @@
 import "./style.css";
 import "./original.css";
-import { connectResponses } from "./response-guide.js";
+import { connectResponses, summaryHint } from "./response-guide.js";
 import { OriginalProgress, originalHint } from "./features/original-progress.js";
 import { clock, connectJournal } from "./original-journal.js";
 import { originalLanguage, localize, translateMarkup } from "./original-language.js";
@@ -358,6 +358,7 @@ guideToggle.onclick = () => {
   guideToggle.textContent = t(guide.hidden ? "Как двигаться" : "Пропустить");
 };
 let cameraIssue = "";
+let lastSummaryReason = "";
 let loadingModel = false;
 function showCameraIssue(error) {
   // Never propagate browser/worker text (which can include device names or URLs).
@@ -373,6 +374,7 @@ function showCameraIssue(error) {
   loadingModel = false;
   cameraStatus.dataset.state = "error";
   cameraStatus.textContent = setupState.textContent = cameraIssue;
+  lastSummaryReason = cameraIssue;
   updatePrimary();
 }
 const practiceOptions={video,onUpdate:updateFreePracticeLive,onStatus:setCameraStatus};
@@ -407,6 +409,7 @@ function startPracticeTick(){
     candleRenderer.setState(freePractice.tick((now-last)/1000));
     last=now;
     if (!handFieldMode && progress.status(now) === "stalled") {
+      lastSummaryReason = t(summaryHint([], "stalled"));
       if (cameraCard.dataset.pose !== "stalled") {
         cameraCard.dataset.pose = "stalled";
         liveRate.textContent = "0";
@@ -684,6 +687,7 @@ function setCameraStatus({state,message,delegate}){
     }
     updatePrimary();
   }else if(state==="starting"){
+    lastSummaryReason = t(summaryHint());
     poseReady=false;
     setupState.textContent=t("Запрашиваем доступ к камере…");
     updatePrimary();
@@ -821,6 +825,7 @@ function updateFreePracticeLive({frame,analysis,strike,response,state,strikeCoun
     }
     drawPose(frame.landmarks);
     const reasons = analysis.quality.reasons;
+    lastSummaryReason = t(summaryHint(reasons, progress.status(now), target.dataset.rendererKind === "fallback"));
     const hint = originalHint(reasons, progress.status(now), target.dataset.rendererKind === "fallback");
     lastGuidance = t(hint);
     if (setupState.textContent !== lastGuidance) setupState.textContent = lastGuidance;
@@ -923,6 +928,7 @@ function updateLive(result){
 let cameraGeneration = 0;
 async function startCameraFlow(){
   responses.start();
+  lastSummaryReason = t(summaryHint());
   progress = new OriginalProgress();
   liveTime.textContent = "0:00";
   liveCount.textContent = "0";
@@ -1037,7 +1043,7 @@ function endPractice(){
   }
   poseReadiness.reset();
   const finished = progress;
-  if (cameraStarted && !handFieldMode) responses.end(finished);
+  if (cameraStarted && !handFieldMode) responses.end(finished, lastSummaryReason);
   progress = new OriginalProgress();
   freePractice.stop();stopPracticeTick();analyzer.reset();cameraStarted=false;cameraBusy=false;trainingPaused=false;poseReady=false;calibrated=false;cameraCard.dataset.camera="off";cameraCard.dataset.pose="off";lab.dataset.live="off";
   if (!handFieldMode) finishJournal(finished);

@@ -1,0 +1,210 @@
+{
+  "sourceSha": "57c4050d96774fff9ff9672d7f6079815419d291",
+  "runs": {
+    "product": "https://github.com/Matt6548/biotact-agent-proto-2/actions/runs/49105012491",
+    "experiment": "https://github.com/Matt6548/biotact-agent-proto-2/actions/runs/49105012359",
+    "clips": "https://github.com/Matt6548/biotact-agent-proto-2/actions/runs/49105012455"
+  },
+  "product": [
+    {
+      "repeat": 1,
+      "run": 49105012491,
+      "hz": 15.724041382971713,
+      "readyHz": 0,
+      "secondsReadyAt20": 0,
+      "safety": true,
+      "cadence": false,
+      "recovered": 56,
+      "readyRecovery": 0,
+      "age": {
+        "n": 1023,
+        "p50": 39.625,
+        "p90": 46.904999999998836,
+        "p99": 56.53500000000349,
+        "p95": 49.94000000000233
+      },
+      "inference": {
+        "n": 1023,
+        "p50": 35.35999999998603,
+        "p90": 42.044999999998254,
+        "p99": 52.45999999999185,
+        "p95": 44.520000000004075
+      }
+    },
+    {
+      "repeat": 2,
+      "run": 49105012491,
+      "hz": 18.29151697852422,
+      "readyHz": 4.211660211861879,
+      "secondsReadyAt20": 0,
+      "safety": true,
+      "cadence": false,
+      "recovered": 65,
+      "readyRecovery": 10,
+      "age": {
+        "n": 1190,
+        "p50": 22.11500000000524,
+        "p90": 28.379999999990105,
+        "p99": 36.38999999999942,
+        "p95": 31.744999999995343
+      },
+      "inference": {
+        "n": 1190,
+        "p50": 17.72500000000582,
+        "p90": 20.285000000003492,
+        "p99": 28.349999999998545,
+        "p95": 22.385000000002037
+      }
+    },
+    {
+      "repeat": 3,
+      "run": 49105012491,
+      "hz": 19.382143082484696,
+      "readyHz": 8.668936319208063,
+      "secondsReadyAt20": 2,
+      "safety": true,
+      "cadence": false,
+      "recovered": 68,
+      "readyRecovery": 32,
+      "age": {
+        "n": 1261,
+        "p50": 31.614999999990687,
+        "p90": 33.545000000012806,
+        "p99": 36.3300000000163,
+        "p95": 33.845000000001164
+      },
+      "inference": {
+        "n": 1261,
+        "p50": 22.88499999998021,
+        "p90": 26.80999999999767,
+        "p99": 33.26500000001397,
+        "p95": 28.035000000003492
+      }
+    }
+  ],
+  "timing": [
+    {
+      "repeat": 1,
+      "conditions": [
+        {
+          "variant": "control",
+          "hz": 17.1592,
+          "readyHz": 0.615,
+          "secondsAt20": 0,
+          "useful": 0,
+          "cadence": false,
+          "safety": true
+        },
+        {
+          "variant": "diagnostic",
+          "hz": 17.3756,
+          "readyHz": 0.2922,
+          "secondsAt20": 2,
+          "useful": 0,
+          "cadence": false,
+          "safety": true
+        },
+        {
+          "variant": "source",
+          "hz": 27.0919,
+          "readyHz": 17.8511,
+          "secondsAt20": 65,
+          "useful": 32,
+          "cadence": true,
+          "safety": true
+        },
+        {
+          "variant": "bounded",
+          "hz": 28.0873,
+          "readyHz": 1.3075,
+          "secondsAt20": 65,
+          "useful": 0,
+          "cadence": true,
+          "safety": true
+        }
+      ]
+    },
+    {
+      "repeat": 2,
+      "conditions": [
+        {
+          "variant": "diagnostic",
+          "hz": 17.0756,
+          "readyHz": 0.7224,
+          "secondsAt20": 1,
+          "useful": 0,
+          "cadence": false,
+          "safety": true
+        },
+        {
+          "variant": "bounded",
+          "hz": 28.4957,
+          "readyHz": 1.3071,
+          "secondsAt20": 65,
+          "useful": 0,
+          "cadence": true,
+          "safety": true
+        },
+        {
+          "variant": "source",
+          "hz": 28.3181,
+          "readyHz": 18.971,
+          "secondsAt20": 65,
+          "useful": 32,
+          "cadence": true,
+          "safety": true
+        },
+        {
+          "variant": "control",
+          "hz": 20.4745,
+          "readyHz": 12.712,
+          "secondsAt20": 55,
+          "useful": 13,
+          "cadence": true,
+          "safety": true
+        }
+      ]
+    },
+    {
+      "repeat": 3,
+      "conditions": [
+        {
+          "variant": "bounded",
+          "hz": 26.6154,
+          "readyHz": 1.2916,
+          "secondsAt20": 65,
+          "useful": 0,
+          "cadence": true,
+          "safety": true
+        },
+        {
+          "variant": "source",
+          "hz": 27.8546,
+          "readyHz": 18.5185,
+          "secondsAt20": 65,
+          "useful": 34,
+          "cadence": true,
+          "safety": true
+        },
+        {
+          "variant": "control",
+          "hz": 17.5712,
+          "readyHz": 2.06,
+          "secondsAt20": 5,
+          "useful": 0,
+          "cadence": false,
+          "safety": true
+        },
+        {
+          "variant": "diagnostic",
+          "hz": 17.5187,
+          "readyHz": 1.0151,
+          "secondsAt20": 0,
+          "useful": 0,
+          "cadence": false,
+          "safety": true
+        }
+      ]
+    }
+  ]
+}

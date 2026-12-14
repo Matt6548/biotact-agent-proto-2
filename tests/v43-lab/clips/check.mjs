@@ -8,6 +8,7 @@ import assert from "node:assert/strict";
 // Decode and reference windows adapted from #47 708defc, tests/cv-v42/motion.mjs.
 import {createHash} from "node:crypto";
 import {chromium} from "playwright";
+import { passesClipCheck } from './verdict.mjs';
 const origin = "http://127.0.0.1:4291";
 const output = process.argv[3];
 assert.ok(["boxing","motion"].includes(process.argv[2]) && output);
@@ -19,6 +20,8 @@ const hash = boxing ? "02d4734eebb771e83991a9e1ba942a3770524adbfc4868719ffca19da
   : "1c8370a29c52b5b1538f03f8c63be6cdc9333dea3cbd77cc8f2af0dbe496d5b4";
 assert.equal(createHash("sha256").update(fs.readFileSync(file)).digest("hex"), hash);
 const dir = fs.mkdtempSync(join(os.tmpdir(), "cv42-"));
+let decodedJpegSha256;
+const ffmpegVersion = execFileSync('ffmpeg', ['-version'], {encoding:'utf8'}).split('\n')[0];
 function decode() {
   // First 405 frames include two frontal sets of three arm raises plus burpees.
   const pts = JSON.parse(execFileSync("ffprobe", ["-v","error","-select_streams","v:0",
@@ -29,6 +32,9 @@ function decode() {
     "-vsync","0","-q:v","2","-threads","1",join(dir,"%04d.jpg")]);
   const names = fs.readdirSync(dir).sort();
   assert.equal(names.length,size);
+  // SHA-256 of the concatenated lowercase hex SHA-256 values, in frame order.
+  decodedJpegSha256 = createHash('sha256').update(names.map(name =>
+    createHash('sha256').update(fs.readFileSync(join(dir,name))).digest('hex')).join(''), 'ascii').digest('hex');
   return names.map((name,i)=>({t:Math.round(+pts[i].best_effort_timestamp_time*1000),
     data:fs.readFileSync(join(dir,name),"base64")}));
 }
@@ -44,10 +50,10 @@ async function replay({frames,clockMode,boxing,mode}) {
     .map(([start,end])=>({start,end,valid:0,hits:0,left:0,right:0,run:0,longest:0,arrivals:0})) : [];
   const engine = new FreePracticeEngine();
   engine.start();
-  const summary = {sent:0, detected:0, quality:0, validMs:0, rejected:0, strikes:0, labels, reasons:{}};
+  const summary = {sent:0, detected:0, quality:0, validMs:0, rejected:0, strikes:0, events:[], labels, reasons:{}};
   const image = new Image();
   image.readyState = HTMLMediaElement.HAVE_CURRENT_DATA;
-  let next, now = 0, t = 0, lastValid = null, pending;
+  let next, now = 0, t = 0, frameIndex = -1, lastValid = null, pending;
   image.requestVideoFrameCallback = cb => { next = cb; };
   window.bySource = mode !== "product";
   const tracker = new PoseTracker({video:image, maxInputEdge:mode==="bounded"?384:null, onResult(frame) {
@@ -55,6 +61,12 @@ async function replay({frames,clockMode,boxing,mode}) {
     summary.detected += Number(!!frame.landmarks);
     summary.rejected += Number(!!frame.diagnostics.poseRejection);
     summary.strikes += Number(!!strike);
+    if (strike) summary.events.push({
+      sourceMs:t, timestampMs:frame.timestampMs, frameIndex, hand:strike.hand,
+      durationMs:strike.durationMs, peakSpeed:strike.peakSpeed, straightness:strike.straightness,
+      displacement:strike.displacement, extension:strike.extension,
+      sampleCount:strike.sampleCount, confidence:strike.confidence,
+    });
     const valid = analysis.quality.ok;
     for (const b of bursts) {
       if (t>=b.start && t<=b.end) {
@@ -115,6 +127,7 @@ async function replay({frames,clockMode,boxing,mode}) {
     try {
       performance.now = () => now;
       for (const [i,source] of frames.entries()) {
+        frameIndex = i; // zero-based index in the decoded source sequence
         image.src = "data:image/jpeg;base64,"+source.data;
         await image.decode();
         image.videoWidth = image.naturalWidth;
@@ -159,7 +172,8 @@ try {
         await page.waitForFunction(()=>!!window.cvClasses);
         const metrics = await page.evaluate(replay,{frames,clockMode,boxing,mode});
         const clip = boxing ? "boxing" : "motion";
-        const result = {clip,clockMode,mode,hash,frames:frames.length,...metrics,errors};
+        const result = {clip,clockMode,mode,hash,decodedJpegSha256,ffmpegVersion,
+          browser:browser.version(),frames:frames.length,...metrics,errors};
         const width = mode==="bounded"?384:640;
         const height = width*(boxing?9/16:3/4);
         assert.deepEqual(result.sizes,[width+"x"+height]);
@@ -172,13 +186,5 @@ try {
 } finally {await browser.close();}
 for (const row of results) {
   const base = results.find(r=>r.mode==="product" && r.clockMode===row.clockMode);
-  if (boxing) {
-    if (row.errors.length || row.rejected || row.matched!==row.bursts.length ||
-        row.validMs<base.validMs || base.bursts.some((b,i)=>b.hits && !row.bursts[i].hits)) process.exitCode=1;
-    continue;
-  }
-  if (row.errors.length || row.strikes || row.rejected || row.rawCycles!==6 ||
-      row.validCycles < base.validCycles || !row.validCycles || row.validMs < base.validMs ||
-      base.labels.some((label,i)=>label.okUp && label.okDown &&
-        !(row.labels[i].okUp && row.labels[i].okDown))) process.exitCode=1;
+  if (!passesClipCheck(row, base)) process.exitCode=1;
 }

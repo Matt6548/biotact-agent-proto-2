@@ -1,0 +1,86 @@
+{
+  "scope": "Synthetic rotation of the repository trajectory through the unchanged FreePracticeEngine. No model inference or people. This identifies directional invariance, not the cause of a recorded video event.",
+  "sourceSha": "57c4050d96774fff9ff9672d7f6079815419d291",
+  "rows": [
+    {
+      "direction": "forward",
+      "total": 48,
+      "accepted": 48,
+      "reasons": {},
+      "events": [
+        {
+          "detected": true,
+          "t": 1666.6666666666665,
+          "durationMs": 166.66666666666652,
+          "peakSpeed": 2.4352941176470644,
+          "straightness": 1,
+          "displacement": 0.28817647058823526,
+          "extension": 0.20699999999999996,
+          "sampleCount": 7,
+          "confidence": 0.9075962566844924,
+          "hand": "left"
+        }
+      ]
+    },
+    {
+      "direction": "sideways",
+      "total": 48,
+      "accepted": 48,
+      "reasons": {},
+      "events": [
+        {
+          "detected": true,
+          "t": 1666.6666666666665,
+          "durationMs": 166.66666666666652,
+          "peakSpeed": 2.4352941176470613,
+          "straightness": 1,
+          "displacement": 0.28817647058823526,
+          "extension": 0.20700000000000013,
+          "sampleCount": 7,
+          "confidence": 0.9075962566844922,
+          "hand": "left"
+        }
+      ]
+    },
+    {
+      "direction": "backward",
+      "total": 48,
+      "accepted": 48,
+      "reasons": {},
+      "events": [
+        {
+          "detected": true,
+          "t": 1666.6666666666665,
+          "durationMs": 166.66666666666652,
+          "peakSpeed": 2.4352941176470644,
+          "straightness": 1,
+          "displacement": 0.28817647058823526,
+          "extension": 0.20699999999999996,
+          "sampleCount": 7,
+          "confidence": 0.9075962566844924,
+          "hand": "left"
+        }
+      ]
+    },
+    {
+      "direction": "upward",
+      "total": 48,
+      "accepted": 48,
+      "reasons": {},
+      "events": [
+        {
+          "detected": true,
+          "t": 1666.6666666666665,
+          "durationMs": 166.66666666666652,
+          "peakSpeed": 2.4352941176470644,
+          "straightness": 1,
+          "displacement": 0.28817647058823526,
+          "extension": 0.20699999999999996,
+          "sampleCount": 7,
+          "confidence": 0.9075962566844924,
+          "hand": "left"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,53 @@
+{
+  "date": "2026-12-14",
+  "sourceSha": "57c4050d96774fff9ff9672d7f6079815419d291",
+  "node": "24.24.0",
+  "browser": "143.0.7499.0",
+  "baseline": {
+    "unitTests": {
+      "pass": 200,
+      "fail": 0
+    },
+    "browserTests": {
+      "startTime": "2026-12-14T05:25:12.414Z",
+      "duration": 139563.703,
+      "expected": 38,
+      "skipped": 2,
+      "unexpected": 0,
+      "flaky": 0
+    },
+    "entryMatrix": {
+      "pass": 12,
+      "total": 12
+    },
+    "movement": {
+      "cases": 16,
+      "matched": 26,
+      "expected": 26,
+      "extra": 0
+    },
+    "deployedJsCssMatches": 11
+  },
+  "fixes": {
+    "unitTests": {
+      "pass": 211,
+      "fail": 0
+    },
+    "firstResponseBrowserTests": {
+      "startTime": "2026-12-14T05:31:44.437Z",
+      "duration": 7555.041,
+      "expected": 4,
+      "skipped": 0,
+      "unexpected": 0,
+      "flaky": 0
+    },
+    "build": "pass",
+    "deploymentConfigurationCheck": "pass"
+  },
+  "limits": [
+    "Browser replies and camera input for UI tests are synthetic.",
+    "The live Pose privacy audit is independently read from the exact-SHA CI logs.",
+    "Local Chromium differs from CI Chromium 156.",
+    "Physical HP and Redmi camera tests were not performed."
+  ]
+}
