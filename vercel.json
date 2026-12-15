@@ -1,6 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "git": { "deploymentEnabled": { "bosh/v44-review-fixes-20261214": false, "astra/svecha-v44-body-direction-20261214": false, "bosh/v43-review-fixes-20261214": false, "astra/svecha-v42-advanced-20261212": false, "astra/svecha-v4-next-20261208": false, "astra/svecha-v41-original-20261210": false } },
+  "git": { "deploymentEnabled": { "bosh/v45-real-pose-20261215": false, "bosh/v44-review-fixes-20261214": false, "astra/svecha-v44-body-direction-20261214": false, "bosh/v43-review-fixes-20261214": false, "astra/svecha-v42-advanced-20261212": false, "astra/svecha-v4-next-20261208": false, "astra/svecha-v41-original-20261210": false } },
   "framework": "vite",
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
