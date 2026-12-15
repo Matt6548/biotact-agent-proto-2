@@ -1,0 +1,35 @@
+name: SVECHA • BOSH segment audit
+on:
+  pull_request:
+    branches: [astra/svecha-v45-visibility-20261215]
+permissions:
+  contents: read
+jobs:
+  frontal:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund
+      - run: npm test
+      - run: node --test tests/v45-human/segments.test.mjs
+      - run: npm run prepare:vision
+      - run: npx playwright install --with-deps chromium
+      - name: Verify public sources and run the CPU worker
+        run: |
+          command -v ffmpeg >/dev/null || (sudo apt-get update -qq && sudo apt-get install -y ffmpeg)
+          bash tests/v45-human/download.sh "$RUNNER_TEMP/frontal"
+          node tests/v45-human/run.mjs "$RUNNER_TEMP/frontal" numeric fixed
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bosh-release-audit
+          path: numeric/*.json
+          if-no-files-found: error
+          retention-days: 14
