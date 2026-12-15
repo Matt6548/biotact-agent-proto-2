@@ -1,0 +1,77 @@
+name: SVECHA • observation coverage and replay
+on:
+  pull_request:
+    branches: [astra/svecha-v45-visibility-20261215]
+    paths:
+      - 'tests/v45-human/holdout.mjs'
+      - 'tests/v45-human/download-holdout.mjs'
+      - 'tests/v45-human/run.mjs'
+      - 'tests/v45-human/summary.mjs'
+      - 'tests/holdout46.test.js'
+      - '.github/workflows/bosh-v46-observation.yml'
+permissions:
+  contents: read
+jobs:
+  scoring:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund
+      - run: npm test
+      - run: npm run build
+  evidence:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        input: [holdout, fixed, motion, boxing]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund
+      - run: npm run prepare:vision
+      - run: npx playwright install --with-deps chromium
+      - name: Run the local CPU worker on checked sources
+        env:
+          INPUT: ${{ matrix.input }}
+        run: |
+          command -v ffmpeg >/dev/null || (sudo apt-get update -qq && sudo apt-get install -y ffmpeg)
+          dir="$RUNNER_TEMP/svecha"
+          case "$INPUT" in
+            holdout) node tests/v45-human/download-holdout.mjs "$dir" ;;
+            fixed) bash tests/v45-human/download.sh "$dir" ;;
+            motion|boxing)
+              export CV_MOVEMENT="$RUNNER_TEMP/exercise.webm" CV_BOXER="$RUNNER_TEMP/boxer.webm"
+              if [ "$INPUT" = motion ]; then
+                source=5/57/Jumping_jacks_and_burpees.webm
+                dest="$CV_MOVEMENT"
+              else
+                source=a/a9/Boxer.webm
+                dest="$CV_BOXER"
+              fi
+              curl -fsSL --retry 3 --max-time 90 -A 'SvechaLocalTest/1.0 (https://github.com/Matt6548/biotact-agent-proto-2)' "https://upload.wikimedia.org/wikipedia/commons/$source" -o "$dest"
+              exec bash tests/v44-lab/clips/run.sh "$INPUT" numeric
+              ;;
+          esac
+          node tests/v45-human/run.mjs "$dir" numeric "$INPUT"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: observation-${{ matrix.input }}
+          path: numeric/*.json
+          if-no-files-found: error
+          retention-days: 14

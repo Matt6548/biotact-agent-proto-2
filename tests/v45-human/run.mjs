@@ -7,13 +7,15 @@ import assert from "node:assert/strict";
 import {chromium} from "playwright";
 import {build,preview} from "vite";
 import {clips} from "./inputs.mjs";
+import {holdout,segment} from "./holdout.mjs";
+import {checkTimeline,totals} from "./summary.mjs";
 import {paced} from "./paced.mjs";
 import {probe} from "./probe.mjs";
 import {score} from "./score.mjs";
 import {visibilityStats} from "../bosh-v45-pose/visibility.mjs";
 const hash=data=>createHash("sha256").update(data).digest("hex");
 const [dir,out,kind="fixed"]=process.argv.slice(2);
-assert.ok(["fixed","paced"].includes(kind));
+assert.ok(["fixed","paced","holdout"].includes(kind));
 const model=hash(readFileSync("public/models/pose_landmarker_lite.task"));
 assert.equal(model,"59929e1d1ee95287735ddd833b19cf4ac46d29bc7afddbbf6753c459690d574a");
 mkdirSync(out);
@@ -34,24 +36,29 @@ await build({logLevel:"error",build:{outDir,emptyOutDir:true},plugins:[{
   }
 }]});
 assert.equal(built.size,2);
-const port=kind==="fixed"?4286:4287;
+const port={fixed:4286,paced:4287,holdout:4288}[kind];
 const server=await preview({build:{outDir},preview:{host:"127.0.0.1",port,strictPort:true}});
 const origin="http://127.0.0.1:"+port;
 let complete=true;
-const browser=await chromium.launch();
+const browser=await chromium.launch({executablePath:process.env.CANDLE_E2E_CHROMIUM_PATH||undefined});
 const version=cmd=>execFileSync(cmd,["-version"],{encoding:"utf8"}).split("\n")[0];
 try {
-  for(const clip of clips){
-    const file=join(dir,"Karate,_"+clip.name+"_zuki,_prednji_plan.webm");
+  for(const clip of kind==="holdout"?holdout:clips){
+    const {offset,frames,windows:labels}=segment(clip);
+    if(kind!=="holdout")assert.equal(frames,clip.frames);
+    const file=join(dir,clip.file??"Karate,_"+clip.name+"_zuki,_prednji_plan.webm");
     assert.equal(hash(readFileSync(file)),clip.fileHash);
     const times=execFileSync("ffprobe",["-v","error","-show_entries","frame=best_effort_timestamp_time","-of","csv=p=0",file],
       {encoding:"utf8"}).trim().split("\n");
     assert.equal(times.length,clip.frames);
     times.forEach((v,i)=>assert.equal(Number(v),i/25));
-    const bytes=execFileSync("ffmpeg",["-v","error","-threads","1","-i",file,"-an","-pix_fmt","yuv420p",
-      "-fps_mode","passthrough","-f","rawvideo","pipe:1"],{maxBuffer:100e6});
-    assert.equal(hash(bytes),clip.i420);
-    for(const mode of kind==="fixed"?["native","mirror","crop"]:["paced1","paced2","paced3"]){
+    const size=640*480*3/2;
+    const decoded=execFileSync("ffmpeg",["-v","error","-threads","1","-i",file,"-an","-pix_fmt","yuv420p",
+      "-fps_mode","passthrough","-f","rawvideo","pipe:1"],{maxBuffer:clip.frames*size+1});
+    assert.equal(decoded.length,clip.frames*size);
+    assert.equal(hash(decoded),clip.i420);
+    const bytes=decoded.subarray(offset*size,(offset+frames)*size);
+    for(const mode of kind==="holdout"?["native"]:kind==="fixed"?["native","mirror","crop"]:["paced1","paced2","paced3"]){
       const page=await browser.newPage({serviceWorkers:"block"});
       const errors=[];
       page.on("pageerror",e=>errors.push(e.message));
@@ -59,7 +66,7 @@ try {
         const u=new URL(route.request().url());
         if(u.origin!==origin){errors.push("external");return route.abort();}
         if(!u.pathname.startsWith("/block/"))return route.continue();
-        const i=Number(u.pathname.split("/").pop()), size=640*480*3/2;
+        const i=Number(u.pathname.split("/").pop());
         return route.fulfill({body:bytes.subarray(i*size,(i+10)*size),contentType:"application/octet-stream"});
       });
       await page.goto(origin+"/?scene=light");
@@ -91,19 +98,21 @@ try {
         if(report.usableHz<20)complete=false;
         continue;
       }
-      const rows=await page.evaluate(probe,{frames:clip.frames,mode});
-      assert.equal(rows.length,clip.frames);
+      const rows=await page.evaluate(probe,{frames,mode});
+      checkTimeline(rows,frames);
       assert.deepEqual(errors,[]);
       await page.close();
-      const windows=score(rows,clip.windows,mode);
+      const windows=score(rows,labels,mode);
       if(windows.some(w=>w.extra || !["matched","quiet"].includes(w.verdict)))complete=false;
       const comparisons={};
       for(const name of ["center","smooth"]){
         const alternatives=rows.map(x=>({...x,...x[name]}));
-        comparisons[name]=score(alternatives,clip.windows,mode);
+        comparisons[name]=score(alternatives,labels,mode);
       }
       const inference=rows.map(x=>x.inference).sort((a,b)=>a-b);
-      const report={name:clip.name,mode,browser:browser.version(),decoder:version("ffmpeg"),model,
+      const summary=totals(windows);
+      console.log("WINDOWS",JSON.stringify({name:clip.name,mode,offset,frames,summary}));
+      const report={name:clip.name,mode,offset,frames,summary,browser:browser.version(),decoder:version("ffmpeg"),model,
         i420:clip.i420,inferenceP95:inference[Math.ceil(.95*rows.length)-1],stats:visibilityStats(rows),windows,comparisons};
       writeFileSync(join(out,clip.name+"-"+mode+".json"),JSON.stringify(report,null,2)+"\n");
       console.log("V45_HUMAN",JSON.stringify({...report,comparisons:undefined,
