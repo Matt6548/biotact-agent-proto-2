@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>СВЕЧА · Наблюдатель / Observer</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--ink:#f9f4eb;--muted:#c1bdb7;--gold:#ffcd86;--line:#413e3b}
+body{margin:0;background:radial-gradient(ellipse at 5% 0,#30251d,transparent 55%),#151515;color:var(--ink);font:16px/1.45 system-ui,sans-serif;min-height:100vh}
+main{max-width:800px;margin:auto;padding:26px 24px 48px}
+header,.bar,.row,.stats,footer{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header,footer,.row{justify-content:space-between}
+header{font-weight:700;letter-spacing:.16em;color:var(--gold)}
+svg{height:31px;width:22px;vertical-align:middle}
+h1{font-size:clamp(1.75rem,5vw,2.35rem);line-height:1.14;letter-spacing:-.03em;margin:28px 0 12px}
+h2{font-size:1.08rem;margin:0}
+p{color:var(--muted);margin:8px 0 16px}
+button,select,.file{font:inherit;font-size:.94rem;font-weight:600;cursor:pointer;border:1px solid #55504a;background:#242321;border-radius:10px;color:var(--ink);min-height:44px;padding:9px 14px}
+select{padding:6px 10px;min-height:36px}
+button:hover,select:hover,.file:hover{border-color:var(--gold)}
+button:focus-visible,select:focus-visible,.file:focus-within{outline:3px solid #8bcafc;outline-offset:3px}
+.primary,[aria-pressed=true]{color:#281902;background:var(--gold);border-color:transparent}
+button:disabled{cursor:default;color:#99958f;background:#353430}
+.panel{background:#201f1e;border-radius:18px;border:1px solid var(--line);padding:8px 20px;margin:18px 0}
+.row{padding:10px 0;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+.row:last-child{border:0}
+.choices{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;width:76%}
+.choices button{padding:6px 3px;font-size:.91rem}
+#progress,.gold,summary{color:var(--gold)}
+summary{cursor:pointer}
+footer{border-top:1px solid var(--line);margin-top:24px;padding-top:16px;color:var(--muted);font-size:.9rem}
+small{display:block;font-size:.87rem;color:var(--muted)}
+input{accent-color:var(--gold);width:20px;height:20px;vertical-align:middle}
+label{cursor:pointer}
+.file input{position:absolute;opacity:0;width:1px;height:1px}
+.stats{align-items:stretch;margin:20px 0}
+.stat{flex:1;min-width:115px;background:#2d2a27;border-radius:14px;padding:14px 16px}
+.stat b{font-size:1.7rem;color:var(--gold);display:block}
+#warning,#error{color:#ffbe9e}
+#identity{overflow-wrap:anywhere;font:13px/1.6 monospace}
+[hidden]{display:none!important}
+@media(max-width:610px){
+ main{padding:18px 14px 32px}.panel{padding:6px 12px}.choices{width:100%;grid-template-columns:1fr 1fr 1.15fr 1.15fr}
+ .choices button{font-size:.83rem;overflow-wrap:anywhere}
+ .row{gap:6px}#results .row{display:block}.stat{min-width:42%}
+}
+</style>
+<main>
+<header><span><svg viewBox="0 0 24 36" aria-hidden="true"><path fill="currentColor" d="M13 1C15 10 3 13 3 22a9 9 0 0018 0C21 14 17 8 13 1Z"/><path fill="#6c422d" d="M13 14c0 5-5 7-5 12a4 4 0 008 0c0-4-1-8-3-12Z"/></svg> SVECHA</span>
+<select id="lang" aria-label="Язык / Til / Language"><option value="ru">RU</option><option value="uz">UZ</option><option value="en">EN</option></select></header>
+<section id="entry">
+<h1 data-t="title"></h1><p data-t="guide"></p>
+<div class="bar"><h2 data-t="actual"></h2><span id="progress" aria-live="polite"></span></div>
+<div class="panel" id="marks"></div>
+<label><input type="checkbox" id="rest"> <span data-t="confirm"></span></label>
+<p><small data-t="hint"></small></p>
+<div class="bar"><button id="lock" class="primary" data-t="lock" disabled></button><button id="demo" data-t="demo"></button></div>
+</section>
+<section id="importer" hidden>
+<h1 data-t="import"></h1><p data-t="file"></p>
+<label class="file primary"><input id="source" type="file" accept=".json,application/json"><span data-t="pick"></span></label>
+<p id="error" role="alert"></p>
+</section>
+<section id="results" hidden aria-live="polite"></section>
+<footer><span data-t="local"></span><button id="reset" data-t="reset"></button></footer>
+</main>
+<script>
+"use strict";
+const starts=[6,13,20,27,46,53];
+const reference="d63ec23a69958ba27504d811621036ce24743b9a";
+const $=id=>document.getElementById(id);
+const labels={
+ title:["Какой рукой двигались?","Qaysi qo‘l harakatlandi?","Which hand moved?"],
+ guide:["Укажите руку участника в каждом интервале. Если он не двигался, выберите «Покой». Если движений было несколько или вы сомневаетесь, выберите «Неясно».","Har bir oraliqda ishtirokchining qaysi qo‘li bir marta harakatlanganini belgilang. Bir nechta harakat bo‘lsa yoki ishonchingiz komil bo‘lmasa, «Noaniq»ni tanlang.","Use the participant’s own left and right. Mark one movement per interval. Choose Unsure for multiple movements or uncertainty."],
+ actual:["01  ·  Наблюдения","01  ·  Kuzatuvlar","01  ·  Observations"],
+ L:["Левая","Chap","Left"],R:["Правая","O‘ng","Right"],none:["Покой","Tinch","Still"],unknown:["Неясно","Noaniq","Unsure"],
+ confirm:["Я наблюдал все периоды покоя, в том числе до первого и после последнего задания. Движений в них не было.","Topshiriqlar orasidagi barcha tinch davrlarni kuzatdim va harakat bo‘lmaganini tasdiqlayman.","I observed all scheduled rest periods and confirm there was no movement in them."],
+ hint:["Возврат руки, закрытие камеры и возвращение в кадр учитываются отдельно. Без подтверждения события в покое остаются непроверенными.","Qo‘lni qaytarish, kamerani yopish va kadrga qaytish alohida hisoblanadi. Tasdiqsiz tinch davrdagi hodisalar tekshirilmagan hisoblanadi.","Arm return, camera cover and recovery are separate. Without confirmation, events during rest remain unverified."],
+ lock:["Зафиксировать отметки","Belgilarni saqlash","Lock observations"],demo:["Посмотреть пример","Misolni ko‘rish","View example"],
+ import:["02  ·  Сверка с игрой","02  ·  O‘yin bilan solishtirish","02  ·  Compare with game"],
+ file:["Выберите JSON этой же 65-секундной серии из комплекта №54. Проверьте номер серии вручную. Для изменения отметок начните заново.","№54 to‘plamidan aynan shu 65 soniyalik sinov JSON faylini tanlang. Sinov raqamini tekshiring. Belgilarni o‘zgartirish uchun boshidan boshlang.","Choose the matching 65-second trial JSON from kit #54. Check the trial number manually. Reset to edit observations."],
+ pick:["Выбрать JSON","JSON tanlash","Select JSON"],bad:["Файл не принят. Проверьте формат, целостность и завершение серии по протоколу 2.","Fayl qabul qilinmadi. Format, yaxlitlik va 2-protokol yakunini tekshiring.","Rejected. Check the format, consistency and completion of protocol 2."],
+ local:["Локально · без камеры и отправки данных","Mahalliy · kamera va ma’lumot yuborishsiz","Offline · no camera or uploads"],
+ reset:["Сначала","Boshidan","Reset"],sample:["Учебный пример · вымышленные данные","O‘quv misoli · sun’iy ma’lumotlar","Example · simulated data"],
+ result:["Сверка движений","Harakatlar tahlili","Movement review"],save:["Сохранить сводку","Xulosani saqlash","Save summary"],
+ hit:["Верная сторона","To‘g‘ri tomon","Correct hand"],wrong:["Другая рука","Boshqa qo‘l","Wrong hand"],miss:["Без зачёта","Qayd yo‘q","No event"],unresolved:["Сторона неизвестна","Tomon noma’lum","Unknown side"],
+ extra:["Лишние события","Ortiqcha hodisalar","Extra events"],negative:["События в подтверждённом покое","Tasdiqlangan tinchlikdagi hodisalar","Events in confirmed rest"],
+ unchecked:["Без подтверждения","Tasdiqsiz","Unverified"],back:["Возврат руки","Qo‘lni qaytarish","Arm return"],cover:["Камера закрыта по плану","Kamera yopilishi rejasi","Scheduled cover"],recovery:["Возвращение в кадр","Kadrga qaytish","Recovery"],
+ quality:["Свежие допуски ≥20/с","Yangi yaroqli natijalar ≥20/s","Fresh accepted ≥20/s"],speed:["Ответы Pose","Pose javoblari","Pose responses"],
+ noInput:["Без свежих данных","Yangi yaroqli natija yo‘q","No fresh accepted input"],empty:["Без движений для сравнения","Solishtirish uchun harakat yo‘q","No observed attempts"],
+ low:["Ни одной секунды с 20 свежими допусками. Данных для оценки точности недостаточно.","Birorta soniyada 20 ta yangi yaroqli natija yo‘q. Aniqlikni baholash uchun ma’lumot yetarli emas.","No second reached 20 fresh accepted results. Insufficient data to assess accuracy."],
+ issues:["Проверьте источник, подсказки и остановку камеры. Выгрузка отключена.","Manba, ko‘rsatmalar va kamera to‘xtashini tekshiring. Yuklash o‘chirilgan.","Check source, cues and camera shutdown. Export disabled."],
+ note:["Слева — наблюдение, после стрелки — события игры. L — левая, R — правая, ? — сторона неизвестна. Учитывается одно совпадение на попытку. Время соответствует ответу игры. Нулевые события без пригодных данных не доказывают точность.","Chapda kuzatuv, o‘ngda o‘yin hodisalari. Urinishga bitta moslik hisoblanadi. Vaqt o‘yin javobiniki. Yaroqli ma’lumotsiz hodisa yo‘qligi aniqlikni isbotlamaydi.","Observation → recorded events. At most one match per attempt. Times refer to game responses. Zero events without usable input do not prove accuracy."],
+ source:["Данные серии","Sinov ma’lumotlari","Trial details"],s:["с","s","s"]
+};
+const t=k=>labels[k][["ru","uz","en"].indexOf($("lang").value)];
+const choiceKeys=["L","R","none","unknown"];
+const sideAt=i=>i%2?"R":"L";
+const inWindow=(s,start)=>start<=s && s<start+3;
+const inSlot=(events,i)=>events.filter(e=>inWindow(e.second,starts[i]));
+function check(ok){if(!ok)throw Error("protocol");}
+function validate(r){
+  const n=v=>Number.isInteger(v)&&v>=0&&v<=1e6;
+  check(r.version==="V4.4"&&r.protocol===2&&r.reason==="complete"&&r.measuredSeconds===65);
+  check(["ru","uz","en"].includes(r.language)&&["3D","minimum","css"].includes(r.profile));
+  check(typeof r.build.distSha256==="string"&&/^[a-f0-9]{64}$/.test(r.build.distSha256));
+  check([r.tracksStopped,r.workersStopped].every(x=>typeof x==="boolean"));
+  check(n(r.cuesShown)&&r.cuesShown<=65&&(r.cuesShown?n(r.maxCueLagMs):r.maxCueLagMs===null));
+  check(r.p95ms===null||(Number.isFinite(r.p95ms)&&r.p95ms>=0));
+  check(Array.isArray(r.seconds)&&r.seconds.length===65);
+  for(const b of r.seconds)check([b.results,b.admitted,b.freshAdmitted].every(n)&&b.freshAdmitted<=b.admitted&&b.admitted<=b.results);
+  const sum=k=>r.seconds.reduce((s,b)=>s+b[k],0);
+  const pass=k=>r.seconds.filter(b=>b[k]>=20).length;
+  check(r.hz===+(sum("results")/65).toFixed(3)&&r.freshAdmittedHz===+(sum("freshAdmitted")/65).toFixed(3));
+  check(r.secondsAt20===pass("results")&&r.secondsAdmitted20===pass("admitted")&&r.secondsFreshAdmitted20===pass("freshAdmitted"));
+  check(r.cadencePass===(sum("results")>=1300));
+  check(Array.isArray(r.events)&&Array.isArray(r.slots)&&r.slots.length===6);
+  const seen=Array(65).fill(0);
+  r.events.forEach(({second,side},i)=>{
+    check(n(second)&&second<65&&["L","R","?"].includes(side));
+    check(++seen[second]<=r.seconds[second].results&&(!i||r.events[i-1].second<=second));
+  });
+  r.slots.forEach((b,i)=>{
+    const events=inSlot(r.events,i);
+    check(b.start===starts[i]&&b.side===sideAt(i)&&events.length===b.events);
+    check(events.filter(e=>e.side===b.side).length===b.matching);
+  });
+  check(r.events.length?n(r.firstMs)&&Math.abs(r.firstMs-r.events[0].second*1000-500)<=500:r.firstMs===null);
+  const back=r.seconds.findIndex((b,i)=>i>=39&&b.freshAdmitted);
+  check(back<0?r.firstFreshAfterRevealMs===null:n(r.firstFreshAfterRevealMs)&&Math.abs(r.firstFreshAfterRevealMs-(back-39)*1000-500)<=500);
+}
+function compare(r,marks,restConfirmed){
+  validate(r);
+  check(marks.length===6&&marks.every(x=>choiceKeys.includes(x)));
+  const windows=starts.map((start,i)=>{
+    const actual=marks[i], recorded=inSlot(r.events,i).map(e=>e.side);
+    const bins=r.seconds.slice(start,start+3);
+    const fresh=bins.reduce((sum,b)=>sum+b.freshAdmitted,0);
+    // Match once. An unresolved side cannot be inferred from a cue.
+    const outcome=actual==="none"?"negative":actual==="unknown"?"unchecked":
+      recorded.includes(actual)?"hit":!recorded.length?"miss":recorded.includes("?")?"unresolved":"wrong";
+    return {start,actual,recorded,outcome,fresh,fresh20:bins.filter(b=>b.freshAdmitted>=20).length};
+  });
+  const attempts=windows.filter(w=>["L","R"].includes(w.actual));
+  const totals={attempts:attempts.length,extra:0,hit:0,miss:0,wrong:0,unresolved:0,noInput:0};
+  for(const w of attempts){
+    totals[w.outcome]++;
+    totals.extra+=Math.max(0,w.recorded.length-1);
+    if(!w.fresh)totals.noInput++;
+  }
+  const groups={};
+  for(const key of ["negative","unchecked","back","cover","recovery"])
+    groups[key]={seconds:0,events:0,fresh20:0,withoutFresh:0};
+  const eventBins=Array(65).fill(0);
+  for(const e of r.events)eventBins[e.second]++;
+  r.seconds.forEach((b,s)=>{
+    const w=windows.find(w=>inWindow(s,w.start));
+    if(w&&["L","R"].includes(w.actual))return;
+    const phase=w?w.outcome:s>=34&&s<39?"cover":s>=39&&s<46?"recovery":
+      starts.some(t=>s>=t+3&&s<t+5)?"back":restConfirmed?"negative":"unchecked";
+    const g=groups[phase];
+    g.seconds++;
+    g.events+=eventBins[s];
+    if(b.freshAdmitted>=20)g.fresh20++;
+    if(!b.freshAdmitted)g.withoutFresh++;
+  });
+  const {profile,language,hz,cadencePass,freshAdmittedHz,secondsAt20,secondsAdmitted20,secondsFreshAdmitted20,
+    cuesShown,maxCueLagMs,p95ms,firstFreshAfterRevealMs,tracksStopped,workersStopped}=r;
+  const linked=r.build.checkout===reference;
+  const exportable=linked&&cuesShown===65&&tracksStopped&&workersStopped;
+  return {schema:1,protocol:2,checkout:linked?reference:null,distSha256:r.build.distSha256,
+    profile,language,hz,cadencePass,freshAdmittedHz,secondsAt20,secondsAdmitted20,secondsFreshAdmitted20,
+    cuesShown,maxCueLagMs,p95ms,firstFreshAfterRevealMs,tracksStopped,workersStopped,restConfirmed,
+    windows,totals,groups,exportable};
+}
+let marks=Array(6).fill(null),report=null,sample=false,epoch=0,locked=false;
+function add(parent,tag,text="",cls=""){
+  const el=document.createElement(tag);
+  el.textContent=text;
+  el.className=cls;
+  parent.append(el);
+  return el;
+}
+function update(){
+  $("progress").textContent=marks.filter(Boolean).length+" / 6";
+  $("lock").disabled=!marks.every(Boolean);
+}
+function draw(){
+  document.documentElement.lang=$("lang").value;
+  for(const el of document.querySelectorAll("[data-t]"))el.textContent=t(el.dataset.t);
+  $("entry").hidden=locked||!!report;
+  $("importer").hidden=!locked||!!report;
+  $("results").hidden=!report;
+  $("results").replaceChildren();
+  $("marks").replaceChildren();
+  if(report)return renderReport(report);
+  if(locked)return;
+  starts.forEach((s,i)=>{
+    const row=add($("marks"),"div","","row");
+    const time=add(row,"b",s+" – "+(s+3)+" "+t("s"));
+    const group=add(row,"div","","choices");
+    group.setAttribute("role","group");
+    group.setAttribute("aria-label",time.textContent);
+    for(const key of choiceKeys){
+      const btn=add(group,"button",t(key));
+      btn.dataset.choice=key;
+      btn.setAttribute("aria-pressed",marks[i]===key);
+      btn.onclick=()=>{
+        marks[i]=key;
+        for(const b of group.children)b.setAttribute("aria-pressed",b===btn);
+        update();
+      };
+    }
+  });
+  update();
+}
+function renderReport(r){
+  const root=$("results");
+  if(sample)add(root,"p",t("sample"),"gold");
+  add(root,"h1",t("result"));
+  const m=r.totals;
+  if(!r.secondsFreshAdmitted20)add(root,"p",t("low"),"gold");
+  if(!r.exportable&&!sample)add(root,"p",t("issues")).id="warning";
+  const stats=add(root,"div","","stats");
+  for(const key of ["hit","wrong","miss","unresolved","extra","noInput"]){
+    const card=add(stats,"div","","stat");
+    add(card,"small",t(key));
+    add(card,"b",key==="hit"?(m.attempts?m.hit+" / "+m.attempts:"—"):m[key]);
+  }
+  if(!m.attempts)add(root,"p",t("empty"));
+  add(root,"p",t("note"));
+  const panel=add(root,"div","","panel");
+  for(const w of r.windows){
+    const row=add(panel,"div","","row");
+    add(row,"b",w.start+" "+t("s")+"  ·  "+t(w.actual)+" → "+(w.recorded.join(" ")||"—"));
+    add(row,"small",t(w.outcome)+(w.fresh?"":" · "+t("noInput")));
+  }
+  add(root,"h2",t("speed")+" · "+r.hz+" Hz  /  "+t("quality")+" · "+r.secondsFreshAdmitted20+"/65");
+  const phases=add(root,"div","","panel");
+  for(const [key,g] of Object.entries(r.groups)){
+    const row=add(phases,"div","","row");
+    add(row,"span",t(key)+" · "+(g.seconds?g.events:"—"));
+    add(row,"small",t("quality")+" · "+(g.seconds?g.fresh20+"/"+g.seconds:"—"));
+  }
+  if(sample)return;
+  const info=add(root,"details");
+  add(info,"summary",t("source"));
+  add(info,"p",[r.checkout||"SHA ?",r.distSha256,r.profile,r.language,"p95 "+(r.p95ms??"—")+" ms",
+    "cues "+r.cuesShown+"/65","lag "+(r.maxCueLagMs??"—")+" ms","tracksStopped "+r.tracksStopped,
+    "workersStopped "+r.workersStopped].join(" · ")).id="identity";
+  if(!r.exportable)return;
+  const save=add(add(root,"p"),"button",t("save"),"primary");
+  save.id="save";
+  save.onclick=()=>{
+    const link=document.createElement("a");
+    link.download="svecha-review.json";
+    link.href=URL.createObjectURL(new Blob([JSON.stringify(r,null,2)],{type:"application/json"}));
+    link.click();
+    setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+  };
+}
+$("reset").onclick=()=>{
+  epoch++; locked=false; sample=false; report=null; marks.fill(null);
+  $("rest").checked=false; $("source").value=""; $("error").textContent="";
+  draw(); window.scrollTo(0,0);
+};
+$("lang").onchange=()=>{if($("error").textContent)$("error").textContent=t("bad");draw();};
+$("lock").onclick=()=>{locked=true;draw();window.scrollTo(0,0);};
+$("source").onchange=async()=>{
+  const token=++epoch;
+  const file=$("source").files[0];
+  $("source").value="";
+  if(!file||!locked||report)return;
+  try{
+    check(file.size<=262144);
+    const data=JSON.parse(await file.text());
+    if(token!==epoch)return;
+    report=compare(data,marks,$("rest").checked);
+    draw();
+  }catch{if(token===epoch)$("error").textContent=t("bad");}
+};
+$("demo").onclick=()=>{
+  sample=true;
+  const events=[[6,"R"],[14,"R"],[15,"R"],[28,"L"],[47,"?"]].map(([second,side])=>({second,side}));
+  const seconds=Array.from({length:65},(_,i)=>{
+    const accepted=(i>=20&&i<23)||(i>=34&&i<39)?0:20;
+    return {results:22,admitted:accepted,freshAdmitted:accepted};
+  });
+  const slots=starts.map((start,i)=>{
+    const a=inSlot(events,i),side=sideAt(i);
+    return {start,side,matching:a.filter(e=>e.side===side).length,events:a.length};
+  });
+  report=compare({version:"V4.4",protocol:2,reason:"complete",measuredSeconds:65,language:"ru",profile:"css",
+    build:{checkout:null,distSha256:"0".repeat(64)},cuesShown:65,maxCueLagMs:50,tracksStopped:true,
+    workersStopped:true,firstMs:6000,firstFreshAfterRevealMs:0,p95ms:105,hz:22,secondsAt20:65,
+    freshAdmittedHz:17.538,secondsAdmitted20:57,secondsFreshAdmitted20:57,cadencePass:true,
+    events,seconds,slots},["R","R","L","R","L","unknown"],false);
+  draw();window.scrollTo(0,0);
+};
+draw();
+</script>
+</html>

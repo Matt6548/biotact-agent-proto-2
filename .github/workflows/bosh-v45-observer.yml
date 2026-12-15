@@ -1,0 +1,24 @@
+name: SVECHA • offline observer
+on:
+  pull_request:
+    branches: [bosh/v45-device-evidence-20261215]
+    paths:
+      - 'tests/bosh-v45-observer/**'
+      - '.github/workflows/bosh-v45-observer.yml'
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/bosh-v45-observer/review.mjs
