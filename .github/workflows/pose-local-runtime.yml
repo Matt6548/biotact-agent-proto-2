@@ -1,7 +1,7 @@
 name: Pose local runtime migration QA
 on:
   pull_request:
-    branches: [integration/candle-v2-review-20261124, martial-training-lab, astra/svecha-v4-next-20261208, astra/svecha-v41-original-20261210, astra/svecha-v42-advanced-20261212, bosh/v43-review-fixes-20261214, astra/svecha-v44-body-direction-20261214]
+    branches: [bosh/v45-device-evidence-20261215, integration/candle-v2-review-20261124, martial-training-lab, astra/svecha-v4-next-20261208, astra/svecha-v41-original-20261210, astra/svecha-v42-advanced-20261212, bosh/v43-review-fixes-20261214, astra/svecha-v44-body-direction-20261214]
     paths:
       - 'src/vision/**'
       - 'scripts/**'
@@ -21,6 +21,9 @@ jobs:
         suite: [local, legacy, camera]
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'

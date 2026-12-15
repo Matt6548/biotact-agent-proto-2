@@ -44,14 +44,21 @@ def main():
         print("Verified SHA256SUMS.txt")
     source = root / "dist"
     html = (source / "index.html").read_text(encoding="utf8")
-    if "SVECHA Original V4.4" not in html:
-        raise SystemExit("Expected a V4.4 candidate")
+    if "SVECHA Original V4.5" not in html:
+        raise SystemExit("Expected a V4.5 candidate")
     spec = importlib.util.spec_from_file_location("portable", root / "PORTABLE_SERVER.py")
     server = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(server)
     with tempfile.TemporaryDirectory(prefix="svecha-field-") as tmp:
         shutil.copytree(source, tmp, dirs_exist_ok=True)
         config = "const fieldBuild = " + json.dumps(build_info(root, source)) + ";\n"
+        # Share the exact production mask in source checkouts. Old portable kits
+        # without source report unavailable visibility, never zero losses.
+        helper = root / "src/core/arm-visibility.js"
+        mask = helper.read_text(encoding="utf8") if helper.exists() else ""
+        if mask and mask.count("export function armMask(") != 1:
+            raise SystemExit("Missing visibility diagnostic")
+        config += mask.replace("export function armMask(", "function armMask(") or "const armMask = () => null;\n"
         script = config + (HERE / "field.js").read_text(encoding="utf8")
         (Path(tmp) / "field.js").write_text(script, encoding="utf8")
         (Path(tmp) / "index.html").write_text(html.replace("<head>", '<head><script src="/field.js"></script>', 1),encoding="utf8")

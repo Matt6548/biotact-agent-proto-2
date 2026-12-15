@@ -1,7 +1,7 @@
 name: SVECHA V4.4 paired CPU Pose controls
 on:
   pull_request:
-    branches: [bosh/v43-review-fixes-20261214]
+    branches: [bosh/v45-device-evidence-20261215, bosh/v43-review-fixes-20261214]
 permissions:
   contents: read
 jobs:

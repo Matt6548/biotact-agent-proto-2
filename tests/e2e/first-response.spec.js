@@ -1,7 +1,7 @@
 import {test,expect} from "@playwright/test";
 
 // Only replies are synthetic here. PoseTracker, the analyzer, clock and storage are real.
-async function fixture(page) {
+async function fixture(page, url="/") {
   await page.emulateMedia({reducedMotion:"reduce"});
   await page.addInitScript(()=>{
     window.activeWorkers = 0;
@@ -15,7 +15,7 @@ async function fixture(page) {
       }
       terminate(){ window.activeWorkers--; }
     };
-    window.move=({hand=15,delay=0,callbackLag=0,stop=81,still=false,sideways=false,missingHip=false,period=33,leave=true}={})=>{
+    window.move=({hand=15,blocked=0,delay=0,callbackLag=0,stop=81,still=false,sideways=false,missingHip=false,period=33,leave=true}={})=>{
       const now=performance.now.bind(performance);
       let t=window.nextTime??10000;
       const positions=[...Array(32).fill(0),.08,.16,.24,.32,.4,.4,.4,.4,.4,
@@ -31,6 +31,7 @@ async function fixture(page) {
             worldLandmarks[i]={x,y:i < 20 ? .2 : .68,z:0};
           worldLandmarks[15]={x:-.25,y:.2,z:-.15};
           worldLandmarks[16]={x:.25,y:.2,z:-.15};
+          if (blocked) landmarks[blocked].visibility=.6;
           if (missingHip) worldLandmarks[23]=null;
           if (sideways) worldLandmarks[hand].x+=x;
           else worldLandmarks[hand].z-=still?0:x;
@@ -43,7 +44,7 @@ async function fixture(page) {
       } finally {performance.now=now;}
     };
   });
-  await page.goto("/");
+  await page.goto(url);
 }
 
 test("three separate confirmations, pause, loss, continuation and summary agree with the journal",async({page})=>{
@@ -244,4 +245,22 @@ test("direction cue, incomplete body, retry and a forward reach share one journa
   await end.click();
   await expect(page.locator("#all-movements")).toHaveText("1");
   expect(await page.evaluate(()=>activeWorkers)).toBe(0);
+});
+
+test("persistent occlusion identifies the anatomical joint and clears on recovery in RU UZ EN",async({page})=>{
+  for(const [lang,width,text] of [["ru",1366,"правое запястье"],["uz",320,"O‘ng bilak"],["en",390,"right wrist"]]){
+    await page.setViewportSize({width,height:width===1366?625:760});
+    await fixture(page,"/?lang="+lang);
+    await page.locator("#primary-action").click();
+    await page.waitForFunction(()=>!!window.reply);
+    const status=page.locator("#practice-status");
+    await page.evaluate(()=>move({blocked:16,leave:false,stop:32}));
+    await expect(status).toContainText(text);
+    await expect(page.locator("#live-count")).toHaveText("0");
+    await page.evaluate(()=>move({leave:false}));
+    await expect(status).not.toContainText(text);
+    await expect(page.locator("#live-count")).toHaveText("1");
+    await page.locator("#stop-camera").click();
+    expect(await page.evaluate(()=>activeWorkers)).toBe(0);
+  }
 });

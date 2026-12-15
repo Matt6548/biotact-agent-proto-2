@@ -1,7 +1,7 @@
 name: SVECHA • real Pose matched capture
 on:
   pull_request:
-    branches: [bosh/v44-review-fixes-20261214]
+    branches: [bosh/v45-device-evidence-20261215, bosh/v44-review-fixes-20261214]
     paths:
       - 'tests/bosh-v45-pose/**'
       - '.github/workflows/bosh-v45-pose.yml'

@@ -41,6 +41,7 @@ export class RollingMedian {
 export function averageVisibility(landmarks = [], indices = []) {
   if (!indices.length) return 0;
   const values = indices.map((index) => landmarks[index]?.visibility ?? 0);
+  if (values.some(v => !Number.isFinite(v) || v < 0 || v > 1)) return 0;
   return values.reduce((sum, value) => sum + value, 0) / values.length;
 }
 
@@ -65,9 +66,9 @@ export function inFrameRatio(landmarks = [], indices = [], margin = 0.04) {
 
 export function qualityGate({ visibility = 0, fps = 0, bodyCoverage = 0 } = {}) {
   const reasons = [];
-  if (visibility < 0.72) reasons.push("low-visibility");
-  if (fps < 20) reasons.push("low-frame-rate");
-  if (bodyCoverage < 0.75) reasons.push("poor-framing");
+  if (!Number.isFinite(visibility) || visibility < 0.72 || visibility > 1) reasons.push("low-visibility");
+  if (!Number.isFinite(fps) || fps < 20) reasons.push("low-frame-rate");
+  if (!Number.isFinite(bodyCoverage) || bodyCoverage < 0.75 || bodyCoverage > 1) reasons.push("poor-framing");
   return { ok: reasons.length === 0, reasons };
 }
 

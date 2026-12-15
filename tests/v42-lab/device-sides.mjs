@@ -40,12 +40,13 @@ try {
       const saved=performance.now.bind(performance);
       let now=20000;
       performance.now=()=>now;
-      function send(index,delta){
+      function send(index,delta,mask=0){
         const l=Array(33).fill(null), w=Array(33).fill(null);
         for(const i of [11,12,13,14,15,16,23,24])l[i]={x:.5,y:.5,z:0,visibility:.98};
         for(const [i,x] of [[11,-.25],[12,.25],[23,-.16],[24,.16]])w[i]={x,y:i<20?.2:.68,z:0};
         w[15]={x:-.25,y:.2,z:-.15}; w[16]={x:.25,y:.2,z:-.15};
         w[index].z-=delta;
+        for(let i=0;i<4;i++)if(mask & 1<<i)l[13+i].visibility=.64;
         emitPose({timestampMs:now-20,landmarks:l,worldLandmarks:w});
       }
       try{
@@ -53,6 +54,8 @@ try {
         const control=document.querySelector('aside:last-of-type button');
         const start=now+5000;
         control.click();
+        now=start+50;
+        send(15,0,10);
         const labels=[];
         for(const [slot,index] of [[6,15],[13,16],[20,15],[27,16],[46,15],[53,16]]){
           now=start+slot*1000;
@@ -71,6 +74,10 @@ try {
     const link=p.locator('aside:last-of-type a[download]');
     const [file]=await Promise.all([p.waitForEvent('download'),link.click()]);
     const report=JSON.parse(await readFile(await file.path(),'utf8'));
+    assert.equal(report.armMasks[10],1);
+    assert.equal(report.armMasks.reduce((a,b)=>a+b,0)+report.unknownVisibility,report.seconds.reduce((a,b)=>a+b.results,0));
+    assert.equal(report.firstFreshAfterRevealMs,null); // no 39 s cue in this fast synthetic trial
+    assert.ok(report.events.every(e=>e.replyMs-e.observedMs===20));
     const sides=report.events.map(e=>e.side).join('');
     const matches=report.slots.filter(s=>s.matching===1 && s.events===1).length;
     const row={language,width,reverse,...details,sides,matches,stopped:report.tracksStopped && report.workersStopped,errors};

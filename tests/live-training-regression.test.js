@@ -125,3 +125,32 @@ test("missing wrist world landmark invalidates tracking safely",()=>{
   assert.ok(result.quality.reasons.includes("missing-wrist-world"));
   assert.equal(result.strike,null);
 });
+
+test("bad numeric inputs reset motion and never authorise a valid-looking path",()=>{
+  for(const bad of [NaN,Infinity,-Infinity,"30"]){
+    for(const key of ["visibility","fps"]){
+      const a=new LiveTrainingAnalyzer();
+      for(const [i,x] of [0,0,0,.08,.16,.24,.32,.4,.4,.4,.4,.4].entries()){
+        const frame=poseFrame({t:i*33,wristX:x});
+        if(key==="fps")frame.fps=bad;
+        else frame.landmarks[16].visibility=bad;
+        const v=a.analyze(frame);
+        assert.equal(v.quality.ok,false);
+        assert.equal(v.trackingReset,true);
+        assert.equal(v.strike,null);
+      }
+      assert.equal(a.analyze(poseFrame({t:500,wristX:0})).trackingPrimed,true);
+    }
+  }
+});
+
+test("a future worker timestamp cannot be clamped to a fresh frame",async()=>{
+  const {PoseTracker}=await import("../src/vision/pose-tracker.js");
+  const analyzer=new LiveTrainingAnalyzer();
+  let result;
+  const tracker=new PoseTracker({onResult:frame=>{result=analyzer.analyze(frame);}});
+  for(let i=0;i<28;i++)
+    tracker.handleWorkerMessage({type:"result",...poseFrame({t:performance.now()+500+i,wristX:0})});
+  assert.deepEqual(result.quality.reasons,["stale-frame"]);
+  assert.equal(result.trackingReset,true);
+});
