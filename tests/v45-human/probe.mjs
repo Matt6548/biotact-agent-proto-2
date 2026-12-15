@@ -1,7 +1,9 @@
 // Browser only. Keep landmarks inside this page. Clock follows source PTS,
 // not host load. Real inference time is recorded separately by the worker.
-export async function probe({frames,mode}) {
+export async function probe({frames,mode,labels}) {
   const {shadow,PoseTracker, FreePracticeEngine, armMask, torsoFrame}=window.probe45;
+  const {geometry,phaseProbe,summarize}=window.probe45;
+  const angle=phaseProbe(false), directed=phaseProbe(true), trace=[];
   const canvas=document.createElement("canvas");
   const g=canvas.getContext("2d",{willReadFrequently:true});
   canvas.width=canvas.videoWidth=640;
@@ -78,12 +80,15 @@ export async function probe({frames,mode}) {
         if(result.analysis.quality.ok!==a.quality.ok)throw Error("shadow admission mismatch");
         return measurements(subject,result.strike);
       }
-      rows.push({i,stamp:i*40,age:delivered.diagnostics.frameToResultMs,
+      const arms=geometry(delivered,a);
+      trace.push(arms);
+      rows.push({angle:{side:angle(now,arms),releases:{}},
+        directed:{side:directed(now,arms),releases:{}},i,stamp:i*40,age:delivered.diagnostics.frameToResultMs,
         ready:a.quality.ok,primed:!!a.trackingPrimed,gates:a.quality.reasons,
         mask:armMask(landmarks),detected:!!landmarks,posture:posture??null,
         ...measurements(engine,strike),center:compare(center),smooth:compare(smooth),inference:data.inferenceMs});
     }
-    return rows;
+    return {rows,angles:summarize(trace,labels,mode)};
   } finally {
     performance.now=clock;
     tracker.stop();

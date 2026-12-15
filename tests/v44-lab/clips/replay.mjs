@@ -80,6 +80,9 @@ export async function replay({frames,clip,sampling,poseClock}) {
       .map(([start,end])=>({start,end,arrivals:0,valid:0,run:0,longest:0,reset:0,primed:0,hits:0,left:0,right:0,starts:0,interruptions:0,ends:0,releases:[],reasons:{},direction:{}}));
     const summary={clip,sampling,poseClock,detectorClock,version,sent:sequence.length,detected:0,
       quality:0,validMs:0,rejected:0,strikes:0,events:[],labels,reasons:{},direction:{},releases:[],focus:[],posture:[]};
+    const {geometry,phaseProbe}=window.geometry59;
+    const angle=phaseProbe(false),directed=phaseProbe(true);
+    if(version==="v44")summary.geometry={angle:[],directed:[]};
     let lastValid=null;
     const replies=[];
     function count(map,reason){map[reason]=(map[reason]||0)+1;}
@@ -94,6 +97,13 @@ export async function replay({frames,clip,sampling,poseClock}) {
       const hands=["left","right"].map(side=>engine.analyzer.detectors[side]);
       const active=hands.map(d=>d.active);
       const {analysis,strike}=engine.onFrame({...frame,timestampMs,fps:replies.length});
+      if(version==="v44"){
+        const arms=geometry(frame,analysis);
+        for(const [name,probe] of [["angle",angle],["directed",directed]]){
+          const hand=probe(reply,arms);
+          if(hand)summary.geometry[name].push([t,hand]);
+        }
+      }
       const valid=analysis.quality.ok;
       const reason=analysis.directionReason;
       if(reason)count(summary.direction,reason);
