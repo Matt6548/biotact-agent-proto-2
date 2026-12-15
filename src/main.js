@@ -822,8 +822,11 @@ function updateFreePracticeLive({frame,analysis,strike,response,state,strikeCoun
     const previousSeconds = progress.seconds;
     const previousMovements = progress.movements;
     progress.observe({timestampMs, fps, valid:analysis.quality.ok, confirmed:!!strike}, now);
-    if (progress.movements !== previousMovements)
+    if (progress.movements !== previousMovements) {
+      // Keep the accepted side tied to this count, independent of UI language.
+      liveCount.dataset.lastHand = strike?.hand === "left" ? "L" : strike?.hand === "right" ? "R" : "?";
       responses.confirm(previousMovements, progress.movements);
+    }
     if (progress.seconds !== previousSeconds) liveTime.textContent = clock(progress.seconds);
     if (now - lastMonitorUpdate >= 250 || strike) {
       liveRate.textContent = Number.isFinite(fps) ? String(fps) : "—";
@@ -946,6 +949,7 @@ async function startCameraFlow(){
   progress = new OriginalProgress();
   liveTime.textContent = "0:00";
   liveCount.textContent = "0";
+  delete liveCount.dataset.lastHand;
   liveRate.textContent = "—";
   lastGuidance = "";
   reachHintUntil = -Infinity;
