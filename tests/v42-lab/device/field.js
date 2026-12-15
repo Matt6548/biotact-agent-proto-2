@@ -2,6 +2,9 @@
 // Only count callbacks, event labels, relative times and analyzer state. No coordinates.
 (() => {
   const $ = s => document.querySelector(s);
+  // Module scripts have selected the language by DOMContentLoaded.
+  const language=()=>["ru","en","uz"].includes(document.documentElement.lang) ? document.documentElement.lang : "ru";
+  const tr=(ru,uz,en)=>({ru,uz,en})[language()];
   const prompts = [[6,"L"],[13,"R"],[20,"L"],[27,"R"],[46,"L"],[53,"R"]];
   const profile = () => $("#target-canvas").dataset.rendererKind==="fallback"?"css":$("#graphics-grade").textContent;
   let trial = null, timer, panel, message, action, download;
@@ -41,21 +44,24 @@
       trial.returnMs=Math.round(now-trial.start-39000);
     const count=Number($("#live-count").textContent);
     if (count>trial.previous) {
-      const label=$("#last-strike").textContent;
-      const side=label.includes("Левая")?"L":label.includes("Правая")?"R":"?";
+      const last=$("#live-count").dataset.lastHand;
+      const side=last==="L" || last==="R" ? last : "?";
       trial.events.push({second,side});
       trial.firstMs??=Math.round(now-trial.start);
     }
     trial.previous=count;
   }
   function instruction(s) {
-    if(s<0) return "Подготовка · "+(-s)+" с";
-    if(s>=34 && s<39) return "Закройте объектив, оставайтесь на месте";
-    if(s>=39 && s<46) return "Откройте объектив и вернитесь в кадр";
+    if(s<0) return tr("Подготовка","Tayyorgarlik","Get ready")+" · "+(-s)+" s";
+    if(s>=34 && s<39) return tr("Закройте объектив, оставайтесь на месте","Kamerani yoping, joyingizda turing","Cover the camera and stay still");
+    if(s>=39 && s<46) return tr("Откройте объектив и вернитесь в кадр","Kamerani oching va kadrga qayting","Uncover the camera and return to view");
     const slot=prompts.find(([t])=>t<=s && s<t+3);
-    if(slot) return "Одно движение вперёд · "+(slot[1]==="L"?"левая рука":"правая рука");
-    if(prompts.some(([t])=>s>=t+3 && s<t+5)) return "Плавно верните руку";
-    return "Покой · плечи и руки в кадре";
+    if(slot) return slot[1]==="L"
+      ? tr("Левая рука · один раз вперёд","Chap qo‘lni bir marta oldinga uzating","Reach forward once with your left hand")
+      : tr("Правая рука · один раз вперёд","O‘ng qo‘lni bir marta oldinga uzating","Reach forward once with your right hand");
+    if(prompts.some(([t])=>s>=t+3 && s<t+5))
+      return tr("Плавно верните руку","Qo‘lingizni sekin qaytaring","Bring your hand back slowly");
+    return tr("Покой · плечи и руки в кадре","Qimirlamang. Yelka va qo‘llar kadrda bo‘lsin","Stay still with arms and shoulders in view");
   }
   function tick(){
     if(!trial)return;
@@ -86,9 +92,10 @@
       return {start:t,side,matching:events.filter(e=>e.side===side).length,events:events.length};
     });
     // No automatic truth labels: the operator must verify that the cue was followed.
-    const summary={version:"V4.4",build:fieldBuild,protocol:2,reason,profile:r.profile,
+    const summary={version:"V4.4",build:fieldBuild,protocol:2,language:language(),reason,profile:r.profile,
       measuredSeconds:complete?65:Math.min(65,Math.max(0,Math.floor((performance.now()-r.start)/1000))),
       hz:complete?Number((count("results")/65).toFixed(3)):null,p95ms:p95,
+      freshAdmittedHz:complete?Number((count("freshAdmitted")/65).toFixed(3)):null,
       secondsAt20:passSeconds("results"),secondsAdmitted20:passSeconds("admitted"),
       secondsFreshAdmitted20:passSeconds("freshAdmitted"),cadencePass:complete&&count("results")>=1300,
       cuesShown:r.cueLag.length,maxCueLagMs:r.cueLag.length?Math.max(...r.cueLag):null,
@@ -96,7 +103,9 @@
       slots,events:r.events,seconds:r.seconds,
       tracksStopped:r.tracks.length>0&&r.tracks.every(t=>t.readyState==="ended"),workersStopped:workerCount===0};
     action.hidden=true;
-    message.textContent=complete?"Готово · "+summary.hz+" Гц · "+summary.secondsAdmitted20+"/65 с с допуском":"Прервано · "+reason;
+    message.textContent=complete
+      ? tr("Готово","Tayyor","Done")+" · "+summary.hz+" Hz · "+summary.secondsFreshAdmitted20+"/65 "+tr("с с 20+ свежими допусками","s davomida 20+ yaroqli natija","s with 20+ fresh accepted results")
+      : tr("Прервано","To‘xtatildi","Interrupted")+" · "+reason;
     download.href=URL.createObjectURL(new Blob([JSON.stringify(summary,null,2)],{type:"application/json"}));
     download.download="svecha-qa-"+r.profile+".json";
     download.hidden=false;
@@ -105,29 +114,29 @@
     if(trial){finish("operator-stop");return;}
     const tracks=$("#camera").srcObject?.getVideoTracks()||[];
     if(!tracks.length || !workerCount || $("#camera-card").dataset.camera!=="on" || !Number($("#live-rate").textContent)){
-      message.textContent="Сначала нажмите «Начать упражнение» и дождитесь ответов Pose.";return;
+      message.textContent=tr("Начните упражнение и дождитесь ответов Pose.","Mashqni boshlang va Pose javobini kuting.","Start practice and wait for Pose results.");return;
     }
     const grade=profile();
     trial={firstMs:null,returnMs:null,profile:["3D","minimum"].includes(grade)?grade:"css",start:performance.now()+5000,
       seconds:Array.from({length:65},()=>({results:0,admitted:0,freshAdmitted:0})),events:[],ages:[],cueLag:[],tracks,
       previous:Number($("#live-count").textContent)};
-    action.textContent="Прервать";
+    action.textContent=tr("Прервать","To‘xtatish","Stop trial");
     tick();
     if(trial) timer=setInterval(tick,80);
   }
   addEventListener("DOMContentLoaded",()=>{
     panel=document.createElement("aside");
-    panel.style.cssText="position:fixed;bottom:0;left:0;right:0;z-index:5000;background:#221f1b;color:#fff1d2;padding:10px;font:16px/1.3 Arial;display:flex;gap:10px;align-items:center;justify-content:space-between";
+    panel.style.cssText="position:fixed;bottom:0;left:0;right:0;z-index:5000;box-sizing:border-box;overflow-wrap:anywhere;background:#221f1b;color:#fff1d2;padding:10px;font:16px/1.3 Arial;display:flex;gap:10px;align-items:center;justify-content:space-between";
     message=document.createElement("strong");
     message.setAttribute("aria-live","polite");
-    message.textContent="Проверка устройства · только после согласования";
+    message.textContent=tr("Проверка устройства · только после согласования","Qurilma sinovi · faqat rozilik bilan","Device test · only with consent");
     action=document.createElement("button");
-    action.textContent="Серия 65 с";
+    action.textContent=tr("Серия 65 с","65 s sinov","65 s trial");
     action.onclick=start;
-    action.style.cssText="padding:9px;color:#1a120c;background:#ffdcaa;border-radius:8px";
+    action.style.cssText="flex-shrink:0;padding:9px;color:#1a120c;background:#ffdcaa;border-radius:8px";
     download=document.createElement("a");
-    download.textContent="Скачать JSON";
-    download.style.color="#ffe1b1";
+    download.textContent=tr("Скачать JSON","JSON yuklash","Save JSON");
+    download.style.cssText="color:#ffe1b1;flex-shrink:0";
     download.hidden=true;
     panel.append(message,action,download);
     document.body.append(panel);

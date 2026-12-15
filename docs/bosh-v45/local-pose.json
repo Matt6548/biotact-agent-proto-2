@@ -1,0 +1,580 @@
+{
+  "summary": {
+    "block": "2",
+    "profile": {
+      "fixture": "69a5241ecb9d326ba7c71573f5b4fc14b12e9ca7",
+      "browser": "143.0.7499.0",
+      "delegate": "CPU",
+      "activePixels": 74640
+    },
+    "integrity": true,
+    "passes": {
+      "original": false,
+      "callback": false,
+      "wake": false
+    },
+    "callbackVsOriginal": {
+      "hz": 6.391,
+      "readyHz": 0.092,
+      "useful": 0,
+      "ageP95": -76.265,
+      "missed": 0,
+      "extra": 0
+    },
+    "wakeVsCallback": {
+      "hz": 1.795,
+      "readyHz": 5.17,
+      "useful": 4,
+      "ageP95": 51.11,
+      "missed": -2,
+      "extra": 0
+    },
+    "wakeVsOriginal": {
+      "hz": 8.186,
+      "readyHz": 5.263,
+      "useful": 4,
+      "ageP95": -25.155,
+      "missed": -2,
+      "extra": 0
+    }
+  },
+  "proof": [
+    {
+      "arm": "callback",
+      "marked": true,
+      "seconds": 6,
+      "activeMs": 6038.180000000051,
+      "browser": "143.0.7499.0",
+      "fixture": "69a5241ecb9d326ba7c71573f5b4fc14b12e9ca7",
+      "delegate": "CPU",
+      "activePixels": 74640,
+      "hz": 15.236379173856895,
+      "readyHz": 0,
+      "results": 92,
+      "detected": 92,
+      "late": 0,
+      "secondsAt20": 0,
+      "useful": 0,
+      "categories": {
+        "tooFewReplies": 6
+      },
+      "overlaps": {
+        "low-frame-rate": 92,
+        "arm-occluded": 23
+      },
+      "longest": 0,
+      "tail": 0,
+      "times": {
+        "age": {
+          "n": 92,
+          "median": 44.075,
+          "p95": 62.465,
+          "max": 77.865
+        },
+        "gap": {
+          "n": 91,
+          "median": 66.055,
+          "p95": 84.725,
+          "max": 95.505
+        },
+        "prepare": {
+          "n": 92,
+          "median": 3.585,
+          "p95": 14.795,
+          "max": 26.455
+        },
+        "toWorker": {
+          "n": 92,
+          "median": 0.135,
+          "p95": 0.455,
+          "max": 1.3
+        },
+        "inference": {
+          "n": 92,
+          "median": 34.435,
+          "p95": 48.02,
+          "max": 57.475
+        },
+        "fromWorker": {
+          "n": 92,
+          "median": 0.445,
+          "p95": 8.075,
+          "max": 18.425
+        },
+        "bitmap": {
+          "n": 92,
+          "median": 2.005,
+          "p95": 7.69,
+          "max": 15.06
+        }
+      },
+      "verified": true,
+      "safe": true,
+      "scoreEvents": 0,
+      "transport": {
+        "posts": 203,
+        "totalReplies": 203,
+        "terminating": 0,
+        "stampErrors": 0,
+        "missingOrWrongSource": 0,
+        "peak": 17,
+        "minGap": 31.76999999990221,
+        "releasePosts": 0,
+        "repeatsRejected": 0,
+        "proof": {
+          "posts": 203,
+          "totalReplies": 203,
+          "verifiedImagePairs": 203,
+          "unpairedReplies": 0,
+          "duplicateReplySourceTimestamps": 0,
+          "duplicateSourceTimestamps": 0,
+          "pixelTimestampMismatches": 0,
+          "uniqueCheckedCodes": 203,
+          "pass": true,
+          "failures": []
+        },
+        "errors": [],
+        "pass": true
+      },
+      "stop": true,
+      "external": 0,
+      "detectionRecoveryMs": 120.97499999997672,
+      "usableRecoveryMs": null,
+      "replay": null,
+      "cadence": false,
+      "pass": true
+    },
+    {
+      "arm": "wake",
+      "marked": true,
+      "seconds": 6,
+      "activeMs": 6042.709999999963,
+      "browser": "143.0.7499.0",
+      "fixture": "69a5241ecb9d326ba7c71573f5b4fc14b12e9ca7",
+      "delegate": "CPU",
+      "activePixels": 74640,
+      "hz": 21.67901487908584,
+      "readyHz": 19.52766225749717,
+      "results": 131,
+      "detected": 131,
+      "late": 0,
+      "secondsAt20": 5,
+      "useful": 2,
+      "categories": {
+        "pass": 2,
+        "tooFewReplies": 1,
+        "clockGate": 1,
+        "poseQuality": 2
+      },
+      "overlaps": {
+        "low-frame-rate": 3,
+        "arm-occluded": 10
+      },
+      "longest": 43,
+      "tail": 0,
+      "times": {
+        "age": {
+          "n": 131,
+          "median": 51.03,
+          "p95": 76.755,
+          "max": 113.87
+        },
+        "gap": {
+          "n": 130,
+          "median": 44.23,
+          "p95": 62.885,
+          "max": 114.265
+        },
+        "prepare": {
+          "n": 131,
+          "median": 13.29,
+          "p95": 33.905,
+          "max": 50.275
+        },
+        "toWorker": {
+          "n": 131,
+          "median": 0.12,
+          "p95": 0.325,
+          "max": 1.685
+        },
+        "inference": {
+          "n": 131,
+          "median": 33.025,
+          "p95": 44.13,
+          "max": 95.37
+        },
+        "fromWorker": {
+          "n": 131,
+          "median": 0.305,
+          "p95": 11.825,
+          "max": 25.29
+        },
+        "bitmap": {
+          "n": 131,
+          "median": 3.145,
+          "p95": 9.67,
+          "max": 16.16
+        }
+      },
+      "verified": true,
+      "safe": true,
+      "scoreEvents": 0,
+      "transport": {
+        "posts": 282,
+        "totalReplies": 281,
+        "terminating": 1,
+        "stampErrors": 0,
+        "missingOrWrongSource": 0,
+        "peak": 26,
+        "minGap": 30.540000000037253,
+        "releasePosts": 247,
+        "repeatsRejected": 1,
+        "proof": {
+          "posts": 282,
+          "totalReplies": 281,
+          "verifiedImagePairs": 281,
+          "unpairedReplies": 0,
+          "duplicateReplySourceTimestamps": 0,
+          "duplicateSourceTimestamps": 0,
+          "pixelTimestampMismatches": 0,
+          "uniqueCheckedCodes": 282,
+          "pass": true,
+          "failures": []
+        },
+        "errors": [],
+        "pass": true
+      },
+      "stop": true,
+      "external": 0,
+      "detectionRecoveryMs": 110.40500000002794,
+      "usableRecoveryMs": 110.40500000002794,
+      "replay": null,
+      "cadence": true,
+      "pass": true
+    }
+  ],
+  "rows": {
+    "original": {
+      "arm": "original",
+      "marked": false,
+      "seconds": 65,
+      "activeMs": 65126.880000000005,
+      "browser": "143.0.7499.0",
+      "fixture": "69a5241ecb9d326ba7c71573f5b4fc14b12e9ca7",
+      "delegate": "CPU",
+      "activePixels": 74640,
+      "hz": 8.64466407725965,
+      "readyHz": 0,
+      "results": 563,
+      "detected": 563,
+      "late": 11,
+      "secondsAt20": 0,
+      "useful": 0,
+      "categories": {
+        "tooFewReplies": 65
+      },
+      "overlaps": {
+        "low-frame-rate": 562,
+        "arm-occluded": 166,
+        "stale-frame": 11,
+        "age": 11
+      },
+      "longest": 0,
+      "tail": 1,
+      "times": {
+        "age": {
+          "n": 563,
+          "median": 84.645,
+          "p95": 142.115,
+          "max": 278.565
+        },
+        "gap": {
+          "n": 562,
+          "median": 111.775,
+          "p95": 187.53,
+          "max": 297.125
+        },
+        "prepare": {
+          "n": 563,
+          "median": 2.765,
+          "p95": 14.555,
+          "max": 53.99
+        },
+        "toWorker": {
+          "n": 563,
+          "median": 0.265,
+          "p95": 2.33,
+          "max": 10.725
+        },
+        "inference": {
+          "n": 563,
+          "median": 73.54,
+          "p95": 118.46,
+          "max": 214.34
+        },
+        "fromWorker": {
+          "n": 563,
+          "median": 5.8,
+          "p95": 32.02,
+          "max": 84.725
+        },
+        "bitmap": {
+          "n": 563,
+          "median": 2.74,
+          "p95": 14.535,
+          "max": 53.005
+        }
+      },
+      "verified": true,
+      "safe": true,
+      "scoreEvents": 0,
+      "transport": {
+        "posts": 635,
+        "totalReplies": 635,
+        "terminating": 0,
+        "stampErrors": 0,
+        "missingOrWrongSource": null,
+        "peak": 17,
+        "minGap": 36.389999999897555,
+        "releasePosts": 0,
+        "repeatsRejected": 0,
+        "proof": null,
+        "errors": [],
+        "pass": true
+      },
+      "stop": true,
+      "external": 0,
+      "detectionRecoveryMs": 228.9450000000652,
+      "usableRecoveryMs": null,
+      "replay": {
+        "matched": 0,
+        "missed": 8,
+        "extra": 0,
+        "firstMs": null,
+        "pass": false
+      },
+      "cadence": false,
+      "pass": false
+    },
+    "callback": {
+      "arm": "callback",
+      "marked": false,
+      "seconds": 65,
+      "activeMs": 65109.84499999997,
+      "browser": "143.0.7499.0",
+      "fixture": "69a5241ecb9d326ba7c71573f5b4fc14b12e9ca7",
+      "delegate": "CPU",
+      "activePixels": 74640,
+      "hz": 15.036128560895827,
+      "readyHz": 0.09215196257954542,
+      "results": 979,
+      "detected": 979,
+      "late": 0,
+      "secondsAt20": 0,
+      "useful": 0,
+      "categories": {
+        "tooFewReplies": 65
+      },
+      "overlaps": {
+        "low-frame-rate": 971,
+        "arm-occluded": 284
+      },
+      "longest": 5,
+      "tail": 2,
+      "times": {
+        "age": {
+          "n": 979,
+          "median": 45.005,
+          "p95": 65.85,
+          "max": 146.775
+        },
+        "gap": {
+          "n": 978,
+          "median": 65.98,
+          "p95": 89.44,
+          "max": 148.555
+        },
+        "prepare": {
+          "n": 979,
+          "median": 2.025,
+          "p95": 9.69,
+          "max": 19.81
+        },
+        "toWorker": {
+          "n": 979,
+          "median": 0.15,
+          "p95": 0.67,
+          "max": 5.97
+        },
+        "inference": {
+          "n": 979,
+          "median": 38.325,
+          "p95": 55.52,
+          "max": 132.66
+        },
+        "fromWorker": {
+          "n": 979,
+          "median": 0.595,
+          "p95": 11.28,
+          "max": 69.57
+        },
+        "bitmap": {
+          "n": 979,
+          "median": 1.99,
+          "p95": 9.63,
+          "max": 19.765
+        }
+      },
+      "verified": true,
+      "safe": true,
+      "scoreEvents": 0,
+      "transport": {
+        "posts": 1117,
+        "totalReplies": 1116,
+        "terminating": 1,
+        "stampErrors": 0,
+        "missingOrWrongSource": 0,
+        "peak": 27,
+        "minGap": 27.684999999939464,
+        "releasePosts": 0,
+        "repeatsRejected": 0,
+        "proof": null,
+        "errors": [],
+        "pass": true
+      },
+      "stop": true,
+      "external": 0,
+      "detectionRecoveryMs": 131.68000000005122,
+      "usableRecoveryMs": 131.68000000005122,
+      "replay": {
+        "matched": 0,
+        "missed": 8,
+        "extra": 0,
+        "firstMs": null,
+        "pass": false
+      },
+      "cadence": false,
+      "pass": false
+    },
+    "wake": {
+      "arm": "wake",
+      "marked": false,
+      "seconds": 65,
+      "activeMs": 65177.85000000009,
+      "browser": "143.0.7499.0",
+      "fixture": "69a5241ecb9d326ba7c71573f5b4fc14b12e9ca7",
+      "delegate": "CPU",
+      "activePixels": 74640,
+      "hz": 16.830871223889687,
+      "readyHz": 5.2625240016355175,
+      "results": 1097,
+      "detected": 1097,
+      "late": 15,
+      "secondsAt20": 24,
+      "useful": 4,
+      "categories": {
+        "tooFewReplies": 41,
+        "clockGate": 6,
+        "poseQuality": 14,
+        "pass": 4
+      },
+      "overlaps": {
+        "low-frame-rate": 568,
+        "arm-occluded": 323,
+        "stale-frame": 15,
+        "age": 15
+      },
+      "longest": 38,
+      "tail": 2,
+      "times": {
+        "age": {
+          "n": 1097,
+          "median": 62.705,
+          "p95": 116.96,
+          "max": 382.1
+        },
+        "gap": {
+          "n": 1096,
+          "median": 52.355,
+          "p95": 96.85,
+          "max": 382.94
+        },
+        "prepare": {
+          "n": 1097,
+          "median": 15.405,
+          "p95": 40.455,
+          "max": 111.74
+        },
+        "toWorker": {
+          "n": 1097,
+          "median": 0.135,
+          "p95": 0.97,
+          "max": 14.35
+        },
+        "inference": {
+          "n": 1097,
+          "median": 41.845,
+          "p95": 79.575,
+          "max": 338.165
+        },
+        "fromWorker": {
+          "n": 1097,
+          "median": 1.31,
+          "p95": 14.26,
+          "max": 193.155
+        },
+        "bitmap": {
+          "n": 1097,
+          "median": 4.44,
+          "p95": 11.425,
+          "max": 38.595
+        }
+      },
+      "verified": true,
+      "safe": true,
+      "scoreEvents": 0,
+      "transport": {
+        "posts": 1212,
+        "totalReplies": 1211,
+        "terminating": 1,
+        "stampErrors": 0,
+        "missingOrWrongSource": 0,
+        "peak": 27,
+        "minGap": 31.449999999953434,
+        "releasePosts": 1163,
+        "repeatsRejected": 9,
+        "proof": null,
+        "errors": [],
+        "pass": true
+      },
+      "stop": true,
+      "external": 0,
+      "detectionRecoveryMs": 293.07499999995343,
+      "usableRecoveryMs": null,
+      "replay": {
+        "matched": 2,
+        "missed": 6,
+        "extra": 0,
+        "firstMs": 7186.99,
+        "pass": false
+      },
+      "cadence": false,
+      "pass": false
+    }
+  },
+  "scope": "Local stress check in a shared environment. Original 52 checkout with 53 lab overlay files, before commit. Concurrent local work and variable load confound speed comparisons. See independent Actions blocks for the prespecified matrix. No physical camera or human.",
+  "overlay": "3c2fbcd064a3f60b882799780ab15d0e245c37b6",
+  "sourceHashes": [
+    "2c2292a66514a98b783427b88efdcef131e26cdd9be06ec5531a11f9b8bb746e  tests/bosh-v45-pose/audit.mjs",
+    "b932c9bc092b99672bfb26ba353366dd0a8820d7dee820ab6a09611c98427414  tests/bosh-v45-pose/checks.mjs",
+    "8d85be569ac88162f9967efc793903bd48442cb6dcb29322ace3dc7587a5de1f  tests/bosh-v45-pose/checks.test.mjs",
+    "8c79caddad6abc42130efb66119dbcec6326389434acd3a14124e48ec7ed6ab2  tests/bosh-v45-pose/compare.mjs",
+    "663c6dfbaac5aec3bed4fa1344005cbc2621b0f94522c97cacdefbfb21f529d4  tests/bosh-v45-pose/instrument.mjs",
+    "f61c019f5123b911b95867950105b5be7d511a77a36dc2a502b8b872024522b4  tests/bosh-v45-pose/marker.mjs",
+    "5dbc957b0f40fb6ec6117a64e12186619744064b81500f9946e6c069ce0ec33a  tests/bosh-v45-pose/prepare.mjs",
+    "744c2c2c0ff69434ad0dd704e05f5f2d6e9a7a8e6906a18389ab5e412b26f4d6  src/vision/pose-tracker.js",
+    "28aa9ff9d411c2320df5fe5669503e0828e9f01db01a5da984fd3c34142ca864  src/vision/pose-worker.js",
+    "2f1a9158c493a170c98e4d6669fb9443496cfe61688fb092c4b54d30d033c601  tests/bosh-v44-frame-source/verified-tracker.mjs",
+    "54869476a6d8acfa22a24306e8d7246cd8a7058a098f7f7988fc05d526f0c267  tests/bosh-v44-frame-source/verdict.mjs"
+  ]
+}

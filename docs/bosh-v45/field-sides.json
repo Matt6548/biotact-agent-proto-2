@@ -1,0 +1,139 @@
+{
+  "base": "3c2fbcd064a3f60b882799780ab15d0e245c37b6",
+  "browser": "143.0.7499.0",
+  "scope": "Actual built page, local QA overlay and downloaded JSON. Controlled time, synthetic stream and Worker landmarks. No real camera, inference or timing measurement.",
+  "before": [
+    {
+      "language": "ru",
+      "width": 1366,
+      "labels": [
+        "Левая рука · относительное движение",
+        "Правая рука · относительное движение",
+        "Левая рука · относительное движение",
+        "Правая рука · относительное движение",
+        "Левая рука · относительное движение",
+        "Правая рука · относительное движение"
+      ],
+      "movements": 6,
+      "fits": true,
+      "sides": "LRLRLR",
+      "matches": 6,
+      "stopped": true,
+      "errors": []
+    },
+    {
+      "language": "uz",
+      "width": 320,
+      "labels": [
+        "Chap qo‘l · nisbiy harakat",
+        "O‘ng qo‘l · nisbiy harakat",
+        "Chap qo‘l · nisbiy harakat",
+        "O‘ng qo‘l · nisbiy harakat",
+        "Chap qo‘l · nisbiy harakat",
+        "O‘ng qo‘l · nisbiy harakat"
+      ],
+      "movements": 6,
+      "fits": true,
+      "sides": "??????",
+      "matches": 0,
+      "stopped": true,
+      "errors": []
+    },
+    {
+      "language": "en",
+      "width": 390,
+      "labels": [
+        "Left hand · relative motion",
+        "Right hand · relative motion",
+        "Left hand · relative motion",
+        "Right hand · relative motion",
+        "Left hand · relative motion",
+        "Right hand · relative motion"
+      ],
+      "movements": 6,
+      "fits": true,
+      "sides": "??????",
+      "matches": 0,
+      "stopped": true,
+      "errors": []
+    }
+  ],
+  "after": [
+    {
+      "language": "ru",
+      "width": 1366,
+      "reverse": false,
+      "labels": [
+        "Левая рука · относительное движение",
+        "Правая рука · относительное движение",
+        "Левая рука · относительное движение",
+        "Правая рука · относительное движение",
+        "Левая рука · относительное движение",
+        "Правая рука · относительное движение"
+      ],
+      "movements": 6,
+      "fits": true,
+      "sides": "LRLRLR",
+      "matches": 6,
+      "stopped": true,
+      "errors": []
+    },
+    {
+      "language": "uz",
+      "width": 320,
+      "reverse": false,
+      "labels": [
+        "Chap qo‘l · nisbiy harakat",
+        "O‘ng qo‘l · nisbiy harakat",
+        "Chap qo‘l · nisbiy harakat",
+        "O‘ng qo‘l · nisbiy harakat",
+        "Chap qo‘l · nisbiy harakat",
+        "O‘ng qo‘l · nisbiy harakat"
+      ],
+      "movements": 6,
+      "fits": true,
+      "sides": "LRLRLR",
+      "matches": 6,
+      "stopped": true,
+      "errors": []
+    },
+    {
+      "language": "en",
+      "width": 390,
+      "reverse": false,
+      "labels": [
+        "Left hand · relative motion",
+        "Right hand · relative motion",
+        "Left hand · relative motion",
+        "Right hand · relative motion",
+        "Left hand · relative motion",
+        "Right hand · relative motion"
+      ],
+      "movements": 6,
+      "fits": true,
+      "sides": "LRLRLR",
+      "matches": 6,
+      "stopped": true,
+      "errors": []
+    },
+    {
+      "language": "uz",
+      "width": 360,
+      "reverse": true,
+      "labels": [
+        "O‘ng qo‘l · nisbiy harakat",
+        "Chap qo‘l · nisbiy harakat",
+        "O‘ng qo‘l · nisbiy harakat",
+        "Chap qo‘l · nisbiy harakat",
+        "O‘ng qo‘l · nisbiy harakat",
+        "Chap qo‘l · nisbiy harakat"
+      ],
+      "movements": 6,
+      "fits": true,
+      "sides": "RLRLRL",
+      "matches": 0,
+      "stopped": true,
+      "errors": []
+    }
+  ]
+}
