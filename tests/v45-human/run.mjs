@@ -23,7 +23,7 @@ await build({logLevel:"error",build:{outDir,emptyOutDir:true},plugins:[{
   name:"v45-local-probe",enforce:"pre",transform(code,id){
     if(id.endsWith("/src/features/free-practice.js")){
       built.add("main");
-      return code+'\nimport {shadow} from "../../tests/v45-human/shadow.mjs"; import {armMask} from "../core/arm-visibility.js"; import {torsoFrame} from "../core/body-direction.js"; window.probe45={shadow,PoseTracker,FreePracticeEngine,armMask,torsoFrame};';
+      return code+'\nimport {shadow} from "../../tests/v45-human/shadow.mjs"; import {armMask} from "../core/arm-visibility.js"; import {torsoFrame} from "../core/body-direction.js"; import {geometry,phaseProbe,summarize} from "../../tests/v45-human/geometry.mjs"; window.probe45={geometry,phaseProbe,summarize,shadow,PoseTracker,FreePracticeEngine,armMask,torsoFrame};';
     }
     if(id.endsWith("/src/core/strike-detector.js")){
       const anchor="if (event.detected) {";
@@ -38,7 +38,7 @@ const port=kind==="fixed"?4286:4287;
 const server=await preview({build:{outDir},preview:{host:"127.0.0.1",port,strictPort:true}});
 const origin="http://127.0.0.1:"+port;
 let complete=true;
-const browser=await chromium.launch();
+const browser=await chromium.launch({executablePath:process.env.CANDLE_E2E_CHROMIUM_PATH||undefined});
 const version=cmd=>execFileSync(cmd,["-version"],{encoding:"utf8"}).split("\n")[0];
 try {
   for(const clip of clips){
@@ -91,21 +91,22 @@ try {
         if(report.usableHz<20)complete=false;
         continue;
       }
-      const rows=await page.evaluate(probe,{frames:clip.frames,mode});
+      const {rows,angles}=await page.evaluate(probe,{frames:clip.frames,mode,labels:clip.windows});
       assert.equal(rows.length,clip.frames);
       assert.deepEqual(errors,[]);
       await page.close();
       const windows=score(rows,clip.windows,mode);
       if(windows.some(w=>w.extra || !["matched","quiet"].includes(w.verdict)))complete=false;
       const comparisons={};
-      for(const name of ["center","smooth"]){
+      for(const name of ["center","smooth","angle","directed"]){
         const alternatives=rows.map(x=>({...x,...x[name]}));
         comparisons[name]=score(alternatives,clip.windows,mode);
       }
+      console.log("GEOMETRY",JSON.stringify({clip:clip.name,mode,angles}));
       const inference=rows.map(x=>x.inference).sort((a,b)=>a-b);
       const report={name:clip.name,mode,browser:browser.version(),decoder:version("ffmpeg"),model,
         i420:clip.i420,inferenceP95:inference[Math.ceil(.95*rows.length)-1],stats:visibilityStats(rows),windows,comparisons};
-      writeFileSync(join(out,clip.name+"-"+mode+".json"),JSON.stringify(report,null,2)+"\n");
+      writeFileSync(join(out,clip.name+"-"+mode+".json"),JSON.stringify({...report,angles},null,2)+"\n");
       console.log("V45_HUMAN",JSON.stringify({...report,comparisons:undefined,
         shadowEvents:Object.fromEntries(Object.entries(comparisons).map(([k,w])=>[k,w.flatMap(x=>x.events)]))}));
     }
