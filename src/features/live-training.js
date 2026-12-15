@@ -1,3 +1,4 @@
+import { armMask } from "../core/arm-visibility.js";
 import { torsoFrame } from "../core/body-direction.js";
 import { SpeedCalibration } from "../core/calibration.js";
 import { averageVisibility, inFrameRatio, qualityGate, RollingMedian, velocityBetween } from "../core/motion-model.js";
@@ -83,8 +84,9 @@ export class LiveTrainingAnalyzer{
     const quality=qualityGate({visibility,fps,bodyCoverage});
 
     // Global mean visibility can hide an occluded striking hand.
-    if([KEY.leftWrist,KEY.rightWrist,KEY.leftElbow,KEY.rightElbow]
-      .some((index)=>(landmarks[index]?.visibility??0)<.65)){
+    const mask=armMask(landmarks);
+    if(mask){
+      quality.armMask=mask;
       quality.ok=false;
       quality.reasons.push("arm-occluded");
     }

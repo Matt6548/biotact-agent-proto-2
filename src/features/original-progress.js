@@ -84,6 +84,10 @@ export function originalHint(reasons, status, lightweight) {
   if (status === "stalled") return "Нет новых кадров. Перезапусти камеру.";
   if (reasons.includes("no-pose")) return "Встань перед камерой, чтобы были видны плечи и руки";
   if (reasons.includes("poor-framing")) return "Держи плечи, руки и корпус в кадре";
+  if (reasons.includes("left-wrist")) return "Покажи камере левое запястье.";
+  if (reasons.includes("right-wrist")) return "Покажи камере правое запястье.";
+  if (reasons.includes("left-elbow")) return "Покажи камере левый локоть.";
+  if (reasons.includes("right-elbow")) return "Покажи камере правый локоть.";
   if (reasons.includes("arm-occluded")) return "Покажи камере обе руки и локти.";
   if (reasons.includes("low-visibility")) return "Повернись к свету и проверь кадр.";
   if (status === "slow") return lightweight
@@ -97,4 +101,22 @@ export function originalHint(reasons, status, lightweight) {
   if (reasons.includes("not-forward")) return "Выведи руку прямо вперёд от плеча.";
   if (reasons.length) return "Восстанавливаем отслеживание…";
   return "Всё готово · двигайся свободно";
+}
+
+const joint = {1:"left-elbow", 2:"right-elbow", 4:"left-wrist", 8:"right-wrist"};
+
+// Debounce only the text, never the analysis or the reset on loss.
+export class ArmHint {
+  reset() { this.mask = null; this.last = this.since = null; }
+  update(mask, t, reasons) {
+    if (!joint[mask] || !Number.isFinite(t) || !reasons.includes("arm-occluded")
+        || reasons.includes("stale-frame") || reasons.includes("tracking-gap")) {
+      this.reset();
+      return reasons;
+    }
+    if (mask !== this.mask || t <= this.last || t - this.last > 180) this.since = t;
+    this.last = t;
+    this.mask = mask;
+    return t - this.since >= 240 ? [...reasons, joint[mask]] : reasons;
+  }
 }

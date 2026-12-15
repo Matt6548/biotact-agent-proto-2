@@ -17,6 +17,7 @@ on:
       - bosh/v43-review-fixes-20261214
       - astra/svecha-v44-body-direction-20261214
       - bosh/v45-real-pose-20261215
+      - bosh/v45-device-evidence-20261215
 
 permissions:
   contents: read
@@ -28,6 +29,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
 
       - name: Setup Node
         uses: actions/setup-node@v4
@@ -42,6 +46,12 @@ jobs:
 
       - name: Isolated frame-source laboratory contracts
         run: node --test tests/bosh-v44-frame-source/*.test.mjs
+
+      - name: Frozen movement controls and posture cases
+        run: |
+          node tests/v42-lab/movement.mjs "$RUNNER_TEMP/movement.json"
+          node tests/v44-lab/holdout.mjs . "$RUNNER_TEMP/holdout.json"
+          node tests/bosh-v44/dynamic-basis-probe.mjs . "$RUNNER_TEMP/rotation.json"
 
       - name: Production build
         run: npm run build

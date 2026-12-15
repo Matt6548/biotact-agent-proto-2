@@ -13,11 +13,13 @@ function patch(file, edits) {
 const incoming='function updateFreePracticeLive({frame,analysis,strike,response,state,strikeCount}){';
 patch('src/main.js',[
   ['import { PoseTracker } from "./vision/pose-tracker.js";',
-   'import {trackerForLab} from "../tests/bosh-v45-pose/instrument.mjs";'],
+   'import {armMask} from "./core/arm-visibility.js"; import {torsoFrame as assessPose} from "./core/body-direction.js"; import {trackerForLab} from "../tests/bosh-v45-pose/instrument.mjs";'],
   ['options => new PoseTracker({...options, sourcePacing: true,', 'options => trackerForLab({...options, sourcePacing: true,'],
   [incoming, incoming+`
     const record=globalThis.qa.results.at(-1);
-    Object.assign(record,{seenStamp:frame.timestampMs,live:frame.fps,gates:analysis.quality.reasons.slice(),
+    Object.assign(record,{mask:armMask(frame.landmarks),
+      posture:frame.worldLandmarks && frame.landmarks ? assessPose(frame.worldLandmarks,frame.landmarks).stance??null : null,
+      seenStamp:frame.timestampMs,live:frame.fps,gates:analysis.quality.reasons.slice(),
       primed:!!analysis.trackingPrimed,passed:analysis.quality.ok,stance:analysis.directionReason,
       t:frame.receivedAtMs,age:frame.diagnostics.frameToResultMs,confirmed:!!strike});`]
 ]);

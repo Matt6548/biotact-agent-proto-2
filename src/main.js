@@ -1,7 +1,7 @@
 import "./style.css";
 import "./original.css";
 import { connectResponses, summaryHint } from "./response-guide.js";
-import { OriginalProgress, originalHint } from "./features/original-progress.js";
+import { ArmHint, OriginalProgress, originalHint } from "./features/original-progress.js";
 import { clock, connectJournal } from "./original-journal.js";
 import { originalLanguage, localize, translateMarkup } from "./original-language.js";
 import { buildCoachFeedback } from "./core/coach.js";
@@ -270,6 +270,7 @@ const monitor = root.querySelector(".practice-monitor");
 const demoStrip = root.querySelector(".flame-demo");
 let progress = new OriginalProgress();
 let lastGuidance = "";
+const armHint = new ArmHint();
 let reachHintUntil = -Infinity;
 let lastMonitorUpdate = -Infinity;
 try { budgetChoice.checked = localStorage.getItem("svecha.original.budget") === "true"; } catch {}
@@ -691,6 +692,7 @@ function setCameraStatus({state,message,delegate}){
     updatePrimary();
   }else if(state==="starting"){
     lastSummaryReason = t(summaryHint());
+    armHint.reset();
     reachHintUntil = -Infinity;
     poseReady=false;
     setupState.textContent=t("Запрашиваем доступ к камере…");
@@ -839,7 +841,8 @@ function updateFreePracticeLive({frame,analysis,strike,response,state,strikeCoun
     if (!analysis.quality.ok || strike) reachHintUntil = -Infinity;
     else if (analysis.directionReason === "not-forward") reachHintUntil = now + 1800;
     const reach = analysis.directionReason || (now < reachHintUntil ? "not-forward" : null);
-    const reasons = analysis.quality.ok && reach ? [reach] : analysis.quality.reasons;
+    const hints = armHint.update(analysis.quality.armMask, timestampMs, analysis.quality.reasons);
+    const reasons = analysis.quality.ok && reach ? [reach] : hints;
     const reachState = reach ? "adjust" : "idle";
     if (cameraCard.dataset.reach !== reachState) cameraCard.dataset.reach = reachState;
     lastSummaryReason = t(summaryHint(reasons, progress.status(now), target.dataset.rendererKind === "fallback"));
@@ -952,6 +955,7 @@ async function startCameraFlow(){
   delete liveCount.dataset.lastHand;
   liveRate.textContent = "—";
   lastGuidance = "";
+  armHint.reset();
   reachHintUntil = -Infinity;
   lastMonitorUpdate = -Infinity;
   const generation = ++cameraGeneration;
@@ -999,6 +1003,7 @@ function startRound({simulation=false}={}){
 function showPausedCamera(){
   progress.interrupt();
   lastGuidance = "";
+  armHint.reset();
   reachHintUntil = -Infinity;
   liveRate.textContent = fpsEl.textContent = "—";
   qualityEl.textContent = "—";

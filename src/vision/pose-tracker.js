@@ -151,7 +151,7 @@ export class PoseTracker {
         fps: this.frameTimes.length,
         diagnostics: {
           inferenceMs: Number.isFinite(data.inferenceMs) ? data.inferenceMs : null,
-          frameToResultMs: Number.isFinite(data.timestampMs) ? Math.max(0,now-data.timestampMs) : null,
+          frameToResultMs: Number.isFinite(data.timestampMs) ? now-data.timestampMs : null,
           busySkipsPerSecond: this.busySkipTimes.length,
           delegate: this.delegate,
         },

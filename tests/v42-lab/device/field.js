@@ -16,7 +16,7 @@
       super.onmessage = typeof fn !== "function" ? fn : function(event) {
         const now = performance.now();
         fn.call(this,event);
-        if (trial && event.data.type === "result") observe(now,event.data.timestampMs);
+        if (trial && event.data.type === "result") observe(now,event.data.timestampMs,armMask(event.data.landmarks));
       };
     }
     get onmessage() { return super.onmessage; }
@@ -26,27 +26,35 @@
     }
   };
 
-  function observe(now, capture) {
+  function observe(now, capture, mask) {
     const second = Math.floor((now-trial.start)/1000);
-    if (second<0) return;
+    if (second<0) { trial.previous=Number($("#live-count").textContent); return; }
     if (second>=65) { finish("complete"); return; }
     if (trial.profile!==profile()) { finish("profile-changed"); return; }
     const bin = trial.seconds[second];
     bin.results++;
+    if (mask===null) trial.unknown++;
+    else trial.masks[mask]++;
+    if (trial.lastReply!==null && now-trial.lastReply>180) bin.gaps++;
+    trial.lastReply=now;
     const ready = $("#camera-card").dataset.pose==="ready";
     if (ready) bin.admitted++;
     if (Number.isFinite(capture) && capture<=now) {
       const age=now-capture;
       trial.ages.push(age);
+      if (age>180) bin.late++;
       if (ready && age<=180) bin.freshAdmitted++;
     }
-    if (ready && capture<=now && now-capture<=180 && second>=39 && trial.returnMs===null)
+    // A queued result captured before the actual cue is not a recovery.
+    if (ready && Number.isFinite(capture) && capture<=now && now-capture<=180 &&
+        trial.revealAt!=null && capture>=trial.revealAt && trial.returnMs===null)
       trial.returnMs=Math.round(now-trial.start-39000);
     const count=Number($("#live-count").textContent);
     if (count>trial.previous) {
       const last=$("#live-count").dataset.lastHand;
       const side=last==="L" || last==="R" ? last : "?";
-      trial.events.push({second,side});
+      trial.events.push({second,side,replyMs:Math.round(now-trial.start),
+        observedMs:Number.isFinite(capture)?Math.round(capture-trial.start):null});
       trial.firstMs??=Math.round(now-trial.start);
     }
     trial.previous=count;
@@ -72,6 +80,7 @@
     if(s<0) trial.previous=Number($("#live-count").textContent);
     if(s!==trial.lastCue){
       if(s>=0)trial.cueLag.push(Math.round(now-trial.start-1000*s));
+      if(s>=39 && s<46) trial.revealAt??=now;
       trial.lastCue=s;
       message.textContent=Math.max(0,s)+" / 65 · "+instruction(s);
     }
@@ -92,7 +101,7 @@
       return {start:t,side,matching:events.filter(e=>e.side===side).length,events:events.length};
     });
     // No automatic truth labels: the operator must verify that the cue was followed.
-    const summary={version:"V4.4",build:fieldBuild,protocol:2,language:language(),reason,profile:r.profile,
+    const summary={version:"V4.5",build:fieldBuild,protocol:3,language:language(),reason,profile:r.profile,
       measuredSeconds:complete?65:Math.min(65,Math.max(0,Math.floor((performance.now()-r.start)/1000))),
       hz:complete?Number((count("results")/65).toFixed(3)):null,p95ms:p95,
       freshAdmittedHz:complete?Number((count("freshAdmitted")/65).toFixed(3)):null,
@@ -100,6 +109,8 @@
       secondsFreshAdmitted20:passSeconds("freshAdmitted"),cadencePass:complete&&count("results")>=1300,
       cuesShown:r.cueLag.length,maxCueLagMs:r.cueLag.length?Math.max(...r.cueLag):null,
       firstMs:r.firstMs,firstFreshAfterRevealMs:r.returnMs,
+      revealCueMs:r.revealAt==null?null:Math.round(r.revealAt-r.start),
+      armMasks:r.masks,unknownVisibility:r.unknown,late:count("late"),replyGaps180:count("gaps"),
       slots,events:r.events,seconds:r.seconds,
       tracksStopped:r.tracks.length>0&&r.tracks.every(t=>t.readyState==="ended"),workersStopped:workerCount===0};
     action.hidden=true;
@@ -117,8 +128,8 @@
       message.textContent=tr("Начните упражнение и дождитесь ответов Pose.","Mashqni boshlang va Pose javobini kuting.","Start practice and wait for Pose results.");return;
     }
     const grade=profile();
-    trial={firstMs:null,returnMs:null,profile:["3D","minimum"].includes(grade)?grade:"css",start:performance.now()+5000,
-      seconds:Array.from({length:65},()=>({results:0,admitted:0,freshAdmitted:0})),events:[],ages:[],cueLag:[],tracks,
+    trial={masks:Array(16).fill(0),unknown:0,firstMs:null,returnMs:null,profile:["3D","minimum"].includes(grade)?grade:"css",start:performance.now()+5000,
+      seconds:Array.from({length:65},()=>({results:0,admitted:0,freshAdmitted:0,gaps:0,late:0})),events:[],ages:[],cueLag:[],tracks,
       previous:Number($("#live-count").textContent)};
     action.textContent=tr("Прервать","To‘xtatish","Stop trial");
     tick();
