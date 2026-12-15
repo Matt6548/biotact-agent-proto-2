@@ -39,6 +39,7 @@ export async function probe({frames,mode}) {
     performance.now=()=>now;
     engine.start();
     const center=shadow(FreePracticeEngine,false), smooth=shadow(FreePracticeEngine,true);
+    const variants=["audit","cut","early"].map(m=>window.probe45.auditEngine(FreePracticeEngine,m));
     const size=640*480*3/2;
     let chunk;
     for(let i=0;i<frames;i++) {
@@ -65,7 +66,7 @@ export async function probe({frames,mode}) {
         for(const [hand,d] of Object.entries(subject.analyzer.detectors)) {
           const e=d.lastProbe, c=d.config;
           if(e?.t!==delivered.timestampMs)continue;
-          releases[hand==="left"?"L":"R"]=e.detected ? "accepted" :
+          releases[hand==="left"?"L":"R"]=d.audit?.blocked.length ? d.audit.blocked.join("+") : e.detected ? "accepted" :
             e.peakSpeed<c.minPeakSpeed ? "peak" : e.durationMs<c.minDurationMs ? "duration" :
             e.displacement<c.minDisplacement ? "displacement" : e.straightness<c.minStraightness ? "straightness" :
             e.extension<c.minExtension ? "extension" : d.directionMetrics?.reason??"not-forward";
@@ -78,7 +79,13 @@ export async function probe({frames,mode}) {
         if(result.analysis.quality.ok!==a.quality.ok)throw Error("shadow admission mismatch");
         return measurements(subject,result.strike);
       }
-      rows.push({i,stamp:i*40,age:delivered.diagnostics.frameToResultMs,
+      const [control,cut,early]=variants.map(compare);
+      if(control.side!==measurements(engine,strike).side)throw Error("baseline drift");
+      const audit={};
+      for(const [name,d] of Object.entries(variants[0].analyzer.detectors)){
+        if(d.audit)audit[name==="left"?"L":"R"]={...d.audit,cut:variants[1].analyzer.detectors[name].audit,early:variants[2].analyzer.detectors[name].audit};
+      }
+      rows.push({audit,cut,early,i,stamp:i*40,age:delivered.diagnostics.frameToResultMs,
         ready:a.quality.ok,primed:!!a.trackingPrimed,gates:a.quality.reasons,
         mask:armMask(landmarks),detected:!!landmarks,posture:posture??null,
         ...measurements(engine,strike),center:compare(center),smooth:compare(smooth),inference:data.inferenceMs});
