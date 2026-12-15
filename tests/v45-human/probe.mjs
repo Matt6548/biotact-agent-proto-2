@@ -4,6 +4,7 @@ export async function probe({frames,mode,labels}) {
   const {shadow,PoseTracker, FreePracticeEngine, armMask, torsoFrame}=window.probe45;
   const {geometry,phaseProbe,summarize}=window.probe45;
   const angle=phaseProbe(false), directed=phaseProbe(true), trace=[];
+  const compareArms=window.probe45.armComparison();
   const canvas=document.createElement("canvas");
   const g=canvas.getContext("2d",{willReadFrequently:true});
   canvas.width=canvas.videoWidth=640;
@@ -82,7 +83,9 @@ export async function probe({frames,mode,labels}) {
       }
       const arms=geometry(delivered,a);
       trace.push(arms);
-      rows.push({angle:{side:angle(now,arms),releases:{}},
+      const alt=compareArms(now,arms,delivered);
+      rows.push({cue:alt.cue,relative:{side:alt.relative,releases:{}},
+        oriented:{side:alt.oriented,releases:{}},angle:{side:angle(now,arms),releases:{}},
         directed:{side:directed(now,arms),releases:{}},i,stamp:i*40,age:delivered.diagnostics.frameToResultMs,
         ready:a.quality.ok,primed:!!a.trackingPrimed,gates:a.quality.reasons,
         mask:armMask(landmarks),detected:!!landmarks,posture:posture??null,
