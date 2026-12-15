@@ -23,7 +23,7 @@ await build({logLevel:"error",build:{outDir,emptyOutDir:true},plugins:[{
   name:"v45-local-probe",enforce:"pre",transform(code,id){
     if(id.endsWith("/src/features/free-practice.js")){
       built.add("main");
-      return code+'\nimport {shadow} from "../../tests/v45-human/shadow.mjs"; import {armMask} from "../core/arm-visibility.js"; import {torsoFrame} from "../core/body-direction.js"; import {geometry,phaseProbe,summarize} from "../../tests/v45-human/geometry.mjs"; window.probe45={geometry,phaseProbe,summarize,shadow,PoseTracker,FreePracticeEngine,armMask,torsoFrame};';
+      return code+'\nimport {shadow} from "../../tests/v45-human/shadow.mjs"; import {armMask} from "../core/arm-visibility.js"; import {torsoFrame} from "../core/body-direction.js"; import {geometry,phaseProbe,summarize} from "../../tests/v45-human/geometry.mjs"; import {armComparison} from "../../tests/v45-human/relative.mjs"; window.probe45={armComparison,geometry,phaseProbe,summarize,shadow,PoseTracker,FreePracticeEngine,armMask,torsoFrame};';
     }
     if(id.endsWith("/src/core/strike-detector.js")){
       const anchor="if (event.detected) {";
@@ -98,15 +98,25 @@ try {
       const windows=score(rows,clip.windows,mode);
       if(windows.some(w=>w.extra || !["matched","quiet"].includes(w.verdict)))complete=false;
       const comparisons={};
-      for(const name of ["center","smooth","angle","directed"]){
+      for(const name of ["center","smooth","angle","directed","relative","oriented"]){
         const alternatives=rows.map(x=>({...x,...x[name]}));
+        // A missing head cue in D is abstention, not evidence of quiet.
+        if(name==="oriented")for(const x of alternatives)if(x.cue!=="front"){
+          x.ready=false;
+          x.gates=[...x.gates,"head-"+x.cue];
+        }
         comparisons[name]=score(alternatives,clip.windows,mode);
       }
       console.log("GEOMETRY",JSON.stringify({clip:clip.name,mode,angles}));
+      const cueCounts={noArm:0,unknown:0,front:0,away:0};
+      for(const x of rows)cueCounts[x.cue]++;
+      const compact=xs=>xs.map(x=>[x.start,x.side,x.usable,x.verdict,x.events,x.extra]);
+      console.log("RELATIVE",JSON.stringify({name:clip.name,mode,cueCounts,
+        B:compact(comparisons.directed),C:compact(comparisons.relative),D:compact(comparisons.oriented)}));
       const inference=rows.map(x=>x.inference).sort((a,b)=>a-b);
       const report={name:clip.name,mode,browser:browser.version(),decoder:version("ffmpeg"),model,
         i420:clip.i420,inferenceP95:inference[Math.ceil(.95*rows.length)-1],stats:visibilityStats(rows),windows,comparisons};
-      writeFileSync(join(out,clip.name+"-"+mode+".json"),JSON.stringify({...report,angles},null,2)+"\n");
+      writeFileSync(join(out,clip.name+"-"+mode+".json"),JSON.stringify({...report,angles,cueCounts},null,2)+"\n");
       console.log("V45_HUMAN",JSON.stringify({...report,comparisons:undefined,
         shadowEvents:Object.fromEntries(Object.entries(comparisons).map(([k,w])=>[k,w.flatMap(x=>x.events)]))}));
     }

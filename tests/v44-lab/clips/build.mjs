@@ -16,7 +16,7 @@ await build({
         const name = frozen ? "v43" : "v44";
         seen.add(name);
         return (frozen ? "" : "import '/test-results/clip44-base/src/features/free-practice.js';\n")
-          +(frozen ? "" : "import {geometry,phaseProbe} from '/tests/v45-human/geometry.mjs'; window.geometry59={geometry,phaseProbe};\n")
+          +(frozen ? "" : "import {geometry,phaseProbe} from '/tests/v45-human/geometry.mjs'; import {armComparison} from '/tests/v45-human/relative.mjs'; window.geometry59={geometry,phaseProbe,armComparison};\n")
           +code+"\nwindow."+name+"={PoseTracker,FreePracticeEngine};";
       }
       if (!frozen) return;
