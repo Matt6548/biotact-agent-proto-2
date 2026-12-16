@@ -2,11 +2,11 @@ import { clock } from "./original-journal.js";
 import { originalHint } from "./features/original-progress.js";
 
 // Describe existing tracking decisions. This never changes acceptance or scoring.
-export function summaryHint(reasons = [], status = "waiting", lightweight = false) {
+export function summaryHint(reasons = [], status = "waiting", lightweight = false, videoFps) {
   if (status === "waiting") return "Ответы отслеживания ещё не получены. Повтори запуск камеры.";
   if (status === "stalled") return originalHint([], status, lightweight);
   if (!reasons.length) return "";
-  const hint = originalHint(reasons, status, lightweight);
+  const hint = originalHint(reasons, status, lightweight, videoFps);
   if (hint === "Проверяем частоту кадров…")
     return "Недостаточно данных для оценки частоты. Повтори попытку.";
   return hint === "Восстанавливаем отслеживание…"

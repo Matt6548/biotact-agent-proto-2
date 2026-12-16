@@ -274,14 +274,16 @@ test("15 Hz gives visible flame feedback without credit and clears on loss",asyn
     window.move({period:67,stop:36,leave:false});
     performance.now=()=>window.nextTime-67;
   });
-  await expect(page.locator(".wrist-meter")).toContainText("Нужно 20 Гц");
+  await expect(page.locator(".wrist-meter")).toContainText("Нужно 20 Гц для зачёта");
+  await expect(page.locator("#flame-state")).toHaveText("Отклик на движение");
   await expect.poll(()=>page.locator(".fallback-flame").evaluate(el=>
     Math.abs(parseFloat(el.style.getPropertyValue("--fallback-tilt"))))).toBeGreaterThan(1);
   await expect(page.locator("#live-time")).toHaveText("0:00");
   await expect(page.locator("#live-count")).toHaveText("0");
   await expect(page.locator("#confirmation")).toBeEmpty();
   await page.evaluate(()=>{performance.now=()=>window.nextTime;window.reply({timestampMs:window.nextTime});});
-  await expect(page.locator(".wrist-meter")).toContainText("Рука вне кадра");
+  await expect(page.locator(".wrist-meter")).toContainText("Покажи руку и плечо");
+  await expect(page.locator("#flame-state")).toHaveText("Пламя спокойно");
   await expect.poll(()=>page.locator(".fallback-flame").evaluate(el=>
     el.style.getPropertyValue("--fallback-tilt"))).toBe("0deg");
   await primary.click();
@@ -297,4 +299,30 @@ test("studio shows separate wrist feedback below threshold",async({page})=>{
   await expect(page.locator("#timer")).toHaveText("0:00");
   await page.locator("#camera").click();
   await expect(page.locator(".wrist-meter")).toBeHidden();
+});
+
+test("eco uses compact video on request and keeps input separate from Pose", async({page})=>{
+  await page.addInitScript(()=>{
+    const media=navigator.mediaDevices;
+    const open=media.getUserMedia.bind(media);
+    media.getUserMedia=options=>{window.requested=options;return open(options)};
+  });
+  await page.setViewportSize({width:1366,height:625});
+  await page.goto("/?mode=eco");
+  await expect(page.locator("#target-canvas")).toHaveAttribute("data-renderer-kind","fallback");
+  expect(await page.evaluate(()=>window.requested)).toBeUndefined();
+  const primary=page.locator("#primary-action");
+  await primary.click();
+  await expect(page.locator("#video-rate")).toHaveText(/^\d+$/,{timeout:25000});
+  const request=await page.evaluate(()=>window.requested);
+  expect(request.audio).toBe(false);
+  expect(request.video.width.ideal).toBe(640);
+  expect(request.video.height.ideal).toBe(360);
+  await expect(page.locator("#live-rate")).toHaveText(/^\d+$/);
+  await expect(page.locator("#video-rate")).toBeInViewport({ratio:1});
+  await expect(page.locator(".fallback-flame")).toBeInViewport({ratio:1});
+  await primary.click();
+  await expect(page.locator("#video-rate")).toHaveText("—");
+  await page.locator("#stop-camera").click();
+  expect(await page.evaluate(()=>localStorage.getItem("svecha.original.lightweight"))).toBeNull();
 });

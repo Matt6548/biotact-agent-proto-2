@@ -291,3 +291,32 @@ body {
   position:absolute;top:13px;right:12px;color:var(--amber);padding:7px 9px;
   background:#221d16e0;border-radius:8px;font-size:12px;pointer-events:none
 }
+
+/* Keep input cadence and inference cadence together on small screens. */
+#app .practice-monitor {
+  grid-template-columns: repeat(4,minmax(0,1fr));
+  gap: 8px;
+  padding-block: 9px;
+}
+#app .practice-monitor > span {overflow-wrap:anywhere}
+@media(max-width:400px) {
+  #app .practice-monitor {gap:5px}
+  #app .practice-monitor small {font-size:11px}
+}
+
+/* Fit the live readings below the flame on shorter laptop and phone screens. */
+@media(min-width:901px) {
+  #app .lab[data-live="on"] .scene {min-height:clamp(275px,calc(100svh - 319px),646px)}
+}
+@media(max-width:900px) {
+  #app .lab[data-live="on"] .scene {min-height:clamp(265px,calc(100svh - 410px),480px)}
+}
+#app .fallback-target {container-type:size; padding:0; align-content:center}
+#app .fallback-candle {height:clamp(102px,40cqh,178px); min-height:0}
+#app .fallback-flame-wrap {height:clamp(70px,27cqh,100px)}
+#app .fallback-flame {
+  height:clamp(62px,23cqh,86px);
+  border-radius:0;
+  background:url("./render/light-flame.svg") center / 100% 100% no-repeat;
+}
+#app .fallback-wick {height:16px; background:linear-gradient(#ffc581,#39271e 35%,#251b16)}

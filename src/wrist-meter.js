@@ -2,9 +2,9 @@ import { WristSignal } from "./features/wrist-feedback.js";
 import "./wrist-meter.css";
 
 const labels = {
-  ru:["Движение руки","Зачёт на паузе","Нужно 20 Гц","Рука вне кадра"],
-  uz:["Qo‘l harakati","Hisob to‘xtatildi","20 Hz kerak","Qo‘l ko‘rinmayapti"],
-  en:["Hand motion","Scoring paused","20 Hz needed","Hand not visible"]
+  ru:["Движение руки","Зачёт на паузе","Нужно 20 Гц для зачёта","Покажи руку и плечо"],
+  uz:["Qo‘l harakati","Hisob to‘xtatildi","Hisob uchun 20 Hz kerak","Qo‘l va yelkani ko‘rsating"],
+  en:["Hand motion","Scoring paused","20 Hz needed to score","Show hand and shoulder"]
 };
 
 export function wristMeter(parent) {
@@ -30,12 +30,14 @@ export function wristMeter(parent) {
     signal.sample(frame,now);
     if (!signal.points) return clear();
     const words = labels[document.documentElement.lang] || labels.ru;
-    const message = !signal.points.some(Boolean) ? words[3] :
+    const visible = signal.points.some(Boolean);
+    const message = !visible ? words[3] :
       valid ? "" : frame.fps<20 ? words[2] : words[1];
     if (title.textContent!==words[0]) title.textContent = words[0];
     if (note.textContent!==message) note.textContent = message;
     box.hidden = false;
     draw(now);
+    return visible;
   }
   return {update,draw,clear};
 }
