@@ -27,12 +27,18 @@ function qualifies(row,t,h,b){
   return t-row.t>=80&&b.angle-a.angle>=(b.angle>=135?25:50)&&
     b.reach-a.reach>=.06&&forwardTravel(a,b,.12).ok;
 }
-function turning(history,t,h,b){
+function prepared(history,t,h,b){
   const p=history.at(-1),q=history.at(-2);
   if(!q||t-p.t>50.001||p.t-q.t>50.001)return false;
   const top=p.arms[h];
-  return ["angle","reach","forward"].every(k=>q.arms[h][k]<top[k]&&top[k]>b[k])&&
-    history.some(row=>qualifies(row,p.t,h,top)&&qualifies(row,t,h,b));
+  const approach=q.arms[h];
+  return history.some(row=>row.t<q.t && approach.reach-row.arms[h].reach>=.06 &&
+    approach.forward>row.arms[h].forward && approach.angle>row.arms[h].angle &&
+    qualifies(row,p.t,h,top)&&qualifies(row,t,h,b));
+}
+function turning(history,h,b){
+  const top=history.at(-1).arms[h],q=history.at(-2).arms[h];
+  return ["angle","reach","forward"].every(k=>q[k]<top[k]&&top[k]>b[k]);
 }
 
 export function relativeProbe({turn=false}={}){
@@ -63,7 +69,7 @@ export function relativeProbe({turn=false}={}){
       if(eligible&&pending[h]&&prev){
         const growth=b.angle-prev.arms[h].angle;
         const slowing=growth>=0&&growth*40<=8*(t-prev.t);
-        if(b.angle>=135||slowing||(turn&&turning(history,t,h,b))){
+        if((!turn||prepared(history,t,h,b))&&(b.angle>=135||slowing||(turn&&turning(history,h,b)))){
           peak[h]=b.angle;
           if(t-lastEvent>=300&&t-last[h]>=350)winners.push(h);
         }
