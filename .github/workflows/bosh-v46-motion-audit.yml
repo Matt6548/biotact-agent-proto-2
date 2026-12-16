@@ -1,8 +1,11 @@
 name: SVECHA • fixed-clock motion diagnostics
 on:
   pull_request:
-    branches: [bosh/v46-relative-arm-20261215]
+    branches: [bosh/v46-motion-trace-20261216]
     paths:
+      - 'tests/v45-human/relative.mjs'
+      - 'tests/v45-human/phase.mjs'
+      - 'tests/peak46.test.js'
       - 'tests/v45-human/audit.mjs'
       - 'tests/v45-human/probe.mjs'
       - 'tests/motion-audit46.test.js'
@@ -28,6 +31,7 @@ jobs:
           node-version: '22'
       - run: npm ci --no-audit --no-fund
       - run: npm test
+      - run: node tests/v45-human/phase.mjs
       - run: node tests/v45-human/synthetic.mjs
       - run: npm run build
   evidence:

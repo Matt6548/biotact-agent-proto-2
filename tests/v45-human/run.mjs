@@ -108,7 +108,7 @@ try {
       const windows=score(rows,labels,mode);
       if(windows.some(w=>w.extra || !["matched","quiet"].includes(w.verdict)))complete=false;
       const comparisons={};
-      for(const name of ["center","smooth","angle","directed","relative","oriented"]){
+      for(const name of ["center","smooth","angle","directed","relative","oriented","turn"]){
         const alternatives=rows.map(x=>({...x,...x[name]}));
         // A missing head cue in D is abstention, not evidence of quiet.
         if(name==="oriented")for(const x of alternatives)if(x.cue!=="front"){
@@ -118,7 +118,7 @@ try {
         comparisons[name]=score(alternatives,labels,mode);
       }
       const counts=Object.fromEntries(Object.entries({game:windows,B:comparisons.directed,
-        C:comparisons.relative,D:comparisons.oriented}).map(([k,w])=>[k,totals(w)]));
+        C:comparisons.relative,D:comparisons.oriented,E:comparisons.turn}).map(([k,w])=>[k,totals(w)]));
       console.log("COUNTS",clip.name,mode,JSON.stringify(counts));
       for(const item of audit)console.log("AUDIT",clip.name,mode,JSON.stringify(item));
       console.log("GEOMETRY",JSON.stringify({clip:clip.name,mode,angles}));
@@ -126,7 +126,7 @@ try {
       for(const x of rows)cueCounts[x.cue]++;
       const compact=xs=>xs.map(x=>[x.start,x.side,x.usable,x.verdict,x.events,x.extra]);
       console.log("RELATIVE",JSON.stringify({name:clip.name,mode,cueCounts,
-        B:compact(comparisons.directed),C:compact(comparisons.relative),D:compact(comparisons.oriented)}));
+        B:compact(comparisons.directed),C:compact(comparisons.relative),D:compact(comparisons.oriented),E:compact(comparisons.turn)}));
       const inference=rows.map(x=>x.inference).sort((a,b)=>a-b);
       const report={name:clip.name,mode,offset,frames,summary:counts.game,browser:browser.version(),decoder:version("ffmpeg"),model,
         i420:clip.i420,inferenceP95:inference[Math.ceil(.95*rows.length)-1],stats:visibilityStats(rows),windows,comparisons};

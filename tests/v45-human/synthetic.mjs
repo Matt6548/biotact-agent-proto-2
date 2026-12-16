@@ -13,13 +13,13 @@ const scratch=mkdtempSync("test-results/relative-");
 try {
   const folder=join(scratch,"src/features");
   mkdirSync(folder,{recursive:true});
-  for(const mode of ["baseline","B","C"]){
+  for(const mode of ["baseline","B","C","E"]){
     const adapter=`
       import {FreePracticeEngine as Game} from ${url("src/features/free-practice.js")};
       import {geometry,phaseProbe} from ${url("tests/v45-human/geometry.mjs")};
       import {relativeProbe} from ${url("tests/v45-human/relative.mjs")};
       export class FreePracticeEngine extends Game {
-        probe=${mode==="C"?"relativeProbe()":"phaseProbe(true)"};
+        probe=${mode==="E"?"relativeProbe({turn:true})":mode==="C"?"relativeProbe()":"phaseProbe(true)"};
         events=0;
         onFrame(input){
           const frame={...input,diagnostics:input.diagnostics??{frameToResultMs:25}};
@@ -52,6 +52,6 @@ try {
     const failures=dyn.result.filter(x=>!x.unsupported&&x.hits!==x.expected).map(x=>[x.case,x.hand]);
     console.log("SYNTHETIC",JSON.stringify({mode,totals:hold.totals,rear,failures,
       supportedFailures:dyn.supportedFailures,fixture:hold.fixture}));
-    if(mode==="C"&&(hold.failures||dyn.supportedFailures||rear))process.exitCode=1;
+    if(["C","E"].includes(mode)&&(hold.failures||dyn.supportedFailures||rear))process.exitCode=1;
   }
 }finally{rmSync(scratch,{recursive:true,force:true});}
