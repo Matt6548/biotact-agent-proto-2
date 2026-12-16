@@ -80,7 +80,7 @@ export function clearPractice(storage) {
   for (const key of sessionKeys(storage)) storage.removeItem(key);
 }
 
-export function originalHint(reasons, status, lightweight) {
+export function originalHint(reasons, status, lightweight, videoFps) {
   if (status === "stalled") return "Нет новых кадров. Перезапусти камеру.";
   if (reasons.includes("no-pose")) return "Встань перед камерой, чтобы были видны плечи и руки";
   if (reasons.includes("poor-framing")) return "Держи плечи, руки и корпус в кадре";
@@ -90,6 +90,8 @@ export function originalHint(reasons, status, lightweight) {
   if (reasons.includes("right-elbow")) return "Покажи камере правый локоть.";
   if (reasons.includes("arm-occluded")) return "Покажи камере обе руки и локти.";
   if (reasons.includes("low-visibility")) return "Повернись к свету и проверь кадр.";
+  if (status === "slow" && Number.isFinite(videoFps) && videoFps < 20)
+    return "Видео ниже 20 к/с. Добавь света и проверь частоту.";
   if (status === "slow") return lightweight
     ? "Меньше 20 Гц. Закрой лишние приложения."
     : "Меньше 20 Гц. Попробуй лёгкую сцену.";

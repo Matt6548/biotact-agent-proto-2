@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 46 86" preserveAspectRatio="none">
+  <defs>
+    <radialGradient id="light" cx="51%" cy="74%" r="80%">
+      <stop stop-color="#fffdf0"/>
+      <stop offset=".29" stop-color="#fff6c5"/>
+      <stop offset=".55" stop-color="#ffcc71"/>
+      <stop offset=".85" stop-color="#fb9a40"/>
+      <stop offset="1" stop-color="#e96e25"/>
+    </radialGradient>
+    <linearGradient id="base" x2="0" y2="1">
+      <stop stop-color="#fdf5bd" stop-opacity="0"/>
+      <stop offset=".7" stop-color="#b7d1fd" stop-opacity=".84"/>
+      <stop offset="1" stop-color="#7e8dde"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#light)" d="M20 1C23 16 44 34 43 55Q42 77 23 85Q3 76 4 55C5 37 17 23 20 1"/>
+  <path fill="url(#base)" d="M23 50Q6 71 23 86Q39 73 23 50"/>
+</svg>

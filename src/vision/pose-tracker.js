@@ -1,3 +1,4 @@
+import { VideoRate } from "./video-rate.js";
 import { SourceGate } from './source-pacing.js';
 import {boundedInputSize} from './input-size.js';
 // Anchor the studio's sampling clock to deadlines, so late camera callbacks do not
@@ -8,8 +9,10 @@ export function nextSampleDeadline(previous, now, interval) {
 }
 
 export class PoseTracker {
-  constructor({ video, onResult, onStatus, workerFactory = null, workerInit = {}, maxInputEdge = null, alignFramePacing = false, sourcePacing = false }) {
+  constructor({ video, onResult, onStatus, workerFactory = null, workerInit = {}, maxInputEdge = null, alignFramePacing = false, sourcePacing = false, compactVideo = false }) {
     this.video = video;
+    this.compactVideo = compactVideo;
+    this.videoRate = new VideoRate();
     this.onResult = onResult;
     this.onStatus = onStatus;
     // Keep the existing Pose worker as the default. An opt-in hand worker can
@@ -45,8 +48,8 @@ export class PoseTracker {
       audio: false,
       video: {
         facingMode: "user",
-        width: { ideal: 1280 },
-        height: { ideal: 720 },
+        width: { ideal: this.compactVideo ? 640 : 1280 },
+        height: { ideal: this.compactVideo ? 360 : 720 },
         frameRate: { ideal: 30, max: 60 },
       },
     });
@@ -96,6 +99,7 @@ export class PoseTracker {
     const stream=this.stream;
     stream?.getTracks().forEach((track) => track.stop());
     this.stream = null;
+    this.videoRate = new VideoRate();
     if (this.sourceClock) this.sourceClock = new SourceGate();
     this.nextDue = null;
     // A late stop from an older controller must not detach a replacement stream.
@@ -150,6 +154,7 @@ export class PoseTracker {
         receivedAtMs: now,
         fps: this.frameTimes.length,
         diagnostics: {
+          videoFps: this.videoRate.fps,
           inferenceMs: Number.isFinite(data.inferenceMs) ? data.inferenceMs : null,
           frameToResultMs: Number.isFinite(data.timestampMs) ? now-data.timestampMs : null,
           busySkipsPerSecond: this.busySkipTimes.length,
@@ -178,6 +183,7 @@ export class PoseTracker {
     const callback = async (_, metadata) => {
       if (!this.running || generation!==this.generation) return;
       const now = performance.now();
+      if (this.sourceClock) this.videoRate.observe(metadata);
       const videoReady = this.video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA;
       const due = this.sourceClock
         ? this.sourceClock.due((metadata?.mediaTime ?? this.video.currentTime) * 1000, now)

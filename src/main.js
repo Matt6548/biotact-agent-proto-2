@@ -143,6 +143,7 @@ root.innerHTML=`
       <div class="practice-monitor" hidden>
         <span><b id="live-time">0:00</b> <small>Зачтено</small></span>
         <span><b id="live-count">0</b> <small>Движения</small></span>
+        <span><b id="video-rate">—</b> <small>Видео · к/с</small></span>
         <span><b id="live-rate">—</b> <small>Pose · Гц</small></span>
       </div>
       <details class="practice-stats"><summary>Подробнее о движении</summary>
@@ -264,12 +265,14 @@ const finishJournal = connectJournal(root, lang, t);
 const budgetChoice = root.querySelector("#auto-budget");
 const grade = root.querySelector("#graphics-grade");
 const orbitTip = root.querySelector("#orbit-tip");
+const videoRate = root.querySelector("#video-rate");
 const liveRate = root.querySelector("#live-rate");
 const liveTime = root.querySelector("#live-time");
 const liveCount = root.querySelector("#live-count");
 const monitor = root.querySelector(".practice-monitor");
 const wrist = wristMeter(monitor);
 let lastImpulseAt = -Infinity;
+let responseUntil = -Infinity;
 const demoStrip = root.querySelector(".flame-demo");
 let progress = new OriginalProgress();
 let lastGuidance = "";
@@ -297,7 +300,9 @@ const mobileTrainingQuery=window.matchMedia("(max-width: 600px)");
 const target = root.querySelector("#target-canvas");
 const displayMode = root.querySelector("#display-mode");
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
-let preferLight = reducedMotion.matches;
+// A direct, one-session diagnostic link. Ordinary starts keep their preferences.
+const compactVideo = !handFieldMode && new URLSearchParams(location.search).get("mode") === "eco";
+let preferLight = compactVideo || reducedMotion.matches;
 try { preferLight ||= localStorage.getItem("svecha.original.lightweight") === "true"; } catch {}
 let candleRenderer = new FallbackCandleTarget(target);
 let sceneGeneration = 0;
@@ -386,7 +391,7 @@ function showCameraIssue(error) {
 const practiceOptions={video,onUpdate:updateFreePracticeLive,onStatus:setCameraStatus};
 const freePractice=handFieldMode?createHandForwardPractice({...practiceOptions,delegate:"CPU"}):new FreePracticeCameraController({
   ...practiceOptions,
-  trackerFactory: options => new PoseTracker({...options, sourcePacing: true, workerInit: originalWorkerOptions(target)}),
+  trackerFactory: options => new PoseTracker({...options, sourcePacing: true, compactVideo, workerInit: originalWorkerOptions(target)}),
 });
 if(handFieldMode){
   // Pose trace format does not support hands. Keep only aggregate device report.
@@ -418,11 +423,19 @@ function startPracticeTick(){
     if (sway && !flame.extinguished && now-lastImpulseAt>500) {
       candleRenderer.setState({...flame, tilt:Math.max(-1, Math.min(1, flame.tilt+sway*.32))});
     } else candleRenderer.setState(flame);
+    if (!handFieldMode && !flame.extinguished && now-lastImpulseAt>1000) {
+      // Keep the caption readable between samples without delaying physical decay.
+      if (Math.abs(sway)>.08) responseUntil = now+300;
+      const state = t(now<responseUntil ? "Отклик на движение" :
+        Math.abs(flame.tilt)>.05 ? "Пламя движется" : "Пламя спокойно");
+      if (flameState.textContent !== state) flameState.textContent = state;
+    }
     last=now;
     if (!handFieldMode && progress.status(now) === "stalled") {
       lastSummaryReason = t(summaryHint([], "stalled"));
       if (cameraCard.dataset.pose !== "stalled") {
         cameraCard.dataset.pose = "stalled";
+        videoRate.textContent = "—";
         liveRate.textContent = "0";
         fpsEl.textContent = "0";
         qualityEl.textContent = "—";
@@ -560,9 +573,14 @@ function updatePrimary(){
   for (const button of demoButtons) button.disabled = cameraBusy || cameraStarted;
   demoStrip.hidden = cameraStarted;
   monitor.hidden = !cameraStarted;
+  // The separate confirmation status announces counted movements.
+  const announcements = cameraStarted ? "off" : "polite";
+  if (flameState.getAttribute("aria-live") !== announcements)
+    flameState.setAttribute("aria-live", announcements);
   if (!cameraStarted || trainingPaused) {
+    videoRate.textContent = "—";
     wrist.clear();
-    lastImpulseAt = -Infinity;
+    lastImpulseAt = responseUntil = -Infinity;
   }
   primaryAction.disabled=cameraBusy;
   stopCamera.disabled = !cameraBusy && !cameraStarted;
@@ -833,7 +851,7 @@ function updateFreePracticeLive({frame,analysis,strike,response,state,strikeCoun
     // only in the journal when callback work crosses the 180 ms boundary.
     const now = Number.isFinite(frame.receivedAtMs) ? frame.receivedAtMs : performance.now();
     const {fps, timestampMs} = frame;
-    wrist.update(frame, now, analysis.quality.ok);
+    if (!wrist.update(frame, now, analysis.quality.ok)) responseUntil = -Infinity;
     if (strike) lastImpulseAt = now;
     const previousSeconds = progress.seconds;
     const previousMovements = progress.movements;
@@ -845,6 +863,7 @@ function updateFreePracticeLive({frame,analysis,strike,response,state,strikeCoun
     }
     if (progress.seconds !== previousSeconds) liveTime.textContent = clock(progress.seconds);
     if (now - lastMonitorUpdate >= 250 || strike) {
+      videoRate.textContent = Number.isFinite(frame.diagnostics?.videoFps) ? String(frame.diagnostics.videoFps) : "—";
       liveRate.textContent = Number.isFinite(fps) ? String(fps) : "—";
       liveCount.textContent = String(progress.movements);
       lastMonitorUpdate = now;
@@ -859,8 +878,11 @@ function updateFreePracticeLive({frame,analysis,strike,response,state,strikeCoun
     const reasons = analysis.quality.ok && reach ? [reach] : hints;
     const reachState = reach ? "adjust" : "idle";
     if (cameraCard.dataset.reach !== reachState) cameraCard.dataset.reach = reachState;
-    lastSummaryReason = t(summaryHint(reasons, progress.status(now), target.dataset.rendererKind === "fallback"));
-    const hint = originalHint(reasons, progress.status(now), target.dataset.rendererKind === "fallback");
+    const status = progress.status(now);
+    const light = target.dataset.rendererKind === "fallback";
+    const videoFps = frame.diagnostics?.videoFps;
+    lastSummaryReason = t(summaryHint(reasons, status, light, videoFps));
+    const hint = originalHint(reasons, status, light, videoFps);
     lastGuidance = t(hint);
     if (setupState.textContent !== lastGuidance) setupState.textContent = lastGuidance;
     fpsEl.textContent = Number.isFinite(fps) ? String(fps) : "—";
@@ -1024,6 +1046,11 @@ function showPausedCamera(){
   lastMonitorUpdate = -Infinity;
   stopPracticeTick();
   trainingPaused=true;
+  if (!handFieldMode) {
+    const flame = freePractice.snapshot().flame;
+    candleRenderer.setState(flame);
+    if (!flame.extinguished) flameState.textContent = t("Пламя спокойно");
+  }
   syncRendererMode();
   cameraCard.dataset.camera="off";
   cameraCard.dataset.pose="off";

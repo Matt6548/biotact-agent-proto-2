@@ -62,6 +62,9 @@ const strings = {
   "Восстанавливаем отслеживание…": ["Restoring tracking…", "Kuzatish tiklanmoqda…"],
   "Проверь отслеживание": ["Check tracking", "Kuzatishni tekshiring"],
   "усл. ед./с": ["units/s", "birlik/s"],
+  "Видео · к/с": ["Video · fps", "Video · k/s"],
+  "Видео ниже 20 к/с. Добавь света и проверь частоту.": ["Video below 20 fps. Add light and check again.", "Video 20 k/s dan past. Yorug‘likni oshirib, qayta tekshiring."],
+  "Отклик на движение": ["Motion response", "Harakatga javob"],
   "Pose · Гц": ["Pose · Hz", "Pose · Hz"],
 
   "Свеча": ["Candle", "Sham"],
