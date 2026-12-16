@@ -320,3 +320,4 @@ body {
   background:url("./render/light-flame.svg") center / 100% 100% no-repeat;
 }
 #app .fallback-wick {height:16px; background:linear-gradient(#ffc581,#39271e 35%,#251b16)}
+#air-link {grid-column:1/-1;color:var(--amber);font-size:14px;padding-block:6px;width:fit-content}

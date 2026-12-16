@@ -190,8 +190,11 @@ test("zero summaries keep low rate, missing results and model errors through Sto
   await expect(go).toHaveText("Пауза");
   await page.evaluate(()=>move({period:55,still:true,leave:false}));
   await expect(page.locator("#setup-state")).toContainText("Меньше 20 Гц");
+  await expect(page.locator("#air-link")).toBeVisible();
+  await expect(page.locator("#air-link")).toHaveAttribute("href","/air/?lang=ru");
   const rateHint=await page.locator("#setup-state").textContent();
   await go.click(); // Preserve the cause when pause interrupts the live clock.
+  await expect(page.locator("#air-link")).toBeHidden();
   await stop.click();
   await expect(summary).toContainText(rateHint);
   await expect(summary).not.toContainText("Держи плечи");

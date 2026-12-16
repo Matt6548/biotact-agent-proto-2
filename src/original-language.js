@@ -1,5 +1,6 @@
 // Copy for the visible original practice. Legacy engineering diagnostics retain their source labels.
 const strings = {
+  "Игра без зачёта · Воздух": ["Free play · Air", "Hisobsiz o‘yin · Havo"],
   "Демо": ["Demo", "Namoyish"],
   "Включается только по твоему выбору.": ["Only turns on when you choose.", "Faqat siz xohlaganda yoqiladi."],
   "Три отклика": ["Three responses", "Uch javob"],

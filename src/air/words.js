@@ -1,0 +1,57 @@
+import { originalLanguage } from "../original-language.js";
+const lang=originalLanguage();
+const column={ru:0,uz:1,en:2}[lang];
+const words={
+  brand:["Свеча","Sham","Candle"],
+  page:["Воздух","Havo","Air"],
+  practice:["К тренировке","Mashqqa qaytish","Back to practice"],
+  kicker:["Игра без зачёта","Hisobsiz o‘yin","Free play · unscored"],
+  title:["Погаси свечу взмахом руки","Qo‘l harakati bilan shamni o‘chiring","Put out the flame with a wave"],
+  instruction:["Покажи камере оба плеча и кисть. Проведи рукой поперёк груди или плавно выведи её вперёд.","Kameraga ikkala yelka va qo‘lingizni ko‘rsating. Qo‘lingizni ko‘krak oldida yon tomonga yoki oldinga harakatlantiring.","Show both shoulders and one hand. Sweep your hand across your chest or reach gently forward."],
+  enable:["Включить камеру","Kamerani yoqish","Enable camera"],
+  disable:["Выключить камеру","Kamerani o‘chirish","Stop camera"],
+  privacy:["Видео остаётся на устройстве","Video qurilmada qoladi","Video stays on this device"],
+  distance:["Виртуальная дистанция","Virtual masofa","Virtual distance"],
+  near:["Близко","Yaqin","Near"],
+  middle:["Средняя","O‘rta","Medium"],
+  far:["Далеко","Uzoq","Far"],
+  compare:["Сравни взмахи без камеры","Kamerasiz sinab ko‘ring","Compare waves without a camera"],
+  slow:["Плавный","Sekin","Gentle"],
+  fast:["Быстрый","Tez","Quick"],
+  note:["Поток рассчитан для игры. Силу удара камера не измеряет. Используй только виртуальную свечу.","Havo oqimi o‘yin uchun hisoblanadi. Kamera zarba kuchini o‘lchamaydi. Faqat virtual shamdan foydalaning.","Airflow is simulated. The camera does not measure impact force. Use only a virtual candle."],
+  relight:["Зажечь снова","Qayta yoqish","Relight"],
+  meter:["Поток у фитиля","Pilikdagi oqim","Flow at the wick"],
+  peak:["Пик","Eng yuqori","Peak"],
+  still:["Пламя спокойно","Alanga tinch","Steady flame"],
+  sway:["Пламя отклонилось","Alanga egildi","Flame bending"],
+  out:["Свеча погасла","Sham o‘chdi","Flame out"],
+  idle:["Без камеры","Kamerasiz","Camera off"],
+  demo:["Демо","Namoyish","Demo"],
+  live:["Камера","Kamera","Camera"],
+  video:["Видео, к/с","Video, k/s","Video, fps"],
+  hz:["Гц","Hz","Hz"],
+  starting:["Запрашиваем доступ к камере…","Kameraga ruxsat so‘ralmoqda…","Requesting camera access…"],
+  loading:["Загружаем модель на устройстве…","Model qurilmaga yuklanmoqda…","Loading the local model…"],
+  shoulders:["Повернись к камере, покажи оба плеча.","Kameraga qarang, ikkala yelka ko‘rinsin.","Face the camera with both shoulders visible."],
+  wrist:["Покажи кисть на уровне груди.","Qo‘lingizni ko‘krak balandligida ko‘rsating.","Show one hand at chest height."],
+  ready:["Вижу руку. Проведи ею поперёк груди.","Qo‘l ko‘rinyapti. Uni ko‘krak oldida yon tomonga harakatlantiring.","Hand in view. Sweep it across your chest."],
+  sparse:["Кадры редкие. Сделай плавный широкий взмах.","Kadrlar kam. Qo‘lingizni keng va ravon harakatlantiring.","Low frame rate. Try a wide, smooth sweep."],
+  late:["Кадр запоздал. Дождись отклика.","Kadr kechikdi. Javobni kuting.","Late frame. Wait for tracking."],
+  stalled:["Нет новых кадров. Перезапусти камеру.","Yangi kadr yo‘q. Kamerani qayta yoqing.","No new frames. Restart the camera."],
+  denied:["Нет доступа к камере. Разреши доступ или попробуй демо.","Kameraga ruxsat yo‘q. Ruxsat bering yoki namoyishni sinang.","Camera permission denied. Allow access or try the demo."],
+  failed:["Камера недоступна. Попробуй ещё раз или выбери демо.","Kamera ishlamayapti. Qayta urining yoki namoyishni tanlang.","Camera unavailable. Retry or try the demo."],
+  light:["Лёгкая сцена","Yengil sahna","Light scene"],
+  no3d:["3D недоступно","3D mavjud emas","3D unavailable"]
+};
+export const t=key=>words[key][column];
+document.documentElement.lang=lang;
+document.title=t("brand")+" · "+t("page");
+for (const el of document.querySelectorAll("[data-t]")) el.textContent=t(el.dataset.t);
+for (const el of document.querySelectorAll("a")) el.href="/?lang="+lang;
+const language=document.querySelector("#language");
+language.value=lang;
+language.onchange=()=>{
+  const next=new URL(location.href);
+  next.searchParams.set("lang",language.value);
+  location.replace(next);
+};
