@@ -84,7 +84,7 @@ export async function replay({frames,clip,sampling,poseClock}) {
     const compareArms=armComparison();
     summary.headCounts={front:0,away:0,unknown:0,noArm:0};
     const angle=phaseProbe(false),directed=phaseProbe(true);
-    if(version==="v44")summary.geometry={angle:[],directed:[],relative:[],oriented:[]};
+    if(version==="v44")summary.geometry={angle:[],directed:[],relative:[],oriented:[],turn:[]};
     let lastValid=null;
     const replies=[];
     function count(map,reason){map[reason]=(map[reason]||0)+1;}
@@ -103,7 +103,7 @@ export async function replay({frames,clip,sampling,poseClock}) {
         const arms=geometry(frame,analysis);
         const alt=compareArms(reply,arms,frame);
         summary.headCounts[alt.cue]++;
-        for(const k of ["relative","oriented"])if(alt[k])summary.geometry[k].push([t,alt[k]]);
+        for(const k of ["relative","oriented","turn"])if(alt[k])summary.geometry[k].push([t,alt[k]]);
         for(const [name,probe] of [["angle",angle],["directed",directed]]){
           const hand=probe(reply,arms);
           if(hand)summary.geometry[name].push([t,hand]);

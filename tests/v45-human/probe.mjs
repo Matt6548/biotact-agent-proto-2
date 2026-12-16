@@ -84,7 +84,7 @@ export async function probe({frames,mode,labels}) {
       const arms=geometry(delivered,a);
       trace.push(arms);
       const alt=compareArms(now,arms,delivered);
-      rows.push({cue:alt.cue,relative:{side:alt.relative,releases:{}},
+      rows.push({cue:alt.cue,turn:{side:alt.turn,releases:{}},relative:{side:alt.relative,releases:{}},
         oriented:{side:alt.oriented,releases:{}},angle:{side:angle(now,arms),releases:{}},
         directed:{side:directed(now,arms),releases:{}},i,stamp:i*40,age:delivered.diagnostics.frameToResultMs,
         ready:a.quality.ok,primed:!!a.trackingPrimed,gates:a.quality.reasons,

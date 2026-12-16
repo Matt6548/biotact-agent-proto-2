@@ -20,7 +20,22 @@ export function headCue(frame){
   return forward>0?"front":"away";
 }
 
-export function relativeProbe(){
+// E only. A sampled local maximum must agree across all three measures.
+// Both real endpoints must qualify against the same earlier observation.
+function qualifies(row,t,h,b){
+  const a=row.arms[h];
+  return t-row.t>=80&&b.angle-a.angle>=(b.angle>=135?25:50)&&
+    b.reach-a.reach>=.06&&forwardTravel(a,b,.12).ok;
+}
+function turning(history,t,h,b){
+  const p=history.at(-1),q=history.at(-2);
+  if(!q||t-p.t>50.001||p.t-q.t>50.001)return false;
+  const top=p.arms[h];
+  return ["angle","reach","forward"].every(k=>q.arms[h][k]<top[k]&&top[k]>b[k])&&
+    history.some(row=>qualifies(row,p.t,h,top)&&qualifies(row,t,h,b));
+}
+
+export function relativeProbe({turn=false}={}){
   const last={L:-Infinity,R:-Infinity},pending={},peak={};
   let history=[],lastEvent=-Infinity;
   function reset(){
@@ -44,15 +59,11 @@ export function relativeProbe(){
         pending[h]=false;
         continue;
       }
-      const eligible=history.some(row=>{
-        const a=row.arms[h];
-        return t-row.t>=80&&b.angle-a.angle>=(b.angle>=135?25:50)&&
-          b.reach-a.reach>=.06&&forwardTravel(a,b,.12).ok;
-      });
+      const eligible=history.some(row=>qualifies(row,t,h,b));
       if(eligible&&pending[h]&&prev){
         const growth=b.angle-prev.arms[h].angle;
         const slowing=growth>=0&&growth*40<=8*(t-prev.t);
-        if(b.angle>=135||slowing){
+        if(b.angle>=135||slowing||(turn&&turning(history,t,h,b))){
           peak[h]=b.angle;
           if(t-lastEvent>=300&&t-last[h]>=350)winners.push(h);
         }
@@ -68,9 +79,9 @@ export function relativeProbe(){
 }
 
 export function armComparison(){
-  const c=relativeProbe(),d=relativeProbe();
+  const c=relativeProbe(),d=relativeProbe(),e=relativeProbe({turn:true});
   return (t,arms,frame)=>{
     const cue=arms?headCue(frame):"noArm";
-    return {cue,relative:c(t,arms),oriented:d(t,cue==="front"?arms:null)};
+    return {cue,turn:e(t,arms),relative:c(t,arms),oriented:d(t,cue==="front"?arms:null)};
   };
 }
