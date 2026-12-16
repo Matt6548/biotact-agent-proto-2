@@ -1,3 +1,4 @@
+import { wristMeter } from "./wrist-meter.js";
 import "./style.css";
 import "./original.css";
 import { connectResponses, summaryHint } from "./response-guide.js";
@@ -267,6 +268,8 @@ const liveRate = root.querySelector("#live-rate");
 const liveTime = root.querySelector("#live-time");
 const liveCount = root.querySelector("#live-count");
 const monitor = root.querySelector(".practice-monitor");
+const wrist = wristMeter(monitor);
+let lastImpulseAt = -Infinity;
 const demoStrip = root.querySelector(".flame-demo");
 let progress = new OriginalProgress();
 let lastGuidance = "";
@@ -409,7 +412,12 @@ function startPracticeTick(){
   practiceTickTimer=setInterval(()=>{
     if(!cameraStarted||trainingPaused||document.hidden)return;
     const now=performance.now();
-    candleRenderer.setState(freePractice.tick((now-last)/1000));
+    const flame = freePractice.tick((now-last)/1000);
+    const sway = wrist.draw(now);
+    // Add a small visual response only between confirmed impulses.
+    if (sway && !flame.extinguished && now-lastImpulseAt>500) {
+      candleRenderer.setState({...flame, tilt:Math.max(-1, Math.min(1, flame.tilt+sway*.32))});
+    } else candleRenderer.setState(flame);
     last=now;
     if (!handFieldMode && progress.status(now) === "stalled") {
       lastSummaryReason = t(summaryHint([], "stalled"));
@@ -552,6 +560,10 @@ function updatePrimary(){
   for (const button of demoButtons) button.disabled = cameraBusy || cameraStarted;
   demoStrip.hidden = cameraStarted;
   monitor.hidden = !cameraStarted;
+  if (!cameraStarted || trainingPaused) {
+    wrist.clear();
+    lastImpulseAt = -Infinity;
+  }
   primaryAction.disabled=cameraBusy;
   stopCamera.disabled = !cameraBusy && !cameraStarted;
   responses.lock(cameraBusy || cameraStarted);
@@ -821,6 +833,8 @@ function updateFreePracticeLive({frame,analysis,strike,response,state,strikeCoun
     // only in the journal when callback work crosses the 180 ms boundary.
     const now = Number.isFinite(frame.receivedAtMs) ? frame.receivedAtMs : performance.now();
     const {fps, timestampMs} = frame;
+    wrist.update(frame, now, analysis.quality.ok);
+    if (strike) lastImpulseAt = now;
     const previousSeconds = progress.seconds;
     const previousMovements = progress.movements;
     progress.observe({timestampMs, fps, valid:analysis.quality.ok, confirmed:!!strike}, now);

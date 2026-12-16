@@ -264,3 +264,37 @@ test("persistent occlusion identifies the anatomical joint and clears on recover
     expect(await page.evaluate(()=>activeWorkers)).toBe(0);
   }
 });
+
+test("15 Hz gives visible flame feedback without credit and clears on loss",async({page})=>{
+  await fixture(page);
+  const primary=page.locator("#primary-action");
+  await primary.click();
+  await expect(primary).toHaveText("Пауза");
+  await page.evaluate(()=>{
+    window.move({period:67,stop:36,leave:false});
+    performance.now=()=>window.nextTime-67;
+  });
+  await expect(page.locator(".wrist-meter")).toContainText("Нужно 20 Гц");
+  await expect.poll(()=>page.locator(".fallback-flame").evaluate(el=>
+    Math.abs(parseFloat(el.style.getPropertyValue("--fallback-tilt"))))).toBeGreaterThan(1);
+  await expect(page.locator("#live-time")).toHaveText("0:00");
+  await expect(page.locator("#live-count")).toHaveText("0");
+  await expect(page.locator("#confirmation")).toBeEmpty();
+  await page.evaluate(()=>{performance.now=()=>window.nextTime;window.reply({timestampMs:window.nextTime});});
+  await expect(page.locator(".wrist-meter")).toContainText("Рука вне кадра");
+  await expect.poll(()=>page.locator(".fallback-flame").evaluate(el=>
+    el.style.getPropertyValue("--fallback-tilt"))).toBe("0deg");
+  await primary.click();
+  await expect(page.locator(".wrist-meter")).toBeHidden();
+});
+
+test("studio shows separate wrist feedback below threshold",async({page})=>{
+  await fixture(page,"/v4/?lang=en");
+  await page.locator("#camera").click();
+  await page.waitForFunction(()=>typeof window.reply==="function");
+  await page.evaluate(()=>move({period:67,stop:36,leave:false}));
+  await expect(page.locator(".wrist-meter")).toContainText("20 Hz needed");
+  await expect(page.locator("#timer")).toHaveText("0:00");
+  await page.locator("#camera").click();
+  await expect(page.locator(".wrist-meter")).toBeHidden();
+});

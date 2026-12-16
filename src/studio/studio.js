@@ -1,3 +1,4 @@
+import { wristMeter } from "../wrist-meter.js";
 import "./studio.css";
 import { PoseTracker } from "../vision/pose-tracker.js";
 import {
@@ -10,6 +11,7 @@ import {
 import { words } from "./words.js";
 
 const $ = (id) => document.getElementById(id);
+const wrist = wristMeter(document.querySelector(".guide"));
 const video = document.querySelector("video");
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 let storage;
@@ -171,12 +173,14 @@ function tick(now) {
     hint = "stale";
   }
   if (now - lastUi > 100) {
+    wrist.draw(now);
     view();
     lastUi = now;
   }
   if (source !== "idle") raf = requestAnimationFrame(tick);
 }
 function finish(reason = "paused") {
+  wrist.clear();
   generation++;
   cancelAnimationFrame(raf);
   tracker?.stop();
@@ -241,6 +245,7 @@ $("camera").onclick = async () => {
       lastFrameAt = now;
       const observation =
         now - frame.timestampMs > 350 ? { hint: "stale" } : input.read(frame);
+      wrist.update(frame, now, Number.isFinite(observation.position));
       hint = observation.hint;
       practice.update(observation.position, frame.timestampMs);
       move(observation.position ?? 0);
