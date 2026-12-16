@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="theme-color" content="#100f0d"/>
+  <title>Свеча · Воздух</title>
+</head>
+<body>
+  <header>
+    <a class="brand" id="home" href="/"><i></i><span data-t="brand"></span></a>
+    <span class="page" data-t="page"></span>
+    <a class="practice" href="/" data-t="practice"></a>
+    <select id="language" aria-label="Язык / Language / Til">
+      <option value="ru">RU</option><option value="uz">UZ</option><option value="en">EN</option>
+    </select>
+  </header>
+  <main>
+    <section class="stage">
+      <div id="light"></div><div id="webgl" hidden></div>
+      <div class="top">
+        <span id="source"></span>
+        <button type="button" id="scene" aria-pressed="false">3D</button>
+      </div>
+      <div class="base">
+        <div class="reading">
+          <strong id="effect" role="status"></strong>
+          <button type="button" id="relight" data-t="relight"></button>
+        </div>
+        <div id="meter" aria-hidden="true"><i></i></div>
+        <div class="scale"><span data-t="meter"></span><span><span data-t="peak"></span> <b id="peak">0</b> / 100</span></div>
+      </div>
+    </section>
+    <section class="panel">
+      <div id="intro">
+        <small class="kicker" data-t="kicker"></small>
+        <h1 data-t="title"></h1>
+        <p data-t="instruction"></p>
+      </div>
+      <div id="preview" hidden>
+        <video playsinline muted></video>
+        <div class="rate"><span data-t="video"></span> <b id="video-rate">—</b> · Pose <b id="pose-rate">—</b> <span data-t="hz"></span></div>
+      </div>
+      <p id="hint" role="status" hidden></p>
+      <button id="camera" type="button" class="primary"></button>
+      <p class="local" data-t="privacy"></p>
+      <fieldset id="range">
+        <legend data-t="distance"></legend>
+        <div class="options">
+          <label><input type="radio" name="distance" value="near"><span data-t="near"></span></label>
+          <label><input type="radio" name="distance" value="middle" checked><span data-t="middle"></span></label>
+          <label><input type="radio" name="distance" value="far"><span data-t="far"></span></label>
+        </div>
+      </fieldset>
+      <div id="compare">
+        <h2 data-t="compare"></h2>
+        <div class="demos">
+          <button id="slow" data-t="slow" type="button"></button>
+          <button id="fast" data-t="fast" type="button"></button>
+        </div>
+      </div>
+      <p class="note" data-t="note"></p>
+    </section>
+  </main>
+  <script type="module" src="/src/air/main.js"></script>
+</body>
+</html>

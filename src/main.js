@@ -271,6 +271,12 @@ const liveTime = root.querySelector("#live-time");
 const liveCount = root.querySelector("#live-count");
 const monitor = root.querySelector(".practice-monitor");
 const wrist = wristMeter(monitor);
+const airLink = document.createElement("a");
+airLink.id = "air-link";
+airLink.hidden = true;
+airLink.href = "/air/?lang=" + lang;
+airLink.textContent = t("Игра без зачёта · Воздух");
+monitor.append(airLink);
 let lastImpulseAt = -Infinity;
 let responseUntil = -Infinity;
 const demoStrip = root.querySelector(".flame-demo");
@@ -579,6 +585,7 @@ function updatePrimary(){
     flameState.setAttribute("aria-live", announcements);
   if (!cameraStarted || trainingPaused) {
     videoRate.textContent = "—";
+    airLink.hidden = true;
     wrist.clear();
     lastImpulseAt = responseUntil = -Infinity;
   }
@@ -879,6 +886,7 @@ function updateFreePracticeLive({frame,analysis,strike,response,state,strikeCoun
     const reachState = reach ? "adjust" : "idle";
     if (cameraCard.dataset.reach !== reachState) cameraCard.dataset.reach = reachState;
     const status = progress.status(now);
+    if (status === "slow") airLink.hidden = false;
     const light = target.dataset.rendererKind === "fallback";
     const videoFps = frame.diagnostics?.videoFps;
     lastSummaryReason = t(summaryHint(reasons, status, light, videoFps));
