@@ -91,7 +91,7 @@ export async function probe({frames,mode,labels}) {
         mask:armMask(landmarks),detected:!!landmarks,posture:posture??null,
         ...measurements(engine,strike),center:compare(center),smooth:compare(smooth),inference:data.inferenceMs});
     }
-    return {rows,angles:summarize(trace,labels,mode)};
+    return {rows,audit:window.probe45.audit(trace,rows,labels,mode),angles:summarize(trace,labels,mode)};
   } finally {
     performance.now=clock;
     tracker.stop();
