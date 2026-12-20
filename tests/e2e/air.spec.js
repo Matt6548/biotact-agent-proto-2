@@ -416,6 +416,12 @@ test("Poise shows both passes, slow return and practice without camera",async({p
   await page.emulateMedia({reducedMotion:"reduce"});
   await page.addInitScript(()=>{
     window.opens=0;
+    window.selfCopies=0;
+    const context=CanvasRenderingContext2D.prototype,draw=context.drawImage;
+    context.drawImage=function(source,...args){
+      if(source===this.canvas)window.selfCopies++;
+      return draw.call(this,source,...args);
+    };
     navigator.mediaDevices.getUserMedia=()=>{window.opens++;throw Error("unexpected");};
   });
   await page.goto("/still/?lang=ru");
@@ -425,6 +431,7 @@ test("Poise shows both passes, slow return and practice without camera",async({p
     await expect(page.locator("canvas")).toHaveAttribute("data-flame",state);
   };
   await seek("3.2","lean");await seek("6.45","out");await seek("9.26","relight");await seek("10","lit");
+  expect(await page.evaluate(()=>window.selfCopies)).toBe(0);
   await page.click("#view");
   await expect(page.locator("body")).toHaveAttribute("data-view","close");
   await page.click("#study");

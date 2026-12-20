@@ -194,16 +194,15 @@ export async function stage(canvas){
     }
     body(p,t);
     fire(t,flame);
-    // Dark rippled reflection limited to the wet floor.
+    // Mirror only the clipped lower body. Reading back the main canvas for
+    // every ripple forced repeated synchronisation in software Chromium.
     if(zoom<1.27){
       c.save();
-      c.globalAlpha=.21*(1-rise(zoom,1,1.27));
-      const ratio=canvas.width/1280;
-      for(let i=0;i<92;i+=4){
-        const sx=640+(265-x)*zoom,sy=360+(620-y-i)*zoom;
-        c.drawImage(canvas,sx*ratio,sy*ratio,720*ratio*zoom,4*ratio*zoom,
-          265+sin(3*t+i)*4,628+i,720,4);
-      }
+      c.beginPath();c.rect(257,631,760,89);c.clip();
+      c.translate(0,1256);c.scale(1,-1);
+      c.globalAlpha=.19*(1-rise(zoom,1,1.27));
+      leg(p.front,true,0);leg(p.back,false,p.pitch);
+      c.drawImage(stand,294,0,440,1536,anchor.x-62,anchor.y-5,124,436);
       c.restore();
     }
     dust(t,true);
