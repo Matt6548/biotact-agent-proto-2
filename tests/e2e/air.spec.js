@@ -99,3 +99,68 @@ test("Air can switch to the original 3D scene and back",async({page})=>{
   await expect(page.locator("#webgl canvas")).toHaveCount(0);
   await expect(page.locator("#light")).toBeVisible();
 });
+
+test("optional story plays to smoke and relight, pauses, replays and enters the same language without camera",async({page})=>{
+  const requests=[];
+  page.on("request",r=>requests.push(r.url()));
+  await page.setViewportSize({width:390,height:844});
+  await page.clock.install({time:new Date("2026-01-01T00:00:00Z")});
+  await page.clock.pauseAt(new Date("2026-01-01T00:01:00Z"));
+  await page.goto("/legend/?lang=en");
+  const click=selector=>page.locator(selector).evaluate(el=>el.click());
+  await page.clock.runFor(100);
+  await click("#play");
+  await page.clock.fastForward(6000);
+  await expect(page.locator("#caption")).toContainText("A tale");
+  await click("#play");
+  await page.clock.fastForward(10300);
+  await expect(page.locator("#caption")).toContainText("smoke");
+  await expect(page.locator("#fire")).toHaveAttribute("opacity","0.00");
+  await page.clock.fastForward(5200);
+  await expect(page.locator("#play")).toHaveText("Replay");
+  await expect(page.locator("#fire")).toHaveAttribute("opacity","1.00");
+  await click("#play");
+  await page.clock.runFor(100);
+  await expect(page.locator("#caption")).toContainText("A tale");
+  await expect(page.locator("#join")).toHaveAttribute("href","/air/?lang=en");
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(390);
+  expect(requests.some(s=>/\.task|\.wasm|pose-worker/.test(s))).toBe(false);
+});
+
+test("screen swipe works with no camera and focus mode closes with Escape",async({page})=>{
+  await page.goto("/air/");
+  await page.click("#focus");
+  await expect(page.locator(".panel")).toBeHidden();
+  await page.evaluate(()=>{
+    const stage=document.querySelector(".stage");
+    const real=performance.now.bind(performance), end=real();
+    const emit=(type,i)=>stage.dispatchEvent(new PointerEvent(type,{pointerId:43,isPrimary:true,
+      clientX:innerWidth*(.2+i*.05),clientY:innerHeight*.4,bubbles:true}));
+    const capture=stage.setPointerCapture;
+    try {
+      stage.setPointerCapture=()=>{};
+      for(let i=0;i<=12;i++){
+        performance.now=()=>end-(12-i)*32;
+        emit(i?"pointermove":"pointerdown",i);
+      }
+    }finally{performance.now=real;stage.setPointerCapture=capture;}
+  });
+  await expect(page.locator("#effect")).toHaveAttribute("data-state","out");
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".panel")).toBeVisible();
+  await expect(page.locator("#legend-link")).toHaveAttribute("href","/legend/?lang=ru");
+  expect(await page.evaluate(()=>[document.querySelector("video").srcObject,localStorage.length])).toEqual([null,0]);
+});
+
+test("reduced motion starts paused and opt-in sound can be muted",async({page})=>{
+  await page.emulateMedia({reducedMotion:"reduce"});
+  await page.goto("/legend/?lang=uz");
+  await expect(page.locator("#play")).toHaveText("Ko‘rish");
+  await page.click("#sound");
+  await expect(page.locator("#sound")).toHaveAttribute("aria-pressed","true");
+  await page.click("#play");
+  await page.click("#sound");
+  await expect(page.locator("#sound")).toHaveAttribute("aria-pressed","false");
+  await page.click("#join");
+  await expect(page.locator("html")).toHaveAttribute("lang","uz");
+});

@@ -2,12 +2,17 @@ import { originalLanguage } from "../original-language.js";
 const lang=originalLanguage();
 const column={ru:0,uz:1,en:2}[lang];
 const words={
+  legend:["Смотреть притчу · 15 с","Rivoyatni ko‘rish · 15 s","Watch the story · 15 s"],
+  focus:["Только огонь","Faqat alanga","Just the flame"],
+  back:["Вернуться","Orqaga","Back"],
+  swipe:["Проведи пальцем или мышью поперёк пламени.","Barmoq yoki sichqoncha bilan alanga ustidan suring.","Swipe or drag across the flame."],
+  gap:["Кадр пропущен. Повтори чуть плавнее.","Kadr o‘tkazib yuborildi. Biroz tekisroq takrorlang.","A frame was missed. Try a smoother sweep."],
   brand:["Свеча","Sham","Candle"],
   page:["Воздух","Havo","Air"],
   practice:["К тренировке","Mashqqa qaytish","Back to practice"],
   kicker:["Игра без зачёта","Hisobsiz o‘yin","Free play · unscored"],
   title:["Погаси свечу взмахом руки","Qo‘l harakati bilan shamni o‘chiring","Put out the flame with a wave"],
-  instruction:["Покажи камере оба плеча и кисть. Проведи рукой поперёк груди или плавно выведи её вперёд.","Kameraga ikkala yelka va qo‘lingizni ko‘rsating. Qo‘lingizni ko‘krak oldida yon tomonga yoki oldinga harakatlantiring.","Show both shoulders and one hand. Sweep your hand across your chest or reach gently forward."],
+  instruction:["С камерой держи плечи и кисть в кадре. Проведи рукой перед грудью.","Kameraga ikkala yelka va qo‘lingizni ko‘rsating. Qo‘lingizni ko‘krak oldida yon tomonga yoki oldinga harakatlantiring.","Show both shoulders and one hand. Sweep your hand across your chest or reach gently forward."],
   enable:["Включить камеру","Kamerani yoqish","Enable camera"],
   disable:["Выключить камеру","Kamerani o‘chirish","Stop camera"],
   privacy:["Видео остаётся на устройстве","Video qurilmada qoladi","Video stays on this device"],
@@ -18,7 +23,7 @@ const words={
   compare:["Сравни взмахи без камеры","Kamerasiz sinab ko‘ring","Compare waves without a camera"],
   slow:["Плавный","Sekin","Gentle"],
   fast:["Быстрый","Tez","Quick"],
-  note:["Поток рассчитан для игры. Силу удара камера не измеряет. Используй только виртуальную свечу.","Havo oqimi o‘yin uchun hisoblanadi. Kamera zarba kuchini o‘lchamaydi. Faqat virtual shamdan foydalaning.","Airflow is simulated. The camera does not measure impact force. Use only a virtual candle."],
+  note:["Поток условный. Камера не измеряет силу удара. Используй только виртуальную свечу.","Havo oqimi o‘yin uchun hisoblanadi. Kamera zarba kuchini o‘lchamaydi. Faqat virtual shamdan foydalaning.","Airflow is simulated. The camera does not measure impact force. Use only a virtual candle."],
   relight:["Зажечь снова","Qayta yoqish","Relight"],
   meter:["Поток у фитиля","Pilikdagi oqim","Flow at the wick"],
   peak:["Пик","Eng yuqori","Peak"],
@@ -47,7 +52,7 @@ export const t=key=>words[key][column];
 document.documentElement.lang=lang;
 document.title=t("brand")+" · "+t("page");
 for (const el of document.querySelectorAll("[data-t]")) el.textContent=t(el.dataset.t);
-for (const el of document.querySelectorAll("a")) el.href="/?lang="+lang;
+for (const el of document.querySelectorAll("a")) el.href=el.pathname+"?lang="+lang;
 const language=document.querySelector("#language");
 language.value=lang;
 language.onchange=()=>{

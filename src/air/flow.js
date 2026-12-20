@@ -19,7 +19,7 @@ function wrists(frame, aspect) {
     if (!seen(w)) return null;
     const depth = (world?.[i]?.z-world?.[i+4]?.z)/span;
     const z = span > .12 && Number.isFinite(depth) && Math.abs(depth)<3 ? depth : null;
-    return {x:(s.x-w.x)/width,y:(w.y-s.y)/aspect/width,z};
+    return {x:(s.x-w.x)/width,y:(w.y-s.y)/aspect/width,z,width};
   });
 }
 
@@ -42,17 +42,25 @@ function segment(a,b,dt,prior,side,gain) {
   // The virtual wick sits slightly below shoulder level. A squared speed
   // response saturates. Integrate in seconds, never per render or frame count.
   const vertical = ((a.y+b.y)/2-.3)/.86;
-  const alignment = Math.exp(-vertical*vertical);
+  const offset = b.pointer ? (b.x*.45-.5)/.31 : 0;
+  const alignment = Math.exp(-vertical*vertical-offset**4);
   const scaled = (speed-.22)/2.1;
   const drive = gain*alignment*(1-Math.exp(-scaled*scaled));
   const flow = drive+((continuation?.flow??0)-drive)*Math.exp(-dt/.14);
   const travel = (continuation?.travel??0)+step;
   const duration = (continuation?.duration??0)+dt;
-  // On a static image monocular depth can jump far more than x or y.
-  // Keep the first step internal. Require extra travel for depth-led motion.
-  const visible = !!continuation && travel>=(z>Math.hypot(x,y) ? .4 : .15);
-  const out = visible && duration>=.12 && travel>=.5 && flow>=.5;
-  return {x,y,z,step,direction,travel,duration,flow,out,visible};
+  // A small shoulder baseline magnifies image jitter. Require net displacement
+  // (including a small image-space floor), not the sum of noisy steps.
+  const origin=continuation?.origin??a;
+  const across=Math.hypot(b.x-origin.x,.55*(b.y-origin.y));
+  const lateral=across>=Math.max(.15,.024/Math.min(origin.width,b.width));
+  // Two spurious depth readings can resemble a full reach with perfectly
+  // stationary 2D points. Depth alone needs three consecutive forward steps.
+  const forward=z>0 ? (continuation?.forward??0)+1 : 0;
+  const depth=forward>=3 && origin.z!==null && b.z-origin.z>=.4;
+  const visible=!!continuation && (lateral || depth);
+  const out=visible && duration>=.12 && travel>=.5 && flow>=.5;
+  return {x,y,z,step,direction,travel,duration,flow,out,visible,origin,forward};
 }
 
 export class AirFlow {
@@ -66,7 +74,17 @@ export class AirFlow {
     this.newest = -Infinity;
   }
   sample(frame, now, aspect, distance) {
-    const t = frame.timestampMs;
+    return this.observe(wrists(frame,aspect),frame.timestampMs,now,distance);
+  }
+
+  // Direct manipulation is separate from Pose. Crossing 45% of the stage
+  // is one virtual shoulder width. The wick sits around 40% of stage height.
+  pointer(x,y,t,distance) {
+    const p={x:x/.45,y:.3+(y-.4)*2.6,z:null,width:1,pointer:true};
+    return this.observe([p,null],t,t,distance);
+  }
+
+  observe(points,t,now,distance) {
     const valid = Number.isFinite(t) && Number.isFinite(now) &&
       t>this.newest && t<=now && now-t<=freshMs;
     if (!valid) {
@@ -75,7 +93,6 @@ export class AirFlow {
       return "late";
     }
     this.newest = t;
-    const points = wrists(frame,aspect);
     const gap = t-this.last?.t;
     const gain = distances[distance];
     this.segments = points && gap<=freshMs && Number.isFinite(gain)
@@ -89,7 +106,9 @@ export class AirFlow {
       this.peak=best.flow;
       this.peakAt=now;
     }
-    return !points ? "shoulders" : !points.some(Boolean) ? "wrist" : "ready";
+    if (!points) return "shoulders";
+    if (!points.some(Boolean)) return "wrist";
+    return gap>freshMs ? "gap" : "ready";
   }
 }
 

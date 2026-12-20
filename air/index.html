@@ -20,7 +20,14 @@
       <div id="light"></div><div id="webgl" hidden></div>
       <div class="top">
         <span id="source"></span>
-        <button type="button" id="scene" aria-pressed="false">3D</button>
+        <div class="modes">
+          <button type="button" id="scene" aria-pressed="false">3D</button>
+          <button type="button" id="focus" aria-pressed="false" data-t="focus"></button>
+        </div>
+      </div>
+      <div class="focus-controls">
+        <button type="button" id="focus-stop" data-t="disable" hidden></button>
+        <span id="focus-tip" data-t="swipe"></span>
       </div>
       <div class="base">
         <div class="reading">
@@ -33,8 +40,9 @@
     </section>
     <section class="panel">
       <div id="intro">
-        <small class="kicker" data-t="kicker"></small>
+        <a id="legend-link" href="/legend/"><span class="triangle"></span><span data-t="legend"></span></a>
         <h1 data-t="title"></h1>
+        <p id="input-tip" data-t="swipe"></p>
         <p data-t="instruction"></p>
       </div>
       <div id="preview" hidden>
@@ -59,7 +67,7 @@
           <button id="fast" data-t="fast" type="button"></button>
         </div>
       </div>
-      <p class="note" data-t="note"></p>
+      <p class="note"><span data-t="kicker"></span> · <span data-t="note"></span></p>
     </section>
   </main>
   <script type="module" src="/src/air/main.js"></script>

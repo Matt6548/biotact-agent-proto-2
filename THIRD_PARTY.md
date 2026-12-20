@@ -9,7 +9,8 @@
 ## MediaPipe Pose Landmarker Lite
 - Source model: https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task
 - Model family: MediaPipe Pose Landmarker
-- License basis: Google/MediaPipe documentation and maintainer clarification describe Pose Landmarker task bundles as Apache 2.0.
+- License basis: Apache 2.0 as identified on the [Lite model card](https://huggingface.co/litert-community/MediaPipe-PoseLandmarker-Lite) linked by the [Pose Landmarker guide](https://developers.google.com/edge/mediapipe/solutions/vision/pose_landmarker).
+- SHA-256 of the tested task file is `59929e1d1ee95287735ddd833b19cf4ac46d29bc7afddbbf6753c459690d574a`. The build rejects other bytes. The license ships at `third-party/LICENSE-MEDIAPIPE.txt`.
 - The build records the downloaded model SHA-256 in `dist/models/pose_landmarker_lite.provenance.txt`.
 
 

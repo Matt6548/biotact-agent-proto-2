@@ -142,3 +142,43 @@ test("10 and 11 Hz: 100 starting phases and both wrists, including a missing mid
     }
   }
 });
+
+test("two large false changes in depth with a stationary image do not blow out the flame",()=>{
+  for (const hz of [10,15,20,25,30]) {
+    const result=run({hz,change:(frame,i)=>{
+      frame.landmarks[15].x=.70;
+      const w=frame.worldLandmarks=[];
+      w[11]={x:.2,y:0,z:0};w[12]={x:-.2,y:0,z:0};
+      w[15]={z:i===1?-.12:i===2?-.24:0};
+    }});
+    assert.equal(result.peak,0);
+  }
+});
+
+test("nothing travels across a 200 ms observation gap",()=>{
+  const f=new AirFlow();
+  f.sample(demoFrame(0,4,0),0,aspect,"middle");
+  f.sample(demoFrame(1,4,100),100,aspect,"middle");
+  assert.equal(f.sample(demoFrame(3,4,300),300,aspect,"middle"),"gap");
+  assert.equal(f.latest,null);
+});
+
+test("dragging only near the wick works in both directions, taps and off-axis drags do not",()=>{
+  function sweep(y,seconds,direction=1) {
+    const f=new AirFlow();
+    let out=false;
+    for (let i=0;i<=12;i++) {
+      f.pointer(.5+direction*.6*(i/12-.5),y,seconds*1000*i/12,"middle");
+      if (f.latest?.out) out=true;
+    }
+    return out;
+  }
+  for (const d of [1,-1]) {
+    assert.ok(sweep(.4,.4,d));
+    assert.ok(!sweep(.95,.4,d));
+    assert.ok(!sweep(.4,1.4,d));
+  }
+  const f=new AirFlow();
+  f.pointer(.5,.4,0,"near");
+  assert.equal(f.peak,0);
+});

@@ -1,44 +1,82 @@
 import drawing from "./candle.svg?raw";
 
-// Each cross-section bends with height. The wick stays anchored as the flame
-// shortens under the gust and the upper plume follows the air.
+const {sin,cos,exp,abs,max,min}=Math;
+const point=(x,y)=>x.toFixed(1)+" "+y.toFixed(1);
+
+// Each shell has its own width and apex. The lower part hugs the wick,
+// while the top follows the gust and a smaller, faster travelling ripple.
+function flame(height,lean,ripple,width,tip,base=0) {
+  const at=(side,h)=>{
+    const u=base+(tip-base)*h;
+    const centre=lean*u*(.16+.84*u)+ripple*u*(2.7*u-1.7);
+    return point(centre+width*side,-height*u);
+  };
+  return "M"+at(0,0)+
+    "C"+at(-.72,.035)+" "+at(-1,.13)+" "+at(-1,.31)+
+    "C"+at(-1,.52)+" "+at(-.24,.83)+" "+at(0,1)+
+    "C"+at(.19,.84)+" "+at(1,.53)+" "+at(1,.31)+
+    "C"+at(1,.14)+" "+at(.65,.03)+" "+at(0,0)+"Z";
+}
+
+// Smoke leaves the bent flame in a brief lateral puff. Later wisps rise
+// almost vertically and fan out with height. No animation history is stored.
+function smokeBand(age,direction,phase,width) {
+  const height=202*(1-exp(-age*.95));
+  const left=[],right=[];
+  for(let i=0;i<=24;i++) {
+    const u=i/24, y=height*u;
+    const drift=direction*y*.63*exp(-1.6*age*(1-u));
+    const wave=sin(y*.047-age*3.3+phase)+.44*sin(y*.093-age*4.9+phase*.7);
+    const x=238+drift+y*.13*wave;
+    const spread=width*(.85+y*.037)*(1+.4*cos(y*.086-age*4+phase));
+    left.push(point(x-spread,211-y));
+    right.push(point(x+spread,211-y));
+  }
+  return "M"+left.join("L")+"L"+right.reverse().join("L")+"Z";
+}
+
 export function lightScene(host) {
   host.innerHTML=drawing;
   const nodes=Object.fromEntries([...host.querySelectorAll("[id]")].map(el=>[el.id,el]));
-  const opacity=(el,v)=>el.setAttribute("opacity",v.toFixed(2));
-  function draw(state,seconds,age) {
-    const {tilt,instability}=state;
-    const alive=Math.max(0,1-age*6);
-    const flicker=Math.sin(seconds*5)+.4*Math.sin(seconds*11);
-    const bend=tilt*95+4*flicker;
-    const height=(119+flicker*3)*(1-.26*Math.abs(tilt)-.12*instability)*alive;
-    const path=(width,h)=> {
-      const y=height*h, x=bend*h*h;
-      return 'M0 0 C'+(-width)+' '+(-.2*y)+' '+(.31*x-width)+' '+(-.51*y)+' '+x+' '+(-y)+
-        ' C'+(.33*x+width)+' '+(-.54*y)+' '+width+' '+(-.2*y)+' 0 0';
-    };
-    opacity(nodes.fire,alive);
-    if (alive) {
-      const shell=path(33,1);
+  const opacity=(el,v)=>{
+    const next=v.toFixed(2);
+    if(el.getAttribute("opacity")!==next) el.setAttribute("opacity",next);
+  };
+
+  function draw({tilt,instability,ignition=1},seconds,age) {
+    const flicker=.53*sin(seconds*4.7)+.29*sin(seconds*11.3)+.18*sin(seconds*19.2);
+    const squash=max(0,1-age/.18)*ignition;
+    const strength=squash*(1-.22*instability+.04*flicker);
+    const lean=tilt*(101+30*age)+3.6*flicker;
+    opacity(nodes.fire,squash);
+    if (squash>0) {
+      nodes.fire.setAttribute("transform","translate(238 "+(211+9*squash)+")");
+      const wake=sin(seconds*8.7)+.6*sin(seconds*16+.7)+.4*cos(seconds*20.5);
+      const ripple=wake*(1.9+instability*4)*squash;
+      const height=(117+5*flicker)*(1-.39*abs(tilt)-.14*instability)*squash;
+      const width=(19.8-.9*flicker)*(1-.06*abs(tilt))*Math.sqrt(squash);
+      const shell=flame(height,lean,ripple,width,1);
       nodes.edge.setAttribute("d",shell);
       nodes.outer.setAttribute("d",shell);
-      nodes.inner.setAttribute("d",path(24,.81));
-      nodes.foot.setAttribute("d",path(14,.34));
-      nodes.halo.setAttribute("cx",240+bend*.4);
-      opacity(nodes.halo,.93+.04*flicker-.19*instability);
+      nodes.inner.setAttribute("d",flame(height,lean,ripple,width*.87,.93,.025));
+      nodes.heart.setAttribute("d",flame(height,lean,ripple,width*.68,.72,.11));
+      nodes.foot.setAttribute("d",flame(height,lean,ripple,width*.62,.36));
+      nodes.halo.setAttribute("cx",240+lean*.31);
+      nodes.halo.setAttribute("cy",222-height*.44);
+      nodes.glint.setAttribute("cx",240+lean*.066);
     }
-    opacity(nodes.coal,Math.exp(-age*1.3));
-    opacity(nodes.warmth,alive*(.86-.32*instability));
-    opacity(nodes["wax-body"],.52+.48*alive);
-    opacity(nodes.reflection,.64*alive);
-    const smoke=Math.max(0,Math.min(1,(age-.08)*4))*Math.exp(-age*.93);
+    opacity(nodes.halo,.94*strength);
+    opacity(nodes.coal,(.60+.40*min(1,age*8))*exp(-1.35*age));
+    opacity(nodes.warmth,.2+.76*strength);
+    opacity(nodes["wax-body"],.41+.59*min(1,strength));
+    opacity(nodes.saucer,.45+.55*min(1,strength));
+    opacity(nodes.reflection,.67*strength);
+    const smoke=min(1,max(0,(age-.055)*4.5))*exp(-age*.85);
     opacity(nodes.vapour,smoke);
     if (smoke>.01) {
-      const height=Math.min(200,age*135), wave=14*Math.sin(age*5);
-      for (const [strand,k] of [[nodes.strand,1],[nodes.ribbon,-.55]]) {
-        const x=state.tilt*height*.26;
-        strand.setAttribute("d",'M238 211 C'+(238+k*wave)+' '+(211-.36*height)+' '+(238+x-k*wave*2)+' '+(211-.63*height)+' '+(238+x+wave*k)+' '+(211-height));
-      }
+      nodes.strand.setAttribute("d",smokeBand(age,tilt,0,1));
+      nodes.ribbon.setAttribute("d",smokeBand(age,tilt,1.7,.7));
+      nodes.mist.setAttribute("d",smokeBand(age,tilt,.32,2));
     }
   }
   return {draw};
