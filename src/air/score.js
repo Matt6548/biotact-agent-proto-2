@@ -21,7 +21,12 @@ export function soundtrack(rate=24000) {
     breeze+=.11*(seed/2147483648-1-breeze);
     deep+=.035*(breeze-deep);
     const wave=(at,width)=>Math.exp(-(((t-at)/width)**2));
-    buffer[i]+=deep*(.085+.35*wave(5.36,.29)+.62*wave(9.64,.24))+.095*breeze*wave(9.84,.12);
+    // Cloth leads, air follows the glove, then there is a quiet gap for smoke.
+    const snap=t-9.36;
+    const silk=(breeze-deep)*(.11*wave(4.76,.24)+.38*wave(9.32,.063)+.19*wave(9.85,.11));
+    const bass=.22*wave(9.394,.093)*Math.sin(tau*(108*snap-123*snap*snap));
+    buffer[i]+=deep*(.085+.36*wave(4.87,.25)+.88*wave(9.40,.115))+
+      silk+bass+.16*breeze*wave(9.51,.054);
     buffer[i]*=Math.min(1,t*4,(15-t)*1.7);
   }
   return buffer;

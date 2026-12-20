@@ -4,8 +4,7 @@ import {originalLanguage} from "../original-language.js";
 import {createCourtyard} from "./courtyard.js";
 import {createLegend} from "./legend.js";
 import {lightScene} from "./light.js";
-import {AirFlow,demoFrame} from "./flow.js";
-import {Wick} from "./wick.js";
+import {lesson} from "./lesson.js";
 import {soundtrack} from "./score.js";
 
 const lang=originalLanguage();
@@ -19,8 +18,15 @@ const captions=[
   [1.7,tr("«Как увидеть ветер?» — спросили ученики.","«Shamolni qanday ko‘rsa bo‘ladi?» deb so‘rashdi shogirdlar.","“How can we see the wind?” asked the students.")],
   [4.25,tr("Мастер повёл ладонью. Пламя склонилось.","Ustoz kaftini siljitdi. Alanga egildi.","The master moved one hand. The flame bowed.")],
   [6.65,tr("Ученики замерли в тишине.","Shogirdlar jim qotishdi.","The students held still.")],
-  [8.9,tr("Ещё взмах — и дым очертил путь ветра.","Yana bir harakat. Tutun shamol yo‘lini chizdi.","One more sweep. The smoke traced the wind.")],
+  [8.9,tr("Короткий удар. След ветра виден в дыму.","Qisqa zarba. Tutunda shamol izi ko‘rindi.","A short punch. The smoke traced the wind.")],
   [12.15,tr("Теперь твоя очередь.","Endi navbat sizda.","Your turn.")]
+];
+const replayStart=8.95,replayEnd=10.34;
+const replayCues=[
+  [replayStart,tr("Перенос веса","Vazn ko‘chishi","Weight shift")],
+  [9.235,tr("Разворот плеча","Yelka burilishi","Shoulder turn")],
+  [9.365,tr("Вынос кулака","Musht oldinga","Fist extends")],
+  [9.59,tr("Возврат в стойку","Boshlang‘ich holatga qaytish","Return to guard")]
 ];
 document.documentElement.lang=lang;
 document.title=title+" · "+captions[0][1];
@@ -33,33 +39,8 @@ const reduced=matchMedia("(prefers-reduced-motion: reduce)");
 const canvas=document.querySelector("canvas");
 const landscape=createLegend(canvas), light=lightScene($("prop"));
 
-// The two waves use the same observations and response as the playable demo.
-// Precompute the timeline so pauses and missed render ticks cannot change it.
-function choreography() {
-  const wick=new Wick(),states=[];
-  const queue=[];
-  for (const [start,steps] of [[5030,10],[9420,4]]) {
-    const flow=new AirFlow();
-    for(let i=0;i<=steps;i++){
-      const t=start+100*i;
-      flow.sample(demoFrame(i,steps,t),t,16/9,"middle");
-      if(flow.latest) queue.push(flow.latest);
-      if(flow.latest?.out) break;
-    }
-  }
-  for (let ms=0;ms<=15000;ms+=10) {
-    while (queue.length && queue[0].at<=ms) {
-      const gust=queue.shift();
-      wick.send(gust,gust.at,"middle");
-    }
-    if(wick.outAt!==null && ms-wick.outAt>=3000) wick.reset(ms);
-    const state=wick.draw(ms);
-    states.push([state,wick.outAt===null ? 0 : (ms-wick.outAt)/1000]);
-  }
-  return states;
-}
-const frames=choreography();
-let seconds=0,playing=false,origin=0,lastDraw=-Infinity,frameId;
+const {frames}=lesson();
+let seconds=0,review=false,playing=false,origin=0,lastDraw=-Infinity,frameId;
 let context,clip,voice,audible=false;
 let court=null,flat=false,slowFrames=0;
 function fallback(){
@@ -84,18 +65,22 @@ function paint() {
   const [state,age]=frames[Math.round(seconds*100)];
   const strength=state.ignition*state.heat*Math.max(0,1-age/.18);
   const stage=flat?null:court;
-  const prop=landscape(seconds,reduced.matches && !playing && seconds===0,strength,stage,$("yaw").valueAsNumber);
+  const prop=landscape(seconds,reduced.matches && !playing && seconds===0,
+    strength,stage,$("yaw").valueAsNumber,reduced.matches);
+  $("film").dataset.shot=prop.shot;
+  $("prop").hidden=prop.shot==="guard";
   $("film").dataset.stage=stage?"3d":"painting";
   Object.assign($("prop").style,{left:prop.left+"%",top:prop.top+"%",height:prop.size+"%"});
   // A common camera transform keeps the wick and the painted ground in register.
-  const push=reduced.matches?0:(.048*cue(seconds,0,5.7)+.032*cue(seconds,8,1.9))*(1-cue(seconds,10.3,3.7));
+  const push=(stage||reduced.matches)?0:(.048*cue(seconds,0,5.7)+.032*cue(seconds,8,1.9))*(1-cue(seconds,10.3,3.7));
   const room=Math.min(1,Math.max(0,(canvas.width/canvas.height-.9)*1.5));
   $("scenery").style.transform="scale("+(1+push*room)+")";
   light.draw(state,seconds,age);
-  const [start,words]=captions.findLast(([t])=>t<=seconds);
+  const [start,words]=(review ? replayCues : captions).findLast(([t])=>t<=seconds);
   if($("caption").textContent!==words) $("caption").textContent=words;
-  $("caption").style.opacity=String(reduced.matches || !start ? 1 : cue(seconds,start,.3));
-  $("time").style.transform="scaleX("+seconds/15+")";
+  $("caption").style.opacity=String(review || reduced.matches || !start ? 1 : cue(seconds,start,.3));
+  $("seek").value=seconds.toFixed(2);
+  $("seek").style.setProperty("--played",seconds/15*100+"%");
 }
 function resize(){
   const dpr=Math.min(2,devicePixelRatio,1920/canvas.clientWidth,1440/canvas.clientHeight);
@@ -111,6 +96,7 @@ function syncAudio(){
   if (!audible || !playing) return;
   voice=context.createBufferSource();
   voice.buffer=clip;
+  voice.playbackRate.value=review ? .25 : 1;
   voice.connect(context.destination);
   voice.start(0,seconds);
 }
@@ -136,19 +122,25 @@ function play(on) {
   playing=on;
   if(on){
     if(seconds>=15) seconds=0;
-    origin=performance.now()-seconds*1000;
+    origin=performance.now()-seconds*(review ? 4000 : 1000);
     lastDraw=-Infinity;
     slowFrames=0;
     frameId=requestAnimationFrame(tick);
   }
+  $("review").setAttribute("aria-pressed",String(review));
+  $("review").textContent=review ? tr("Скорость 1×","Tezlik 1×","Speed 1×") :
+    tr("Удар ¼×","Zarba ¼×","Punch ¼×");
+  $("review").title=review ? tr("Вернуть обычную скорость","Oddiy tezlik","Normal speed") :
+    tr("Разобрать удар в замедленном повторе","Zarbani sekin ko‘rish","Review the punch at quarter speed");
   $("play").textContent=on?tr("Пауза","Pauza","Pause"):
     seconds>=15?tr("Повторить","Takrorlash","Replay"):tr("Смотреть","Ko‘rish","Watch");
   syncAudio();
 }
 function tick(now) {
   if (!playing) return;
-  seconds=Math.min(15,Math.max(0,(now-origin)/1000));
-  if (now-lastDraw>=30 || seconds===15) {
+  const end=review ? replayEnd : 15;
+  seconds=Math.min(end,Math.max(review ? replayStart : 0,(now-origin)/(review ? 4000 : 1000)));
+  if (now-lastDraw>=30 || seconds===end) {
     // Only scale the character layer on sustained slow presentation.
     // The timeline, wick, subtitles and the camera game use separate clocks.
     if(!flat && court && Number.isFinite(lastDraw)) {
@@ -158,10 +150,27 @@ function tick(now) {
     paint();
     lastDraw=now;
   }
-  if(seconds>=15) play(false);
+  if(seconds>=end) {
+    review=false;
+    play(false);
+    paint();
+  }
   else frameId=requestAnimationFrame(tick);
 }
 $("play").onclick=()=>play(!playing);
+$("seek").setAttribute("aria-label",tr("Время, секунды","Vaqt, soniya","Time in seconds"));
+$("seek").oninput=()=>{
+  seconds=$("seek").valueAsNumber;
+  review=false;
+  play(false);
+  paint();
+};
+$("review").onclick=()=>{
+  review=!review;
+  if(review)seconds=replayStart;
+  paint();
+  play(review || playing);
+};
 document.addEventListener("visibilitychange",()=>{if(document.hidden) play(false);});
 window.addEventListener("pagehide",e=>{play(false);if(!e.persisted)court?.dispose();});
 reduced.addEventListener("change",()=>{if(reduced.matches) play(false);});

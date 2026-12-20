@@ -1,4 +1,5 @@
 // Procedural figures for the courtyard. All poses derive from scene time.
+import {formAt} from "./technique.js";
 const {PI, sin, cos, max, min, sqrt, hypot, exp} = Math;
 const tau = 2 * PI;
 const lerp = (a,b,u) => a+(b-a)*u;
@@ -28,14 +29,12 @@ function shade(g,...stops) {
 function form(c,time,role,space) {
   const path=brush(c);
   const lead=role===0, jade=role===1;
-  const t=time-(lead ? 0 : jade ? .44 : .79);
-  const press=(u,at,span)=>ease((u-at+span)/span)*(1-ease((u-at-.24)/1.32));
-  const rhythm=lead ? 1 : jade ? 1.17 : 1.34;
-  const reach=u=>.72*press(u,5.2,.93*rhythm)+press(u,9.5,.57*rhythm);
+  const pose=formAt(time,["master","jade","rust"][role]);
+  const {t}=pose;
   // A narrow terrace calls for compact forms with the palms closer to the chest.
   const breadth=lead ? 1 : lerp(.21,jade ? .84 : .69,space);
-  const push=reach(t),weight=reach(t+.17),cloth=reach(t-.16),
-        draw=bell((t-4.25)/.55)+bell((t-8.86)/.54),
+  const push=.79*pose.wave+pose.strike,weight=pose.pelvis,cloth=pose.cloth,
+        draw=pose.coil,
         settle=ease((t-1)/2.5)*(1-ease((t-11.65)/2.25)),
         lift=ease((t-1.32)/2.36)*(1-ease((t-11.15)/2.22)),
         breath=sin(time*1.72+role*2.13),wind=sin(time*2.7)+.4*sin(time*4.65+role),
@@ -153,8 +152,14 @@ function form(c,time,role,space) {
     path("M-21 -10L2 -7M-6 -8L-8 7M-13 -8L-16 7",null,edge,1.35);
     const palm=1.71-lift*(far?2.94:2.47)+(far?1.85*guard:-.65*push);
     c.rotate(palm-b);
+    if(!far && pose.fist>.66) {
+      c.rotate(.5);
+      path("M-5 -6L13 -11Q24 -13 26 -5L26 6Q24 10 13 10L-4 7Z","#192339",mid,1);
+      path("M-3 -7L13 -11Q23 -13 25 -7 M20 -6L25 -5 M20 0L25 1 M20 5L25 6",null,lit,1.1);
+    } else {
     path("M-6 -5 Q0 -9 6 -9L14 -10L27 -13Q32 -12 30 -10L18 -6L38 -7Q42 -6 40 -4L22 -2L42 -2Q46 -1 43 1L22 2L38 4Q42 6 38 7L20 6L10 9Q6 12 13 17Q13 21 7 18L-2 10L-6 5Z","#18191d");
     path("M-2 -6 Q7 -11 14 -10 L28 -13 M20 -6L38 -7 M20 -2L42 -2L44 0M10 10Q11 14 13 17",null,lit,1.35);
+    }
     c.restore();
     const handX=wx+27*cos(palm), handY=wy+27*sin(palm);
     return [hipX+handX*cos(lean)-handY*sin(lean),hipY+handY*cos(lean)+handX*sin(lean)];

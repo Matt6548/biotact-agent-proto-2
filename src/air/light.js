@@ -25,13 +25,13 @@ function flame(height,lean,ripple,width,tip,base=0) {
 // almost vertically and fan out with height. No animation history is stored.
 function smokeBand(age,direction,phase,width,release) {
   const height=207*(1-exp(-age*1.28)), base=min(height*.85,65*release);
-  const driftSpeed=.66*direction*exp(-.69*age);
+  const driftSpeed=.9*direction*exp(-.79*age);
   const left=[],right=[];
   for(let i=0;i<=24;i++) {
     const u=i/24, y=base+(height-base)*u;
     const drift=driftSpeed*y*(.4+.6*u);
     const wave=sin(y*.054-age*3.3+phase)+.36*sin(y*.116-age*5.8+phase*.7);
-    const x=238+drift+y*.15*wave;
+    const x=238+drift+y*.155*wave;
     const spread=width*(.75+y*.023)*(1+.48*cos(y*.086-age*4+phase));
     left.push(point(x-spread,211-y));
     right.push(point(x+spread,211-y));
@@ -100,13 +100,13 @@ export function lightScene(host) {
     // Relighting stops smoke production immediately, even during its onset.
     const elapsed=trail?.age??age, emitted=trail?.emitted??age, release=trail?.release??0;
     const smoke=min(1,max(0,(emitted-.055)*4.5),max(0,(3-elapsed)*2.5))
-      *(.67+.33*heat)*exp(-elapsed*.51)*(1-release)**2;
+      *(.67+.33*heat)*exp(-elapsed*.37)*(1-release)**2;
     opacity(nodes.vapour,smoke);
     if (smoke>.01) {
       const direction=trail?.direction??tilt;
-      set(nodes.strand,"d",smokeBand(elapsed,direction,0,1,release));
+      set(nodes.strand,"d",smokeBand(elapsed,direction,0,1.18,release));
       set(nodes.ribbon,"d",smokeBand(elapsed,direction,1.5,.72,release));
-      set(nodes.mist,"d",smokeBand(elapsed,direction,.32,2,release));
+      set(nodes.mist,"d",smokeBand(elapsed,direction,.32,2.4,release));
     }
   }
   return {draw};

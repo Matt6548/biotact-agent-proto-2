@@ -23,14 +23,15 @@
       <p id="caption" role="status"></p>
     </section>
     <div id="controls">
+      <input id="seek" type="range" min="0" max="15" step=".01" value="0">
       <button id="play"></button>
+      <button id="review" aria-pressed="false"></button>
       <button id="sound" aria-pressed="false"></button>
       <label><select id="language" aria-label="Язык / Language / Til">
         <option value="ru">RU</option><option value="uz">UZ</option><option value="en">EN</option>
       </select></label>
       <a id="join" href="/air/"></a>
     </div>
-    <div id="time" aria-hidden="true"></div>
   </main>
   <script type="module" src="/src/air/story.js"></script>
 </body>
