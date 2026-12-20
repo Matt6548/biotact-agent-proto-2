@@ -343,3 +343,71 @@ test("quarter-speed punch, pause and direct seeks share the same wick and never 
   expect(requests.some(s=>/\.task|\.wasm|pose-worker/.test(s))).toBe(false);
   expect(errors).toEqual([]);
 });
+
+test("ink chapter is opt-in, seekable, translated, camera-free and linked to practice",async({page})=>{
+  const external=[],errors=[];
+  page.on("pageerror",e=>errors.push(e.message));
+  page.on("request",r=>{if(!r.url().startsWith("http://127.0.0.1:4173/"))external.push(r.url());});
+  await page.setViewportSize({width:320,height:640});
+  await page.emulateMedia({reducedMotion:"reduce"});
+  await page.goto("/air/?lang=uz");
+  await expect(page.locator("#ink-link")).toHaveAttribute("href","/ink/?lang=uz");
+  expect((await page.evaluate(()=>performance.getEntriesByType("resource").filter(e=>e.name.includes("/hall-")).length))).toBe(0);
+  await page.click("#ink-link");
+  await page.waitForSelector("body[data-ready=yes]");
+  await expect(page.locator("#watch")).toHaveText("Ko‘rish");
+  await expect(page.locator("#text")).toContainText("Qolgan");
+  await page.selectOption("#lang","en");
+  await page.click("#study");
+  await expect(page.locator("#study")).toHaveAttribute("aria-pressed","true");
+  await page.locator("#time").fill("18");
+  await expect(page.locator("#study")).toHaveAttribute("aria-pressed","false");
+  await expect(page.locator("#text")).toContainText("stop");
+  await page.locator("#time").fill("3.75");
+  await expect(page.locator("#text")).toContainText("river");
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+  await page.click("#join");
+  await expect(page.locator("html")).toHaveAttribute("lang","en");
+  expect(external).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test("scripted pointer sweeps in both directions exercise the wick separately from movie time",async({page})=>{
+  await page.setViewportSize({width:1366,height:625});
+  await page.goto("/ink/?lang=ru");
+  await page.waitForSelector("body[data-ready=yes]");
+  await page.click("#try");
+  const layer=page.locator("canvas");
+  await expect(layer).toHaveAttribute("data-wick","lit");
+  const sweep=async(reverse,ms)=>page.evaluate(([reverse,ms])=>{
+    const c=document.querySelector("canvas"),r=c.getBoundingClientRect();
+    const ts=performance.now();
+    const capture=c.setPointerCapture,clock=performance.now;
+    c.setPointerCapture=()=>{};
+    try{
+      for(let i=0;i<=12;i++) {
+        const x=reverse ? .97-i*.05 : .37+i*.05;
+        const ev=new PointerEvent(i?"pointermove":"pointerdown",{pointerId:4,isPrimary:true,
+          clientX:r.left+x*r.width,clientY:r.top+.5*r.height});
+        // The synthetic device and its receiver advance together.
+        performance.now=()=>ts-ms+i*ms/12;
+        Object.defineProperty(ev,"timeStamp",{value:performance.now()});
+        c.dispatchEvent(ev);
+      }
+      c.dispatchEvent(new PointerEvent("pointerup",{pointerId:4}));
+    } finally {c.setPointerCapture=capture;performance.now=clock;}
+  },[reverse,ms]);
+  await sweep(false,1200);
+  await expect(layer).toHaveAttribute("data-wick","lean");
+  await expect(layer).toHaveAttribute("data-wick","lit");
+  for(const reverse of [false,true]){
+    await sweep(reverse,265);
+    await expect(layer).toHaveAttribute("data-wick","out");
+    if(!reverse)await page.click("#try");
+    await expect(layer).toHaveAttribute("data-wick","lit",{timeout:5000});
+  }
+  await page.click("#watch");
+  await expect(page.locator("#watch")).toHaveText("Пауза");
+  await expect(layer).not.toHaveAttribute("data-wick","out");
+  expect(await page.evaluate(()=>localStorage.length)).toBe(0);
+});

@@ -68,6 +68,7 @@ function source() {
   $("intro").hidden=$("compare").hidden=active;
   $("focus-stop").hidden=!active;
   $("legend-link").hidden=active;
+  $("ink-link").hidden=active;
   $("focus-tip").hidden=active;
   $("input-tip").hidden=active;
   if (active) pointerId=null;
