@@ -20,12 +20,24 @@ function shouldersOnly(a,b,span) {
   }};
 }
 
+const minShoulderWidth=.08;
+function shoulderWidth(image,aspect) {
+  const a=image?.[11], b=image?.[12];
+  if(!seen(a)||!seen(b)||!Number.isFinite(aspect)||aspect<=0)return null;
+  return Math.hypot(a.x-b.x,(a.y-b.y)/aspect);
+}
+
+// Give framing advice only when both shoulders are genuinely visible.
+export function smallInFrame(frame,aspect) {
+  const width=shoulderWidth(frame.landmarks,aspect);
+  return width!==null && width<minShoulderWidth;
+}
+
 export function wrists(frame, aspect) {
   const image = frame.landmarks, world = frame.worldLandmarks;
   const a = image?.[11], b = image?.[12];
-  if (!seen(a) || !seen(b) || !Number.isFinite(aspect) || aspect <= 0) return null;
-  const width = Math.hypot(a.x-b.x,(a.y-b.y)/aspect);
-  if (width < .08 || Math.abs(b.x-a.x) < .8*width) return null;
+  const width=shoulderWidth(image,aspect);
+  if (width===null || width<minShoulderWidth || Math.abs(b.x-a.x) < .8*width) return null;
   const sign = Math.sign(a.x-b.x);
   const left = world?.[11], right = world?.[12];
   const span = xyz(left) && xyz(right) ? length(left,right) : 0;
@@ -44,8 +56,14 @@ export function wrists(frame, aspect) {
       const p=basis.project(wrist,shoulder);
       if (Math.abs(p.forward/span)>=3) return null;
       const forearm = seen(image[i+2]) && xyz(elbow) ? length(elbow,wrist)/span : null;
+      // Optional corroboration for a short, non-extinguishing lean. The
+      // elbow is projected in the same reference frame as the wrist. Also
+      // require the camera to see the lateral displacement, not just a
+      // change in reconstructed world positions.
+      const elbowX=forearm===null ? null : sign*basis.project(elbow,shoulder).side/span;
+      const imageX=(s.x-w.x)/width;
       return {x:sign*p.side/span,y:-p.vertical/span,z:p.forward/span,
-        width,forearm,sign,basis:hips ? "torso" : "shoulders"};
+        width,forearm,elbowX,imageX,sign,basis:hips ? "torso" : "shoulders"};
     }
     // Image-only and depth-only traces. Express screen offsets in the
     // shoulder frame to remove translation, scale and in-plane roll.

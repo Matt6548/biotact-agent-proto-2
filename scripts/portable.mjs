@@ -1,15 +1,17 @@
 // Run from the project root after npm ci. Both routes use the product scenes.
-// This export only carries the lightweight render and direct manipulation.
+// Direct manipulation only. --3d adds the articulated film to the offline file.
+// No worker, WebAssembly, camera runtime or external asset in either edition.
 import {build} from "vite";
 import {readFileSync,writeFileSync} from "node:fs";
 import {resolve} from "node:path";
 import assert from "node:assert/strict";
 
+const articulated=process.argv.includes("--3d");
 const read=path=>readFileSync(path,"utf8");
 async function page(route,entry){
   const html=read(route+"/index.html").split("<body>")[1].split("<script")[0];
   const built=await build({
-    configFile:false,mode:"portable",publicDir:false,logLevel:"error",
+    configFile:false,mode:articulated&&entry==="story"?"school":"portable",publicDir:false,logLevel:"error",
     build:{write:false,minify:true,target:"es2022",
       lib:{entry:resolve("src/air",entry+".js"),formats:["iife"],name:"Svecha"}}
   });
@@ -18,7 +20,9 @@ async function page(route,entry){
   const css=files.find(file=>file.fileName.endsWith(".css"));
   assert.equal(js.length,1);
   assert(css && js[0].code.includes("data:image/webp;base64,"));
-  assert(!/getUserMedia|pose-worker|new Worker|\.wasm|WebGLRenderer|<\/script/i.test(js[0].code));
+  const banned=js[0].code.match(/getUserMedia|pose-worker|new Worker|\.wasm|<\/script/i);
+  assert(!banned,banned?.[0]);
+  assert.equal(js[0].code.includes("WebGLRenderer"),articulated&&entry==="story");
   return {html,css:css.source,js:js[0].code};
 }
 const film=await page("legend","story");
@@ -29,6 +33,7 @@ const output=`<!doctype html><html lang="ru"><head>
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>СВЕЧА</title>
 <!-- ${read("public/third-party/ANIME-MIT.txt")} -->
+${articulated?"<!-- "+read("public/third-party/THREE-MIT.txt")+read("public/third-party/web-ar-hand-tracking-MIT.txt")+" -->":""}
 </head><body>
 <template id="film-page"><style>${film.css}</style>${film.html}</template>
 <template id="play-page"><style>${play.css}
@@ -47,4 +52,4 @@ if(showPlay){
 const suffix="?lang="+document.documentElement.lang;
 for(const a of document.querySelectorAll("a"))a.href=suffix+(showPlay?"":"&play");
 </script></body></html>`;
-writeFileSync(process.argv[2]??"SVECHA-School.html",output);
+writeFileSync(process.argv.slice(2).find(arg=>arg!=="--3d")??"SVECHA-School.html",output);

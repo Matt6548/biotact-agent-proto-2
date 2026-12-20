@@ -270,7 +270,7 @@ export function createLegend(canvas) {
   const c=canvas.getContext("2d");
   const painting=canvas.ownerDocument.createElement("canvas");
   let width=0,height=0;
-  return function draw(seconds,reduced=false,strength=1){
+  return function draw(seconds,reduced=false,strength=1,court=null,angle=0){
     if(!canvas.width || !canvas.height)return;
     const t=reduced?5.2:Math.max(0,Math.min(15,Number.isFinite(seconds)?seconds:0));
     const w=1000*canvas.width/canvas.height;
@@ -295,12 +295,17 @@ export function createLegend(canvas) {
     }
     lantern(c,w,t,false);
     lantern(c,w,t,true);
-    reflection(c,w,t,strength);
-    const [palmX,palmY]=drawSchool(c,w,t);
+    let anchor;
+    if(court) {
+      anchor=court.draw(t,width,height,strength,angle,reduced);
+      c.drawImage(court.canvas,0,0,w,1000);
+    } else {
+      reflection(c,w,t,strength);
+      const plate=min(450,w*.55);
+      anchor={palm:drawSchool(c,w,t),x:w*.7,y:785-.462*plate,plate};
+    }
     if(!reduced) {
-      const wickY=785-.462*min(450,w*.55);
-      gust(c,palmX,palmY,w*.7,wickY,t,false);
-      gust(c,palmX,palmY,w*.7,wickY,t,true);
+      for(const strong of [false,true])gust(c,...anchor.palm,anchor.x,anchor.y,t,strong);
     }
     // Wind lifts the dust near the hand. No incremental state, so scrubbing
     // backward or jumping to a cue produces exactly the same frame.
@@ -316,5 +321,6 @@ export function createLegend(canvas) {
       if(r>1.68)disc(c,x,y,r*2.7,"#ffc05540");
     }
     c.restore();
+    return {left:anchor.x*100/w,top:anchor.y/10,size:anchor.plate/10};
   };
 }

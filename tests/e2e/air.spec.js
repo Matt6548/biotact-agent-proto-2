@@ -199,3 +199,101 @@ test("the vector fallback survives a missing wax render and the flame still resp
   await expect(page.locator("#effect")).toHaveAttribute("data-state","out");
   await expect(page.locator("#fallback")).toBeVisible();
 });
+
+test("3D school changes viewpoint while paused and recovers to painting on GPU loss",async({page})=>{
+  await page.emulateMedia({reducedMotion:"reduce"});
+  await page.addInitScript(()=>{
+    const get=HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext=function(type,...args){
+      const ctx=get.call(this,type,...args);
+      if(type==="webgl2" && ctx)window.stageGL=ctx;
+      return ctx;
+    };
+  });
+  const errors=[];
+  page.on("pageerror",e=>errors.push(e.message));
+  await page.goto("/legend/?lang=ru");
+  const film=page.locator("#film");
+  await expect(film).toHaveAttribute("data-stage","3d");
+  await expect(page.locator("#play")).toHaveText("Смотреть");
+  for(const [width,height] of [[1440,900],[1366,625],[390,844],[360,740],[320,640]]) {
+    await page.setViewportSize({width,height});
+    await page.waitForFunction(()=>document.querySelector("canvas").clientWidth===innerWidth);
+    const positions=[];
+    for(const angle of [-13,13]){
+      const position=await page.evaluate(angle=>{
+        const input=document.getElementById("yaw");
+        input.value=angle;
+        input.dispatchEvent(new Event("input"));
+        const prop=document.querySelector("#prop").getBoundingClientRect();
+        const box=document.querySelector("#film").getBoundingClientRect();
+        return [(prop.x+.496*prop.width)/innerWidth,(prop.y+.4375*prop.height-box.y)/box.height,
+          document.documentElement.scrollWidth];
+      },angle);
+      expect(position[0]).toBeGreaterThan(.5);
+      expect(position[0]).toBeLessThan(.94);
+      expect(position[1]).toBeGreaterThan(.22);
+      expect(position[1]).toBeLessThan(.72);
+      expect(position[2]).toBe(width);
+      positions.push(position[0]);
+    }
+    expect(Math.abs(positions[0]-positions[1])).toBeGreaterThan(.001);
+  }
+  await page.click("#dimension");
+  await expect(film).toHaveAttribute("data-stage","painting");
+  await expect(page.locator("#yaw")).toBeHidden();
+  await page.click("#dimension");
+  await expect(film).toHaveAttribute("data-stage","3d");
+  await page.evaluate(()=>window.stageGL.getExtension("WEBGL_lose_context").loseContext());
+  await expect(film).toHaveAttribute("data-stage","painting");
+  await expect(page.locator("#yaw")).toBeHidden();
+  await expect(page.locator("#fire")).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("10 Hz wrist overlay mirrors fresh samples, diagnoses a missing elbow and clears gaps and stop",async({page})=>{
+  await page.addInitScript(()=>{
+    window.Worker=class {
+      postMessage({type,bitmap}) {
+        bitmap?.close();
+        if(type!=="init")return;
+        window.sendSample=data=>this.onmessage({data:{type:"result",...data}});
+        this.onmessage({data:{type:"ready",delegate:"CPU"}});
+      }
+      terminate(){window.stopped=true;}
+    };
+  });
+  await page.goto("/air/?lang=ru");
+  await page.click("#camera");
+  await page.waitForFunction(()=>!!window.sendSample);
+  const result=await page.evaluate(()=>{
+    const original=performance.now.bind(performance);
+    const end=original();
+    const hint=()=>document.getElementById("hint").textContent;
+    const ring=document.querySelector("#wrists i");
+    const packet=(t,dx,elbow)=>{
+      performance.now=()=>t;
+      const landmarks=[],worldLandmarks=[];
+      for(const [i,x,y,z] of [[11,.2,0,0],[12,-.2,0,0],[13,.2+dx/2,.31,.01],[15,.2+dx,.12,-.12]]){
+        landmarks[i]={x:.5+x*.5,y:.32+y*.8,visibility:i===13&&!elbow ? .4 : 1};
+        worldLandmarks[i]={x,y,z};
+      }
+      window.sendSample({timestampMs:t-15,landmarks,worldLandmarks});
+    };
+    try {
+      for(let i=0;i<12;i++)packet(end-1300+i*100,.08,false);
+      const before=hint();
+      packet(end-100,.08,true);
+      packet(end,-.02,true);
+      return [before,hint(),ring.hidden,ring.style.left,ring.hasAttribute("data-supported")];
+    } finally {performance.now=original;}
+  });
+  expect(result).toEqual(["Вижу кисть. Покажи и локоть, затем сделай широкий взмах.",
+    "Кадры редкие. Проведи кистью поперёк груди за полсекунды.",false,"41%",true]);
+  await expect(page.locator("#peak")).toHaveText("14");
+  await expect(page.locator("#wrists")).toBeHidden();
+  await expect(page.locator("#wrists i").first()).not.toHaveAttribute("style",/.+/);
+  await expect(page.locator("#effect")).not.toHaveAttribute("data-state","out");
+  await page.click("#camera");
+  expect(await page.evaluate(()=>[window.stopped,localStorage.length])).toEqual([true,0]);
+});

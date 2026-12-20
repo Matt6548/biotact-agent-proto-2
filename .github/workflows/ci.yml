@@ -18,6 +18,7 @@ on:
       - astra/svecha-v44-body-direction-20261214
       - bosh/v45-real-pose-20261215
       - bosh/v45-device-evidence-20261215
+      - bosh/v50-courtyard-20261220
 
 permissions:
   contents: read
