@@ -6,15 +6,16 @@ import {readFileSync,writeFileSync} from "node:fs";
 import {resolve} from "node:path";
 import assert from "node:assert/strict";
 
-const ink=process.argv.includes("--ink");
-const articulated=!ink && process.argv.includes("--3d");
+const still=process.argv.includes("--still");
+const ink=!still && process.argv.includes("--ink");
+const articulated=!still && !ink && process.argv.includes("--3d");
 const read=path=>readFileSync(path,"utf8");
 async function page(route,entry){
   const html=read(route+"/index.html").split("<body>")[1].split("<script")[0];
   const built=await build({
     configFile:false,mode:articulated&&entry==="story"?"school":"portable",publicDir:false,logLevel:"error",
     build:{write:false,minify:true,target:"es2022",
-      lib:{entry:resolve(entry==="player"?"src/ink":"src/air",entry+".js"),formats:["iife"],name:"Svecha"}}
+      lib:{entry:resolve(entry==="reel"?"src/still":entry==="player"?"src/ink":"src/air",entry+".js"),formats:["iife"],name:"Svecha"}}
   });
   const files=built.flatMap(result=>result.output);
   const js=files.filter(file=>file.type==="chunk");
@@ -26,7 +27,7 @@ async function page(route,entry){
   assert.equal(js[0].code.includes("WebGLRenderer"),articulated&&entry==="story");
   return {html,css:css.source,js:js[0].code};
 }
-const film=ink?await page("ink","player"):await page("legend","story");
+const film=still?await page("still","reel"):ink?await page("ink","player"):await page("legend","story");
 const play=await page("air","main");
 const output=`<!doctype html><html lang="ru"><head>
 <meta charset="utf-8">
@@ -38,7 +39,7 @@ ${articulated?"<!-- "+read("public/third-party/THREE-MIT.txt")+read("public/thir
 </head><body>
 <template id="film-page"><style>${film.css}</style>${film.html}</template>
 <template id="play-page"><style>${play.css}
-#camera,.practice,.local,[data-t=instruction],#scene,${ink?"#legend-link":"#ink-link"}{display:none!important}
+#camera,.practice,.local,[data-t=instruction],#scene,${still?"#legend-link,#ink-link":ink?"#still-link,#legend-link":"#still-link,#ink-link"}{display:none!important}
 #language{margin-left:auto}
 </style>${play.html}</template>
 <script>

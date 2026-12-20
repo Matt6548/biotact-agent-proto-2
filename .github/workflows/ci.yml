@@ -21,6 +21,7 @@ on:
       - bosh/v50-courtyard-20261220
       - astra/v51-masked-school-20261220
       - astra/v52-kinetic-school-20261220
+      - astra/v53-before-contact-20261220
 
 permissions:
   contents: read

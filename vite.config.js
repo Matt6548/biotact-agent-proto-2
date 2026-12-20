@@ -7,7 +7,7 @@ const isolationHeaders={
 };
 
 export default defineConfig({
-  build:{ rollupOptions:{ input:["index.html","v4/index.html","air/index.html","legend/index.html","ink/index.html"] } },
+  build:{ rollupOptions:{ input:["index.html","v4/index.html","air/index.html","legend/index.html","ink/index.html","still/index.html"] } },
   optimizeDeps:{
     exclude:["@mediapipe/tasks-vision"],
   },
