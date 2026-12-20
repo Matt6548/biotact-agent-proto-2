@@ -1,0 +1,33 @@
+{
+  "model": "wrist",
+  "rigHz": 240,
+  "windowMs": [
+    8950,
+    9750
+  ],
+  "peak": {
+    "Spine": {
+      "unitsPerSecond": 1.51,
+      "ms": 9254.17
+    },
+    "near arm": {
+      "unitsPerSecond": 3.25,
+      "ms": 9283.33
+    },
+    "near arm bend": {
+      "unitsPerSecond": 5.56,
+      "ms": 9337.5
+    },
+    "near arm end": {
+      "unitsPerSecond": 5.13,
+      "ms": 9362.5
+    },
+    "Leading palm": {
+      "unitsPerSecond": 5.23,
+      "ms": 9366.67
+    }
+  },
+  "eventMs": 9415,
+  "outAtMs": 9471,
+  "peakWristToExtinctionMs": 108.5
+}

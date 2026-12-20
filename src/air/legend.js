@@ -237,13 +237,13 @@ function reflection(c,w,t,strength){
 }
 
 function gust(c,x,y,wick,wickY,t,strong) {
-  const u=strong?(t-9.29)/1.02:(t-4.95)/1.22;
+  const u=strong?(t-9.315)/.255:(t-4.735)/.466;
   if(u<=0 || u>=1 || wick<=x)return;
-  const start=ease((u-.23)/.77),end=ease(min(1,u/.52));
+  const start=ease((u-.18)/.82),end=ease(min(1,u/.51));
   const envelope=sin(PI*u)**1.2;
   c.save();
   c.globalCompositeOperation="lighter";
-  for(let k=0;k<5;k++){
+  for(let k=0;k<4;k++){
     const point = p => [
       lerp(x,wick,p),
       lerp(y,wickY,p)+sin(PI*p)*(22*sin(p*4.5-u*6+k*.55)-9+9*k) + (k-2)*3
@@ -254,7 +254,7 @@ function gust(c,x,y,wick,wickY,t,strong) {
     const gl=shade(c.createLinearGradient(a,0,lerp(x,wick,end),0),
       [0,"#e8d6ba00"],[.4,"#fae5bc"],[.8,"#ffecd7aa"],[1,"#fff0ac00"]);
     c.lineWidth=k===1?2.7:1.25;
-    c.strokeStyle=gl;c.globalAlpha=(strong ? .41 : .28)*envelope;c.stroke();
+    c.strokeStyle=gl;c.globalAlpha=(strong ? .49 : .21)*envelope;c.stroke();
     c.globalAlpha=.6*envelope;
     for(let j=0;j<10;j++){
       const progress=u*1.8-k*.022-j*.043;
@@ -270,9 +270,9 @@ export function createLegend(canvas) {
   const c=canvas.getContext("2d");
   const painting=canvas.ownerDocument.createElement("canvas");
   let width=0,height=0;
-  return function draw(seconds,reduced=false,strength=1,court=null,angle=0){
+  return function draw(seconds,reduced=false,strength=1,court=null,angle=0,still=false){
     if(!canvas.width || !canvas.height)return;
-    const t=reduced?5.2:Math.max(0,Math.min(15,Number.isFinite(seconds)?seconds:0));
+    const t=Math.max(0,Math.min(15,Number.isFinite(seconds)?seconds:0));
     const w=1000*canvas.width/canvas.height;
     if(width!==canvas.width || height!==canvas.height) {
       width=canvas.width;height=canvas.height;
@@ -284,20 +284,29 @@ export function createLegend(canvas) {
     }
     c.save();
     c.setTransform(1,0,0,1,0,0);
-    const drift=reduced?0:ease(t/15)*.024;
+    let anchor=court?.draw(t,width,height,strength,angle,reduced||still);
+    const close=anchor && anchor.shot!=="wide";
+    const drift=reduced?0:ease(t/15)*.024+(close ? .24 : 0);
+    if(close) c.filter="blur("+Math.max(2,height*.005)+"px)";
     c.drawImage(painting,-width*.35*drift,-height*.75*drift,
       width*(1+drift),height*(1+drift));
+    c.filter="none";
+    // Backlight the last wisps, keeping the moon below the exposure of the wick.
+    if(anchor?.shot==="ember"){
+      c.fillStyle="#09152869";
+      c.fillRect(0,0,width,height);
+    }
     c.scale(height/1000,height/1000);
     c.lineJoin=c.lineCap="round";
     for(let i=0;i<6;i++){
       const v=t*.135+.85*i;
       haze(c,w*(.14*i+.13*sin(v)),525+132*sin(v*.35+16*i),310,34,"#c0d6e511");
     }
-    lantern(c,w,t,false);
-    lantern(c,w,t,true);
-    let anchor;
+    if(!close) {
+      lantern(c,w,t,false);
+      lantern(c,w,t,true);
+    }
     if(court) {
-      anchor=court.draw(t,width,height,strength,angle,reduced);
       c.drawImage(court.canvas,0,0,w,1000);
     } else {
       reflection(c,w,t,strength);
@@ -309,7 +318,7 @@ export function createLegend(canvas) {
     }
     // Wind lifts the dust near the hand. No incremental state, so scrubbing
     // backward or jumping to a cue produces exactly the same frame.
-    const air=33*ease((t-5.08)*1.6)+68*ease((t-9.34)*1.75);
+    const air=33*ease((t-4.8)*2.6)+77*ease((t-9.32)*4.45);
     for(let i=0;i<88;i++) {
       const p=sin(i*56.23)**2;
       const a=(i*.61803399%1)*w;
@@ -321,6 +330,6 @@ export function createLegend(canvas) {
       if(r>1.68)disc(c,x,y,r*2.7,"#ffc05540");
     }
     c.restore();
-    return {left:anchor.x*100/w,top:anchor.y/10,size:anchor.plate/10};
+    return {left:anchor.x*100/w,top:anchor.y/10,size:anchor.plate/10,shot:anchor.shot??"wide"};
   };
 }

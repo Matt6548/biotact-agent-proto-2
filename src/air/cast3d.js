@@ -1,11 +1,10 @@
 // Original three-dimensional school cast. Units are metres in the virtual
 // courtyard. Local +X faces the wick. All motion is sampled at film time.
 import * as THREE from "three";
+import {formAt,rise} from "./technique.js";
 
-const {sin, cos, PI, exp, sqrt, min, max} = Math;
+const {sin, cos, PI, sqrt, min, max} = Math;
 const V = (x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
-const smooth = n => (n=min(1,max(0,n)),n*n*(3-2*n));
-const ease = (t,a,b)=>smooth((t-a)/(b-a));
 const cloth = new THREE.MeshStandardMaterial({
   vertexColors:true, roughness:.87, metalness:.04, side:THREE.DoubleSide
 });
@@ -14,7 +13,7 @@ const palettes={
   jade:  {outer:0x51807c, shade:0x1f3842, turn:0x7d9e8f, piping:0xe0c58b, edge:0x946744, sash:0xb38f58},
   rust:  {outer:0x99574b, shade:0x422d38, turn:0xb07861, piping:0xd7b68a, edge:0x945338, sash:0x594242}
 };
-const boot=0x192331, glove=0x293643, inlay=0xe5b777;
+const boot=0x192331, glove=0x394558, inlay=0xe5b777;
 const cache=new Map();
 
 // Batch pattern pieces on each bone into one indexed surface. Rings are
@@ -87,18 +86,32 @@ function jacket(p,c) {
     [.549,.108,.151],[.568,.075,.081,0,0,.62]],.045,36);
   // Two overlapping diagonal facings, each running up over a clavicle.
   for(const s of [1,-1]){
-    const offset=s===1?0:.012;
+    const offset=s===1?0:.01;
     p.panel([
       [.061+offset,.09,-s*.16,.054,0,s*.026],
-      [.126+offset,.174,-s*.082,.043,0,s*.087],
-      [.155+offset,.289,-s*.009,.01,0,s*.078],
-      [.164+offset,.384,s*.049,-.017,0,s*.087],
-      [.138+offset,.465,s*.107,-.055,.004,s*.067],
+      [.135+offset,.174,-s*.082,.058,0,s*.087],
+      [.166+offset,.289,-s*.009,.008,0,s*.078],
+      [.187+offset,.384,s*.049,-.016,0,s*.087],
+      [.162+offset,.465,s*.107,-.032,.004,s*.067],
       [.078,.54,s*.128,-.012,.015,s*.095],
       [-.012,.572,s*.104,-.024,-.025,s*.078],
       [-.091,.56,s*.072,-.047,-.022,s*.062]
     ],[c.edge,c.piping,c.shade,c.shade,c.shade,c.outer,c.edge,c.piping]);
   }
+  // Wrapped collar. Keep the neck covered when the head turns.
+  p.rings(c.turn,[
+    [.456,.094,.144],[.487,.142,.19,.021,0,.58,-.042,-.009],
+    [.508,.157,.183,.013,0,1,-.041,-.008],
+    [.518,.144,.176,0,0,.63,-.03,-.008,c.shade],
+    [.539,.149,.165,0,0,.9,-.019,.01],
+    [.552,.15,.163,0,0,.98,-.024,.016,c.piping],
+    [.561,.142,.157,0,0,.72,-.023,.011,c.shade],
+    [.603,.127,.135,0,0,.85,-.026,0,c.shade],
+    [.632,.088,.09,0,0,.5]
+  ],.046,32);
+}
+
+function belt(p,c) {
   // Corded sash with layered piping at the waist.
   p.rings(c.sash,[
     [.013,.134,.17,0,0,.62,-.009,.002,c.shade],
@@ -116,17 +129,6 @@ function jacket(p,c) {
     [.073,.048,.035,-.045,.19],[.087,.027,.025,-.045,.19],[.09,.01,.016,-.045,.19]],.085);
   p.rings(c.edge,[[.025,.008,.009,-.045,.216],[.054,.031,.017,-.045,.216,1,0,0,c.piping],
     [.083,.007,.007,-.045,.216]],.015,8);
-  // Wrapped collar. Keep the neck covered when the head turns.
-  p.rings(c.turn,[
-    [.456,.094,.144],[.487,.142,.19,.021,0,.58,-.042,-.009],
-    [.508,.157,.183,.013,0,1,-.041,-.008],
-    [.518,.144,.176,0,0,.63,-.03,-.008,c.shade],
-    [.539,.149,.165,0,0,.9,-.019,.01],
-    [.552,.15,.163,0,0,.98,-.024,.016,c.piping],
-    [.561,.142,.157,0,0,.72,-.023,.011,c.shade],
-    [.603,.127,.135,0,0,.85,-.026,0,c.shade],
-    [.632,.088,.09,0,0,.5]
-  ],.046,32);
 }
 
 function headdress(p,c,master) {
@@ -236,29 +238,67 @@ function cuff(p,c) {
   p.rings(glove,wrap,.012);
 }
 
-function hand(p,side) {
-  // Local +Y runs from wrist to fingers. Fingers are held together,
-  // with each phalanx bent slightly towards the palm and a free thumb.
+// The knuckles, phalanges and thumb have separate paths. The intermediate
+// shape keeps the fingertips outside the glove while closing, then tucks them
+// back towards the palm. One indexed mesh per hand, no per-frame rebuilds.
+function hand(p,side,grip) {
   p.rings(glove,[
-    [-.021,.02,.031],[.003,.032,.039],[.036,.032,.049,0,0,1.13],
-    [.078,.024,.047],[.093,.018,.042,.001],[.102,.009,.028]
-  ],.016,18);
-  for(let k=0;k<4;k++){
-    const z=(k-1.5)*.022*side, len=[.078,.095,.103,.094][k];
-    p.rings(glove,[
-      [.073,.016,.012,0,z],[.095,.014,.011,.002,z],
-      [.083+len*.44,.012,.011,.004,z*1.02],
-      [.084+len*.55,.011,.01,.004,z*1.04,.71],
-      [.085+len*.77,.01,.01,.009,z*1.06],
-      [.085+len*.93,.009,.009,.014,z*1.1],
-      [.085+len,.003,.003,.017,z*1.11]
-    ],0,9);
+    [-.027,.025,.032],[.003,.034,.041],[.039,.035,.052,0,0,1.07],
+    [.072,.028,.052],[.09,.022,.048,.002],[.098,.007,.039]
+  ],.012,20);
+  for(let k=0;k<4;k++) {
+    const z=(1.5-k)*.024*side, len=[.077,.089,.099,.094][k];
+    const curl=rise(grip,0,.9+k*.03);
+    let x=-.003,y=.076;
+    const curve=[];
+    for(let j=0;j<=12;j++) {
+      const u=j/12;
+      // Three smooth bends around the joints, not a scale animation.
+      const a=.046+.14*u+curl*(1.24*rise(u,-.14,.18)+1.56*rise(u,.28,.51)+1.12*rise(u,.63,.82));
+      if(j>0){x+=sin(a)*len/12;y+=cos(a)*len/12;}
+      curve.push({x,y,a});
+    }
+    p.grid(13,10,(i,j)=>{
+      const {x,y,a}=curve[j],v=PI*i/5;
+      const r=j===12?.003:j===11?.009:.0145-.003*j/12;
+      const tint=j===4||j===8 ? 0x121824 : j===2?0x48546a:glove;
+      p.point(x+r*cos(v)*cos(a),y-r*cos(v)*sin(a),
+        z*(1+.082*j/12*(1-grip))+r*.87*sin(v),tint,1+.16*cos(v));
+    },true);
   }
-  p.rings(glove,[
-    [.012,.015,.012,.012,side*.022],[.031,.023,.021,.018,side*.041],
-    [.052,.019,.018,.022,side*.06],[.071,.015,.015,.028,side*.069],
-    [.094,.014,.013,.034,side*.073],[.103,.006,.005,.037,side*.073]
-  ],.023,12);
+  const q=rise(grip,.15,1);
+  const thumb=[
+    [.016,.015,-.022],[.036,.025,-.041],
+    [.056-.018*q,.028+.014*q,-.056+.005*q],
+    [.076-.031*q,.034+.014*q,-.062+.03*q],
+    [.096-.045*q,.039+.010*q,-.065+.059*q],
+    [.11-.052*q,.04+.005*q,-.063+.077*q]
+  ];
+  p.grid(6,12,(i,j)=>{
+    const [y,x,z]=thumb[j],v=PI*i/6,r=[.013,.02,.018,.016,.014,.006][j];
+    p.point(x+r*cos(v),y+r*sin(v)*q,side*(z+r*sin(v)*(1-q)),glove,j===3?.72:1.1);
+  },true);
+  // Embroidered bands across the back of the glove.
+  for(let k=0;k<3;k++) {
+    const y=.019+.009*k;
+    p.panel([[-.023,y,-.036,.002,.005,0],[-.037,y+.005,0,0,.005,0],
+      [-.023,y,.036,-.002,.005,0]],[0x8c623a,k===1?0xe0b16c:0x6e5643]);
+  }
+}
+function movingHand(parent,label,side) {
+  const id=label+" glove";
+  if(!cache.has(id)) {
+    const shapes=[0,.5,1].map(grip=>{const p=new Pattern();hand(p,side,grip);return p.geometry();});
+    const [base,half,closed]=shapes;
+    for(const key of ["position","normal"])base.morphAttributes[key]=[half.attributes[key],closed.attributes[key]];
+    cache.set(id,base);
+  }
+  const mesh=garment(parent,id);
+  mesh.scale.set(1.18,1.1,1.14);
+  return grip=>{
+    mesh.morphTargetInfluences[0]=1-Math.abs(2*grip-1);
+    mesh.morphTargetInfluences[1]=max(0,2*grip-1);
+  };
 }
 
 function thigh(p,c) {
@@ -354,7 +394,7 @@ function articulation(parent,id,upper,lower) {
   end.position.y=-lower;
   const axis=V(), bend=V(), x=V(), y=V(), z=V();
   const basis=new THREE.Matrix4();
-  const proximal=new THREE.Quaternion(), distal=new THREE.Quaternion();
+  const proximal=new THREE.Quaternion(), distal=new THREE.Quaternion(),direction=V();
   function orient(q,axis) {
     y.copy(axis).normalize();
     x.crossVectors(y,z.set(0,0,1)).normalize();
@@ -373,14 +413,17 @@ function articulation(parent,id,upper,lower) {
     hinge.position.copy(origin);
     hinge.quaternion.copy(proximal);
     joint.quaternion.copy(proximal).invert().multiply(distal);
-    end.quaternion.copy(distal).invert().multiply(endQ);
+    direction.set(0,-1,0).applyQuaternion(distal);
+    orientEnd(endQ);
   }
-  return {hinge,joint,end,aim};
+  function orientEnd(q){end.quaternion.copy(distal).invert().multiply(q);}
+  return {hinge,joint,end,aim,direction,orientEnd};
 }
 
 function costume(root,c,role) {
   const master=role==="master";
-  const body=node(root,"Spine");
+  const body=node(root,"Spine"),sash=node(root,"Pelvis");
+  garment(sash,role+" belt",p=>belt(p,c));
   const hood=node(body,"Head");
   const skirt=node(root,"Robe");
   const tails=[];
@@ -389,11 +432,13 @@ function costume(root,c,role) {
   garment(skirt,role+" robe",p=>robe(p,c));
   hood.position.set(.016,.588,0);
   for(let i=0;i<(master?3:1);i++){
-    const parent=i===2?hood:body;
+    const parent=i===2?hood:sash;
     const tail=garment(parent,role+" ribbon "+i,p=>streamer(p,c,i===0));
     if(i===2)tail.position.set(-.115,.123,.016);
     else tail.position.set(-.046,.056,.202);
     if(!master)tail.scale.setScalar(.74);
+    tail.geometry=tail.geometry.clone();
+    tail.userData.local=tail.geometry.attributes.position.array.slice();
     tails.push(tail);
   }
   const limbs=[];
@@ -406,12 +451,12 @@ function costume(root,c,role) {
     garment(leg.end,"embroidered slipper",slipper).position.y=-.083;
     garment(arm.hinge,role+" sleeve",p=>sleeve(p,c));
     garment(arm.joint,role+" cuff",p=>cuff(p,c));
-    garment(arm.end,label+" glove",p=>hand(p,side));
-    limbs.push({side,leg,arm});
+    const curl=movingHand(arm.end,label,side);
+    limbs.push({side,leg,arm,curl});
   }
   const palm=node(limbs[1].arm.end,"Leading palm");
-  palm.position.set(.024,.069,0);
-  return {body,hood,skirt,tails,limbs,palm};
+  palm.position.set(.026,.073,0);
+  return {body,hood,skirt,sash,tails,limbs,palm};
 }
 
 // Role offsets are applied here, not by the camera or timeline. No animation
@@ -420,69 +465,79 @@ export function createFighter(role="master") {
   if(!Object.hasOwn(palettes,role))throw Error("Unknown school role");
   const root=new THREE.Group();
   root.name=role;
-  const {body,hood,skirt,tails,limbs,palm}=costume(root,palettes[role],role);
-  const lead=role==="master", jade=role==="jade";
-  const delay=lead?0:jade ? .44:.79;
-  const depth=lead?1:jade ? .87:.75;
-  const pace=lead?1:jade?1.17:1.34;
-  const phase=lead?0:jade?1.7:4.6;
-  function press(t,peak,duration) {
-    return ease(t,peak-duration*pace,peak)*(1-ease(t,peak+.24,peak+1.56));
-  }
-  function reach(t) {return .72*press(t,5.2,.93)+press(t,9.5,.57);}
+  const {body,hood,skirt,sash,tails,limbs,palm}=costume(root,palettes[role],role);
   const anchor=V(),tip=V(),pole=V();
-  const endQ=new THREE.Quaternion();
-  const rotation=new THREE.Euler();
+  const endQ=new THREE.Quaternion(),straight=new THREE.Quaternion(),twist=new THREE.Quaternion();
+  const rotation=new THREE.Euler(),along=V(0,1,0);
+  const axis=V(),sideAxis=V(),back=V(),matrix=new THREE.Matrix4();
   function pose(seconds) {
-    const t=seconds-delay;
-    const action=reach(t),push=action*depth, weight=reach(t+.17)*depth;
-    const drag=reach(t-.17)*depth,wind=.62*sin(3.04*t)+.38*sin(5.7*t+phase);
-    const chamber=depth*(exp(-(((t-4.18)/.5)**2))+exp(-(((t-8.77)/.53)**2)));
-    const stance=ease(t,1.03,2.87)*(1-ease(t,11.63,13.61));
-    const guard=ease(t,1.38,3.49)*(1-ease(t,11.04,13.18));
-    const step=ease(t,1.57,2.79)*(1-ease(t,11.82,13.28));
-    const dip=sin(PI*step), breath=sin(t*1.68+phase);
-    const x=-.156+.149*stance+.141*weight-.058*chamber;
-    const y=.96-.068*stance-.079*weight-.033*dip+.005*breath;
-    const yaw=-.15-.201*stance+.84*weight-.16*chamber;
-    const lean=.02+.148*weight-.061*chamber+.009*breath;
+    const f=formAt(seconds,role);
+    const {t,guard,ready,step,lift,coil,pelvis,chest,breath,x,y,yaw,hipYaw,lean,
+      wave,strike,stroke,fist,preparation,action,recoil,front,rear,wrist,cloth,wind}=f;
     body.position.set(x,y,0);
     body.rotation.set(0,yaw,-lean,"ZYX");
-    hood.rotation.set(.025*wind,-yaw*.87,
-      lean*.63-.055-.085*ease(t,12.4,13.6)-.033*action,"YZX");
+    // The gaze remains on the wick rather than following shoulder rotation.
+    hood.rotation.set(.015*wind,-yaw*.90+.06*sin(2*t)*guard,
+      lean*.66-.085-.112*rise(t,12.4,13.57)-.028*action,"YZX");
     skirt.position.copy(body.position);
-    skirt.rotation.set(.025*wind,yaw*.21,-.038-.197*drag+.026*wind);
+    skirt.rotation.set(.021*wind,hipYaw*.77,-.055-.186*cloth+.021*wind);
+    sash.position.copy(body.position);
+    sash.rotation.set(.025*wind,hipYaw,-lean*.32);
     for(const [i,tail] of tails.entries()) {
       const upper=i===2;
-      const sweep=reach(t-.19-i*.06);
-      tail.rotation.set(.108*wind,.14+.081*sin(2.6*t+i),
-        (upper ? .04:i===0 ? .61:1.02)-sweep*(upper ? .37:.53)+.083*sin(t*3.2+i));
+      const trailing=cloth*(1-.15*i);
+      tail.rotation.set(.092*wind,-(upper?.07:hipYaw*.77)+.09*sin(2.6*t+i),
+        (upper?.04:i===0?.61:1.02)-trailing*(upper?.29:.51)+.063*sin(t*3.2+i));
+      // Delayed travelling folds, constrained at the knot. Each actor owns
+      // these few vertices, even when the rest of its costume is shared.
+      const attr=tail.geometry.attributes.position;
+      const src=tail.userData.local;
+      for(let k=0;k<attr.count;k++){
+        const u=Math.floor(k/6)/14;
+        const pulse=Math.sin(8*t-7*u+i);
+        const amplitude=(.018+.044*trailing+.023*recoil)*u;
+        attr.setXYZ(k,src[3*k],src[3*k+1]+pulse*amplitude,
+          src[3*k+2]+.6*amplitude*cos(7*t-8*u+i));
+      }
+      attr.needsUpdate=true;
     }
-    for(const {side,leg,arm} of limbs) {
+    for(const {side,leg,arm,curl} of limbs) {
       const near=side===1;
-      anchor.set(x+side*.026*stance,y-.037,side*.096);
-      tip.set(near ? .026+.377*step:-.355,.083+(near ? .098*dip:0),side*.192);
+      anchor.set(x+side*.096*sin(hipYaw),y-.037,side*.096*cos(hipYaw));
+      tip.set(near ? .026+.377*step:-.355,.083+(near ? .098*lift:0),side*.192);
       pole.set(near ? .95:.54,0,near ? .47:-1);
-      endQ.setFromEuler(rotation.set(0,near?-.083:.77,near ? .084*dip:0));
+      endQ.setFromEuler(rotation.set(0,near?-.083:.77,near ? .084*lift:0));
       leg.aim(anchor,tip,pole,endQ);
-
-      anchor.set(.002,.494,side*.207).applyQuaternion(body.quaternion).add(body.position);
+      anchor.copy(near ? front : rear);
       if(near) {
-        tip.set(x+.102+.209*guard+.555*push-.09*chamber,
-          y-.018+.374*guard+.009*push+.045*chamber+.043*sin(PI*action),
-          .284-.126*push+.044*chamber+.087*sin(PI*action));
-        pole.set(-.49,-1,.51);
-        endQ.setFromEuler(rotation.set(.012+.117*guard-.138*push,
-          -.084-.235*guard+.617*push,-2.97+2.193*guard+.501*push,"ZYX"));
+        tip.copy(wrist);
+        pole.set(-.38,-1,.36-.16*action);
+        endQ.setFromEuler(rotation.set(.022+.185*guard-.18*action,
+          -.11-.19*guard+.36*action,-3.04+2.39*guard+.59*wave-.12*coil,"ZYX"));
+        curl(.14*(1-guard)+.11*guard*(1-wave)*(1-fist)+fist);
       } else {
-        const withdraw=ease(action,.085,.81);
-        tip.set(x+.062+.304*guard-.227*withdraw+.026*chamber,
-          y-.036+.478*guard-.326*withdraw-.009*breath,
-          -.251+.106*guard-.085*withdraw);
-        pole.set(-.36,-1,-.59);
-        endQ.setFromEuler(rotation.set(.052,-.783*guard,-3.02+2.74*guard-1.35*withdraw,"ZYX"));
+        // The guarding arm retracts in a smaller arc, staggered from the drive.
+        const retract=chest*.58+action*.42;
+        tip.set(x+.084+.241*guard+.083*coil-.194*retract,
+          y-.058+.495*guard-.225*retract+.04*preparation,
+          -.232+.076*guard-.098*retract+.03*coil);
+        pole.set(-.28,-1,-.54);
+        endQ.setFromEuler(rotation.set(.08,-.68*guard,-3.06+2.63*guard-1.13*retract,"ZYX"));
+        curl(.21+.39*guard+.31*fist);
       }
       arm.aim(anchor,tip,pole,endQ);
+      if(near && fist>0) {
+        // Align the metacarpals with the forearm under load. Roll around
+        // that axis, without twisting the elbow pole or snapping the wrist.
+        axis.copy(arm.direction);
+        sideAxis.set(0,0,1);
+        back.crossVectors(axis,sideAxis).normalize();
+        sideAxis.crossVectors(back,axis);
+        straight.setFromRotationMatrix(matrix.makeBasis(back,axis,sideAxis));
+        straight.multiply(twist.setFromAxisAngle(along,-.86+1.01*strike));
+        endQ.slerp(straight,fist);
+        arm.orientEnd(endQ);
+      }
     }
     return palm;
   }

@@ -1,0 +1,33 @@
+{
+  "model": "V5.1",
+  "rigHz": 240,
+  "windowMs": [
+    8950,
+    9750
+  ],
+  "peak": {
+    "Spine": {
+      "unitsPerSecond": 0.51,
+      "ms": 9058.33
+    },
+    "near arm": {
+      "unitsPerSecond": 1.22,
+      "ms": 9062.5
+    },
+    "near arm bend": {
+      "unitsPerSecond": 5.3,
+      "ms": 9416.67
+    },
+    "near arm end": {
+      "unitsPerSecond": 1.98,
+      "ms": 9204.17
+    },
+    "Leading palm": {
+      "unitsPerSecond": 1.94,
+      "ms": 9200
+    }
+  },
+  "eventMs": 9720,
+  "outAtMs": 9774,
+  "peakWristToExtinctionMs": 569.83
+}

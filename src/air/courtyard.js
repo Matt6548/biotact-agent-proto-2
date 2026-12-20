@@ -2,6 +2,7 @@
 // Project the palm and the brass tabletop through the *same* lens as the actors.
 import * as T from "three";
 import {budgetPixelRatio,TRACKING_TIERS} from "../render/tracking-render-budget.js";
+import {rise} from "./technique.js";
 import {createFighter} from "./cast3d.js";
 
 const {PI,sin,cos,min,max}=Math;
@@ -61,12 +62,59 @@ function altar(scene) {
   }
   return base;
 }
+// Original camera blocking. Establish the school, then read the shoulder,
+// the moving glove and the wick. Flat/low-motion mode holds a wide shot.
+export function framing(t,portrait,angle=0,still=false) {
+  const p=portrait, orbit=angle*PI/180*(1-.46*p);
+  let yaw=.13+.093*sin(.65*t-1.3),d=5.68+.85*p,focusX=0,
+    y=1.65+1.82*p,focusY=.91+.13*p,focusZ=0,shot="wide";
+  if(still)yaw=.14;
+  else if(t>=4.16 && t<6.47){
+    shot="palm";
+    const move=rise(t,4.16,6.47);
+    d=3.29-.21*move+2.43*p;
+    focusX=.02+.04*move+.05*p;
+    focusY=1.15+.06*move-.04*p;
+    y=1.51+.27*p;
+    yaw=.36-.21*move;
+  }else if(t>=6.47 && t<8.94){
+    shot="guard";
+    const move=rise(t,6.47,8.94);
+    focusX=-.57+.265*p;
+    d=1.91-.18*move+1.31*p;
+    y=1.53-.09*move;
+    focusY=1.385-.032*move;
+    focusZ=.099;
+    yaw=.99-.37*move;
+  }else if(t>=8.94 && t<10.37){
+    shot="fist";
+    const move=rise(t,8.94,10.37);
+    d=2.72+.21*move+2.51*p;
+    y=1.135+.20*move+.63*p;
+    focusY=1.206-.038*p;
+    focusX=.087+.006*p;
+    yaw=-.158+.19*move+.25*p;
+  }else if(t>=10.37 && t<12.22){
+    shot="ember";
+    const move=rise(t,10.37,12.22);
+    d=1.54+.44*move+.33*p;
+    focusX=.8-.104*p;
+    focusY=1.32-.099*p;
+    focusZ=.275+.226*p;
+    y=1.59+.13*move;
+    yaw=.89-.31*move;
+  }
+  return {yaw:yaw+orbit,d,y,focusX,focusY,focusZ,shot};
+}
+
 export function createCourtyard(onLoss) {
   const canvas=document.createElement("canvas");
   const context=canvas.getContext("webgl2",{alpha:true,antialias:true,powerPreference:"low-power"});
   if(!context)return null;
   const renderer=new T.WebGLRenderer({canvas,context,alpha:true});
   renderer.setClearColor(0,0);
+  renderer.shadowMap.enabled=true;
+  renderer.shadowMap.type=T.PCFShadowMap;
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(31,1,.1,30);
   const cast=["master","jade","rust"].map(createFighter);
   const floor=groundMap(),shade=shadowMap();
@@ -82,6 +130,10 @@ export function createCourtyard(onLoss) {
   }
   scene.add(trim);
   const pedestal=altar(scene);
+  for(const root of [...cast.map(f=>f.root),pedestal]){
+    root.traverse(mesh=>{if(mesh.isMesh)mesh.castShadow=mesh.receiveShadow=true;});
+  }
+  terrace.receiveShadow=true;
   const shadows=[...cast.map(f=>f.root),pedestal].map((root,i)=>{
     scene.add(root);
     const diameter=i===3?1.5:1.85;
@@ -110,13 +162,22 @@ export function createCourtyard(onLoss) {
     seal.add(ring);
   }
   scene.add(seal);
-  scene.add(new T.HemisphereLight(0xfff3eb,0x866b90,1.47));
-  const rim=new T.DirectionalLight(0xffd79a,4.7);
-  rim.position.set(-3,2.6,-3.4);
-  const key=new T.DirectionalLight(0xcce3ff,1.7);
+  scene.add(new T.HemisphereLight(0xfff0de,0x7778a8,1.09));
+  const rim=new T.DirectionalLight(0xffcf85,6.6);
+  rim.position.set(-3.5,4.4,-4.1);
+  rim.castShadow=true;
+  rim.shadow.mapSize.set(1024,1024);
+  Object.assign(rim.shadow.camera,{left:-4.7,right:4.7,top:4.2,bottom:-3.2,near:.5,far:16});
+  rim.shadow.camera.updateProjectionMatrix();
+  rim.shadow.bias=-.00032;
+  rim.shadow.normalBias=.009;
+  rim.shadow.radius=2.8;
+  const key=new T.DirectionalLight(0xaccaff,1.54);
   key.position.set(3,4,3);
   const fire=new T.PointLight(0xff9a43,2.3,4,1.65);
-  scene.add(rim,key,fire);
+  const sky=new T.DirectionalLight(0xa8d8ff,1.48);
+  sky.position.set(2,1,-4);
+  scene.add(rim,key,sky,fire);
   const v=new T.Vector3();
   const project=v=>[(.5+.5*v.x)*camera.aspect*1000,(.5-.5*v.y)*1000];
   let budget=Infinity;
@@ -125,14 +186,18 @@ export function createCourtyard(onLoss) {
     const rw=max(1,Math.floor(w*scale)),rh=max(1,Math.floor(h*scale));
     if(rw!==canvas.width||rh!==canvas.height)renderer.setSize(rw,rh,false);
     const aspect=w/h, portrait=clamp((1.46-aspect)/.82);
-    const yaw=.14+(.073*(still?0:sin(t*.46-1.2))+angle*PI/180)*(1-.46*portrait);
-    const distance=5.66+.85*portrait;
+    const lens=framing(t,portrait,angle,still);
+    const {yaw,d,y:eye,focusX,focusY,focusZ,shot}=lens;
     camera.aspect=aspect;
     camera.fov=31+portrait*4;
-    camera.position.set(distance*sin(yaw),1.63+1.82*portrait,distance*cos(yaw));
-    camera.lookAt(0,.91+.13*portrait,0);
+    camera.position.set(focusX+d*sin(yaw),eye,focusZ+d*cos(yaw));
+    camera.lookAt(focusX,focusY,focusZ);
     camera.updateProjectionMatrix();
     const [master,a,b]=cast.map(f=>f.root);
+    a.visible=b.visible=shot==="wide";
+    for(const i of [1,2]){
+      shadows[i].visible=feet[i*2].visible=feet[i*2+1].visible=a.visible;
+    }
     master.position.set(-.71+.29*portrait,0,.21*portrait);
     master.rotation.y=-.11;
     const spread=min(2.55,aspect*1.37+.065);
@@ -145,7 +210,7 @@ export function createCourtyard(onLoss) {
     b.rotation.y=PI+.74;
     terrace.position.z=5.31-depth;
     trim.position.z=terrace.position.z-6;
-    pedestal.position.set(1.06-.33*portrait,0,.34+.235*portrait);
+    pedestal.position.set(.989-.29*portrait,0,.34+.235*portrait);
     pedestal.scale.setScalar(1-.12*portrait);
     seal.position.copy(master.position);
     seal.position.y=.004;
@@ -163,21 +228,22 @@ export function createCourtyard(onLoss) {
       }
     }
     fire.position.copy(pedestal.position);
-    fire.position.y=1.39;
-    fire.intensity=strength*(2.9+.13*sin(t*13)+.08*sin(t*32));
+    fire.position.y=1.39*pedestal.scale.y;
+    fire.intensity=strength*(3.95+.13*sin(t*13)+.08*sin(t*32));
     renderer.render(scene,camera);
     const palm=project(cast[0].palm.getWorldPosition(v).project(camera));
     v.copy(pedestal.position); v.y=.634*pedestal.scale.y;
     const [x,y]=project(v.project(camera));
     v.copy(pedestal.position); v.y=1.26*pedestal.scale.y;
     const plate=(y-project(v.project(camera))[1])/.462;
-    return {palm,x,y:y-.462*plate,plate};
+    return {palm,x,y:y-.462*plate,plate,shot};
   }
   canvas.addEventListener("webglcontextlost",onLoss,{once:true});
   return {canvas,draw,
-    reduceResolution(){budget=TRACKING_TIERS.find(tier=>tier.name==="balanced").maxPixels;},
+    reduceResolution(){renderer.shadowMap.enabled=false;budget=TRACKING_TIERS.find(tier=>tier.name==="balanced").maxPixels;},
     dispose(){
-    canvas.removeEventListener("webglcontextlost",onLoss);
+      canvas.removeEventListener("webglcontextlost",onLoss);
+      rim.shadow.dispose();
       const resources=new Set([shade,floor]);
       scene.traverse(o=>{if(o.isMesh){resources.add(o.geometry);resources.add(o.material);}});
       for(const resource of resources)resource.dispose();

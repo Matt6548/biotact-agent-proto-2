@@ -297,3 +297,49 @@ test("10 Hz wrist overlay mirrors fresh samples, diagnoses a missing elbow and c
   await page.click("#camera");
   expect(await page.evaluate(()=>[window.stopped,localStorage.length])).toEqual([true,0]);
 });
+
+test("quarter-speed punch, pause and direct seeks share the same wick and never start Pose",async({page})=>{
+  const errors=[],requests=[];
+  page.on("pageerror",e=>errors.push(e.message));
+  page.on("request",r=>requests.push(r.url()));
+  await page.setViewportSize({width:320,height:640});
+  await page.clock.install({time:new Date("2026-01-01T00:00:00Z")});
+  await page.clock.pauseAt(new Date("2026-01-01T00:01:00Z"));
+  await page.goto("/legend/?lang=ru");
+  const press=id=>page.locator("#"+id).evaluate(node=>node.click());
+  const seek=seconds=>page.locator("#seek").evaluate((n,t)=>{
+    n.value=t;
+    n.dispatchEvent(new Event("input"));
+  },seconds);
+  await press("review");
+  await expect(page.locator("#review")).toHaveAttribute("aria-pressed","true");
+  await expect(page.locator("#caption")).toContainText("веса");
+  await page.clock.fastForward(1800);
+  await expect(page.locator("#seek")).toHaveValue("9.4");
+  await expect(page.locator("#fire")).toHaveAttribute("opacity","1.00");
+  await press("play");
+  await page.clock.fastForward(2400);
+  await expect(page.locator("#seek")).toHaveValue("9.4");
+  await press("play");
+  await page.clock.fastForward(1200);
+  await expect(page.locator("#fire")).toHaveAttribute("opacity","0.00");
+  await expect(page.locator("#vapour")).not.toHaveAttribute("opacity","0.00");
+  await page.clock.fastForward(2800);
+  await expect(page.locator("#review")).toHaveAttribute("aria-pressed","false");
+  await expect(page.locator("#play")).toHaveText("Смотреть");
+  await press("review");
+  await seek(7.9);
+  await expect(page.locator("#review")).toHaveAttribute("aria-pressed","false");
+  if(await page.locator("#film").getAttribute("data-stage")==="3d"){
+    await expect(page.locator("#prop")).toBeHidden();
+    await press("dimension");
+    await expect(page.locator("#prop")).toBeVisible();
+  }
+  for(const [at,opacity] of [[9.75,"0.00"],[5.1,"1.00"],[13.5,"1.00"],[9.75,"0.00"]]){
+    await seek(at);
+    await expect(page.locator("#fire")).toHaveAttribute("opacity",opacity);
+  }
+  expect(await page.evaluate(()=>[document.documentElement.scrollWidth,localStorage.length])).toEqual([320,0]);
+  expect(requests.some(s=>/\.task|\.wasm|pose-worker/.test(s))).toBe(false);
+  expect(errors).toEqual([]);
+});

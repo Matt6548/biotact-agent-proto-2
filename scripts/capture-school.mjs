@@ -10,7 +10,7 @@ import {once} from "node:events";
 import assert from "node:assert/strict";
 import {soundtrack} from "../src/air/score.js";
 
-const output=process.argv[2],portrait=process.argv[3]==="vertical",fps=24;
+const output=process.argv[2],portrait=process.argv[3]==="vertical",fps=30;
 assert(output?.endsWith(".mp4"));
 const temp=mkdtempSync(join(tmpdir(),"svecha-"));
 const config={mode:"capture",logLevel:"error",build:{outDir:join(temp,"video"),copyPublicDir:false}};
