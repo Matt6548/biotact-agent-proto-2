@@ -1,6 +1,7 @@
 import "./air.css";
 import { t } from "./words.js";
-import { AirCandle, AirFlow, demoFrame } from "./flow.js";
+import { AirFlow, demoFrame } from "./flow.js";
+import { Wick } from "./wick.js";
 import { lightScene } from "./light.js";
 import { PoseTracker } from "../vision/pose-tracker.js";
 
@@ -11,10 +12,11 @@ const set=(id,message)=>{
 const video=document.querySelector("video");
 const light=lightScene($("light"));
 const reduced=matchMedia("(prefers-reduced-motion: reduce)");
-const flow=new AirFlow(), candle=new AirCandle();
+const flow=new AirFlow(), candle=new Wick();
 const meter=$("meter").firstElementChild;
 let distance=document.querySelector("[name=distance]:checked").value;
 let tracker=null, renderer=null, demo=null;
+let gapWarningUntil=0, pointerId=null, lastPointer=-Infinity;
 let received=null, lastDraw=-Infinity, lastRead=-Infinity, lastMotion=-Infinity;
 
 function hint(key) {
@@ -26,6 +28,11 @@ function source() {
   const active=!!tracker;
   document.body.toggleAttribute("data-live",active);
   $("intro").hidden=$("compare").hidden=active;
+  $("focus-stop").hidden=!active;
+  $("legend-link").hidden=active;
+  $("focus-tip").hidden=active;
+  $("input-tip").hidden=active;
+  if (active) pointerId=null;
   $("preview").hidden=!active;
   set("camera",t(active?"disable":"enable"));
   set("source",active?t("live"):demo?t("demo")+" · "+t(demo.key):t("idle"));
@@ -35,8 +42,10 @@ function source() {
 
 function reset() {
   demo=null;
+  pointerId=null;
+  gapWarningUntil=0;
   flow.reset();
-  candle.reset();
+  candle.reset(performance.now());
   renderer?.reset();
   lastMotion=-Infinity;
   lastDraw=-Infinity;
@@ -46,12 +55,14 @@ function reset() {
 function sample(frame,now,aspect) {
   if (candle.outAt!==null) return;
   const status=flow.sample(frame,now,aspect,distance);
-  // Extinction is resolved at sample time, even if the next render is delayed.
-  const state=candle.update(now,flow.latest);
-  if (state.flow>.02) lastMotion=now;
+  candle.send(flow.latest,now,distance);
   if (tracker) {
-    const slow=frame.diagnostics?.videoFps<20 && Number.isFinite(frame.diagnostics?.videoFps);
-    hint(status==="ready" && slow?"sparse":status);
+    if (status==="gap") gapWarningUntil=now+900;
+    const fps=frame.diagnostics?.videoFps;
+    const slow=Number.isFinite(fps) && fps<20;
+    if (status!=="ready") hint(status);
+    else if (now<gapWarningUntil) hint("gap");
+    else hint(slow?"sparse":"ready");
   }
 }
 
@@ -63,6 +74,7 @@ function stop(reason) {
   lastRead=-Infinity;
   set("video-rate","—");
   set("pose-rate","—");
+  if (focused) focusStage(false);
   hint(reason);
   reset();
 }
@@ -115,6 +127,43 @@ for(const key of ["slow","fast"]) $(key).onclick=()=>{
   demo={key,index:0,steps:key==="slow"?10:4,start:performance.now()+160};
   source();
 };
+
+const stage=document.querySelector(".stage");
+let focused=false;
+function focusStage(on) {
+  focused=on;
+  document.body.toggleAttribute("data-focus",on);
+  $("focus").setAttribute("aria-pressed",String(on));
+  set("focus",t(on?"back":"focus"));
+  if (!on) $("focus").focus({preventScroll:true});
+}
+$("focus").onclick=()=>focusStage(!focused);
+$("focus-stop").onclick=()=>stop();
+document.addEventListener("keydown",e=>{
+  if (e.key==="Escape" && focused) focusStage(false);
+});
+
+// Ignore taps and separate drags. Controls and the camera never feed gestures.
+function movePointer(e) {
+  if (e.pointerId!==pointerId || tracker || candle.outAt!==null) return;
+  const now=performance.now();
+  if (now-lastPointer<16) return;
+  lastPointer=now;
+  const r=stage.getBoundingClientRect();
+  flow.pointer((e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height,now,distance);
+  candle.send(flow.latest,now,distance);
+}
+stage.addEventListener("pointerdown",e=>{
+  if (tracker || !e.isPrimary || e.button!==0 || e.target.closest("button,a") || candle.outAt!==null) return;
+  if (demo) reset();
+  pointerId=e.pointerId;
+  stage.setPointerCapture(pointerId);
+  lastPointer=-Infinity;
+  flow.reset();
+  movePointer(e);
+});
+stage.addEventListener("pointermove",movePointer);
+stage.addEventListener("lostpointercapture",e=>{if (pointerId===e.pointerId) pointerId=null;});
 
 function lightMode() {
   renderer?.dispose();
@@ -169,7 +218,8 @@ function tick() {
     if (now-demo.start>demo.steps*100+1550) {demo=null;source();}
   }
   if (candle.outAt!==null && now-candle.outAt>=3000) reset();
-  const state=candle.update(now,flow.latest);
+  const state=candle.draw(now);
+  if (state.flow>.02) lastMotion=now;
   const age=state.extinguished?(now-candle.outAt)/1000:0;
   if (renderer) renderer.setState(state);
   else light.draw(state,reduced.matches?0:now/1000,age);
@@ -177,6 +227,7 @@ function tick() {
   if ($("effect").dataset.state!==effect) {
     $("effect").dataset.state=effect;
     set("effect",t(effect));
+    document.body.toggleAttribute("data-extinguished",state.extinguished);
   }
   meter.style.transform="scaleX("+state.flow.toFixed(3)+")";
   set("peak",Math.round(flow.peak*100));

@@ -1,6 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "git": { "deploymentEnabled": { "bosh/v48-air-20261216": false, "bosh/v47-camera-rates-20261216": false, "bosh/v47-live-feedback-20261216": false, "astra/svecha-v45-visibility-20261215": false, "bosh/v45-device-evidence-20261215": false, "bosh/v45-real-pose-20261215": false, "bosh/v44-review-fixes-20261214": false, "astra/svecha-v44-body-direction-20261214": false, "bosh/v43-review-fixes-20261214": false, "astra/svecha-v42-advanced-20261212": false, "astra/svecha-v4-next-20261208": false, "astra/svecha-v41-original-20261210": false } },
+  "git": { "deploymentEnabled": { "bosh/v49-legend-20261220": false, "bosh/v48-air-20261216": false, "bosh/v47-camera-rates-20261216": false, "bosh/v47-live-feedback-20261216": false, "astra/svecha-v45-visibility-20261215": false, "bosh/v45-device-evidence-20261215": false, "bosh/v45-real-pose-20261215": false, "bosh/v44-review-fixes-20261214": false, "astra/svecha-v44-body-direction-20261214": false, "bosh/v43-review-fixes-20261214": false, "astra/svecha-v42-advanced-20261212": false, "astra/svecha-v4-next-20261208": false, "astra/svecha-v41-original-20261210": false } },
   "framework": "vite",
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
