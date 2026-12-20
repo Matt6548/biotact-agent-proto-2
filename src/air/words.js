@@ -11,6 +11,7 @@ const words={
   pending:["Сделай взмах или включи демо.","Qo‘lingizni silkiting yoki namoyishni yoqing.","Try a sweep or play a demo."],
   ms:["мс","ms","ms"],
   scaleInfo:["Показан участок движения до пика потока. Масштаб пути зависит от ширины плеч или игровой области. Задержка — время пути потока до фитиля в модели.","Oqim cho‘qqisigacha bo‘lgan harakat ko‘rsatiladi. Yo‘l yelka yoki ekran maydoni kengligiga bog‘liq. Kechikish — oqimning pilikkacha yetish vaqti.","The segment runs up to peak flow. Distance is scaled to shoulder span or the play area. Delay is the simulated travel time to the wick."],
+  still:["Мера · 11 с","Me’yor · 11 s","Poise · 11 s"],
   ink:["Один день · 24 с","Bir kun · 24 s","One day · 24 s"],
   legend:["Притча 3D · 15 с","3D rivoyat · 15 s","3D story · 15 s"],
   focus:["Только огонь","Faqat alanga","Just the flame"],

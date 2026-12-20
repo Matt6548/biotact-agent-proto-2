@@ -1,0 +1,27 @@
+@import "../ink/film.css";
+#join{color:#251c12;background:#f5d299;font-weight:650}
+#join:hover{background:#ffdfaf}
+#view,#study[aria-pressed=true]{background:#202d3b}
+main{max-width:1370px}
+#mark{letter-spacing:.19em}
+footer{gap:5px 8px}
+button,a{white-space:nowrap}
+@media(max-width:740px){
+ #mark{font-size:13px;letter-spacing:.12em}
+ #story{font-size:13px}
+ footer{font-size:14px}
+}
+@media(max-width:590px) and (orientation:portrait){
+ canvas{aspect-ratio:1.09;object-position:50% center}
+ body[data-view=film] canvas,body[data-view=close] canvas{aspect-ratio:4/3}
+ #stage{overflow:hidden}
+ #study{grid-column:auto;grid-row:auto}
+ #join{grid-column:1/-1}
+ #time{grid-row:1}
+}
+@media(max-height:500px) and (orientation:landscape){
+ header{height:44px}
+ footer{gap:2px;padding:0;font-size:13px}
+ #stage{min-width:0;width:min(100%,calc((100svh - 122px)*1.7778))}
+ button,select,a{padding:4px 7px}
+}
