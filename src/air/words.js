@@ -2,6 +2,15 @@ import { originalLanguage } from "../original-language.js";
 const lang=originalLanguage();
 const column={ru:0,uz:1,en:2}[lang];
 const words={
+  analysis:["Разбор взмаха","Harakat tahlili","Sweep details"],
+  duration:["Время до пика","Cho‘qqigacha vaqt","Time to peak"],
+  travel:["Путь до пика, усл. ед.","Cho‘qqigacha yo‘l, shartli birlik","Path to peak, units"],
+  speed:["Средняя скорость, ед/с","O‘rtacha tezlik, birlik/s","Mean speed, units/s"],
+  delay:["Задержка в игре","O‘yindagi kechikish","Simulated delay"],
+  screen:["Движение по экрану","Ekrandagi harakat","Screen gesture"],
+  pending:["Сделай взмах или включи демо.","Qo‘lingizni silkiting yoki namoyishni yoqing.","Try a sweep or play a demo."],
+  ms:["мс","ms","ms"],
+  scaleInfo:["Показан участок движения до пика потока. Масштаб пути зависит от ширины плеч или игровой области. Задержка — время пути потока до фитиля в модели.","Oqim cho‘qqisigacha bo‘lgan harakat ko‘rsatiladi. Yo‘l yelka yoki ekran maydoni kengligiga bog‘liq. Kechikish — oqimning pilikkacha yetish vaqti.","The segment runs up to peak flow. Distance is scaled to shoulder span or the play area. Delay is the simulated travel time to the wick."],
   legend:["Смотреть притчу · 15 с","Rivoyatni ko‘rish · 15 s","Watch the story · 15 s"],
   focus:["Только огонь","Faqat alanga","Just the flame"],
   back:["Вернуться","Orqaga","Back"],

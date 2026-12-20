@@ -40,7 +40,25 @@ function source() {
   renderer?.setTrackingBudget(active,"minimum");
 }
 
-function reset() {
+function describe(gust,delay) {
+  const number=value=>value.toLocaleString(document.documentElement.lang,{maximumFractionDigits:2});
+  const ms=n=>Math.round(n)+" "+t("ms");
+  const from=tracker?t("live"):demo?t("demo")+" · "+t(demo.key):t("screen");
+  set("observation-source",gust?from:t("pending"));
+  set("motion-time",gust?ms(gust.duration*1000):"—");
+  set("motion-travel",gust?number(gust.travel):"—");
+  set("motion-speed",gust?number(gust.travel/gust.duration):"—");
+  set("motion-delay",gust?ms(delay):"—");
+}
+
+function transmit(now) {
+  const gust=flow.latest;
+  const delay=candle.send(gust,now,distance);
+  if (delay!==undefined && now===flow.peakAt) describe(gust,delay);
+}
+
+function reset(keepReading=false) {
+  if (!keepReading) describe();
   demo=null;
   pointerId=null;
   gapWarningUntil=0;
@@ -55,7 +73,7 @@ function reset() {
 function sample(frame,now,aspect) {
   if (candle.outAt!==null) return;
   const status=flow.sample(frame,now,aspect,distance);
-  candle.send(flow.latest,now,distance);
+  transmit(now);
   if (tracker) {
     if (status==="gap") gapWarningUntil=now+900;
     const fps=frame.diagnostics?.videoFps;
@@ -114,8 +132,9 @@ async function start() {
   }
 }
 
-$("camera").onclick=()=>tracker?stop():start();
-$("relight").onclick=reset;
+const portable=import.meta.env.MODE==="portable";
+if (!portable) $("camera").onclick=()=>tracker?stop():start();
+$("relight").onclick=()=>reset();
 $("range").onchange=e=>{
   distance=e.target.value;
   reset();
@@ -151,7 +170,7 @@ function movePointer(e) {
   lastPointer=now;
   const r=stage.getBoundingClientRect();
   flow.pointer((e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height,now,distance);
-  candle.send(flow.latest,now,distance);
+  transmit(now);
 }
 stage.addEventListener("pointerdown",e=>{
   if (tracker || !e.isPrimary || e.button!==0 || e.target.closest("button,a") || candle.outAt!==null) return;
@@ -159,6 +178,7 @@ stage.addEventListener("pointerdown",e=>{
   pointerId=e.pointerId;
   stage.setPointerCapture(pointerId);
   lastPointer=-Infinity;
+  describe();
   flow.reset();
   movePointer(e);
 });
@@ -181,7 +201,7 @@ function noWebGL() {
   set("scene",t("no3d"));
 }
 $("webgl").addEventListener("webglcontextlost",noWebGL,true);
-$("scene").onclick=async()=>{
+if (!portable) $("scene").onclick=async()=>{
   if (renderer) { lightMode(); return; }
   $("scene").disabled=true;
   try {
@@ -204,6 +224,7 @@ function tick() {
   lastDraw=now;
   if (tracker && received!==null && now-received>1000) {
     flow.reset();
+    describe();
     hint("stalled");
     set("video-rate","—");
     set("pose-rate",0);
@@ -217,7 +238,7 @@ function tick() {
     }
     if (now-demo.start>demo.steps*100+1550) {demo=null;source();}
   }
-  if (candle.outAt!==null && now-candle.outAt>=3000) reset();
+  if (candle.outAt!==null && now-candle.outAt>=3000) reset(true);
   const state=candle.draw(now);
   if (state.flow>.02) lastMotion=now;
   const age=state.extinguished?(now-candle.outAt)/1000:0;

@@ -1,3 +1,4 @@
+import {cubicBezier} from "animejs/easings";
 import "./story.css";
 import {originalLanguage} from "../original-language.js";
 import {createLegend} from "./legend.js";
@@ -10,12 +11,15 @@ const lang=originalLanguage();
 const tr=(ru,uz,en)=>({ru,uz,en})[lang];
 const $=id=>document.getElementById(id);
 const title=tr("Свеча","Sham","Candle");
+const sweep=cubicBezier(.34,.02,.25,1);
+const cue=(t,start,span)=>sweep(Math.min(1,Math.max(0,(t-start)/span)));
 const captions=[
-  [0,tr("Притча о мастере и свече","Ustoz va sham haqida rivoyat","A tale of the master and the candle")],
-  [3,tr("Первым взмахом мастер склонил пламя.","Ustoz qo‘lini silkitdi. Alanga egildi.","With one sweep, the master bent the flame.")],
-  [6.35,tr("Он дождался тишины.","U sukunatni kutdi.","He waited for stillness.")],
-  [8.65,tr("Ещё одно движение. И только дым.","Yana bir harakat. Faqat tutun qoldi.","One more movement. Only smoke remained.")],
-  [11.85,tr("Теперь твоя очередь. Управляй огнём движением руки.","Endi navbat sizda. Alangani qo‘l harakati bilan boshqaring.","Your turn. Move your hand to guide the flame.")]
+  [0,tr("Притча о ветре","Shamol haqida rivoyat","A tale of the wind")],
+  [1.7,tr("«Как увидеть ветер?» — спросили ученики.","«Shamolni qanday ko‘rsa bo‘ladi?» deb so‘rashdi shogirdlar.","“How can we see the wind?” asked the students.")],
+  [4.25,tr("Мастер повёл ладонью. Пламя склонилось.","Ustoz kaftini siljitdi. Alanga egildi.","The master moved one hand. The flame bowed.")],
+  [6.65,tr("Ученики замерли в тишине.","Shogirdlar jim qotishdi.","The students held still.")],
+  [8.9,tr("Ещё взмах — и дым очертил путь ветра.","Yana bir harakat. Tutun shamol yo‘lini chizdi.","One more sweep. The smoke traced the wind.")],
+  [12.15,tr("Теперь твоя очередь.","Endi navbat sizda.","Your turn.")]
 ];
 document.documentElement.lang=lang;
 document.title=title+" · "+captions[0][1];
@@ -57,18 +61,27 @@ const frames=choreography();
 let seconds=0,playing=false,origin=0,lastDraw=-Infinity,frameId;
 let context,clip,voice,audible=false;
 function paint() {
-  landscape(seconds,reduced.matches && !playing && seconds===0);
   const [state,age]=frames[Math.round(seconds*100)];
+  const strength=state.ignition*state.heat*Math.max(0,1-age/.18);
+  landscape(seconds,reduced.matches && !playing && seconds===0,strength);
+  // A common camera transform keeps the wick and the painted ground in register.
+  const push=reduced.matches?0:(.048*cue(seconds,0,5.7)+.032*cue(seconds,8,1.9))*(1-cue(seconds,10.3,3.7));
+  const room=Math.min(1,Math.max(0,(canvas.width/canvas.height-.9)*1.5));
+  $("scenery").style.transform="scale("+(1+push*room)+")";
   light.draw(state,seconds,age);
   const [start,words]=captions.findLast(([t])=>t<=seconds);
   if($("caption").textContent!==words) $("caption").textContent=words;
-  $("caption").style.opacity=String(reduced.matches || !start ? 1 : Math.min(1,(seconds-start)*5));
+  $("caption").style.opacity=String(reduced.matches || !start ? 1 : cue(seconds,start,.3));
   $("time").style.transform="scaleX("+seconds/15+")";
 }
 function resize(){
   const dpr=Math.min(2,devicePixelRatio,1920/canvas.clientWidth,1440/canvas.clientHeight);
   canvas.width=Math.max(1,Math.round(canvas.clientWidth*dpr));
   canvas.height=Math.max(1,Math.round(canvas.clientHeight*dpr));
+  // Keep the plate on the stone floor and clear of the apprentices in portrait.
+  const plate=Math.min(45,55*canvas.width/canvas.height);
+  $("prop").style.height=plate+"%";
+  $("prop").style.top=(78.5-.462*plate)+"%";
   paint();
 }
 function syncAudio(){
