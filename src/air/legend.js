@@ -1,12 +1,12 @@
+import {drawSchool} from "./forms.js";
 // A fictional hilltop school. Geometry and motion are generated here, without
 // image assets or a network request. Coordinates use a 1000-unit stage height.
-const {PI, sin, cos, max, min, sqrt, hypot, exp} = Math;
+const {PI, sin, cos, max, min, sqrt, exp} = Math;
 const tau = 2 * PI;
 const lerp = (a,b,u) => a+(b-a)*u;
 const ease = x => (x=min(1,max(0,x)), x*x*(3-2*x));
 const bell = x => exp(-x*x);
 const ink = "#090f18";
-const rim = "#ffc979";
 function brush(c) {
   return (d,fill,edge,width=1)=>{
     const p = new Path2D(d);
@@ -190,143 +190,53 @@ function landscape(c,w) {
   wash([0,"#04091047"],[.18,"#00000000"],[.74,"#00000000"],[1,"#060a11b8"]);
 }
 
-// A short form in two passes. Set the palm by reach, solve the two-bone
-// elbow in local space. Weight transfers across two grounded feet before
-// the hand arrives, and the free hems follow with a phase delay.
-function form(c,t) {
-  const path=brush(c);
-  const press=(time,at,span)=>ease((time-at+span)/span)*(1-ease((time-at-.35)/1.17));
-  const reach=u=>.69*press(u,5.2,.9)+press(u,9.5,.54);
-  const push=reach(t),weight=reach(t+.18),cloth=reach(t-.13),
-        draw=bell((t-4.25)/.55)+bell((t-8.86)/.54),
-        settle=ease((t-1)/2.8)*(1-ease((t-11.6)/2.3)),
-        lift=ease((t-1.4)/2.3)*(1-ease((t-11.15)/2.4)),
-        breath=sin(t*1.75),wind=sin(t*2.7)+.4*sin(t*4.65),
-        lean=.025+.17*weight-.052*draw,
-        shift=weight*47-draw*13,
-        open=101,
-        hipY=-197+settle*26+weight*23+breath*1.6,
-        hipX=shift-8-29*(1-settle), front=open+8-98*(1-settle), back=-open,
-        step=sin(PI*settle)*13;
-  const edge="#b88b58",lit="#ffe4a3",mid="#222b39",backlit="#6f6150";
-  disc(c,0,0,open*1.36,"#050c16ab",6);
-  // Loose trousers, lower legs and slippers in fixed contact with the stone.
-  function leg(side,foot,high) {
-    const x=hipX+side*21,y=hipY-1,h=-high;
-    const knee=side<0 ? lerp(foot,x,.49)+6 : foot+18-31*settle+34*weight;
-    const ky=lerp(y,h,.44)-16*weight;
-    const ankle=foot-5;
-    const fabric=shade(c.createLinearGradient(knee-41,0,knee+28,0),
-      [0,"#080f19"],[.5,"#171e2a"],[1,"#0b121d"]);
-    path(`M${x-32} ${y-12} Q${knee-44} ${ky-23} ${knee-30} ${ky+15}
-      L${ankle-18} ${h-45} l5 9 -1 7 6 3 -1 17 23 0 -3 -18 7 -8 -1 -5
-      Q${knee+33} ${ky+16} ${knee+29} ${ky-5} Q${knee+22} ${ky-32} ${x+22} ${y-21}Z`,fabric);
-    if(side<0) {
-      path(`M${ankle-16} ${h-42} Q${knee-42} ${ky-43} ${x} ${y-8}
-        L${x+20} ${y} Q${knee+34} ${ky+21} ${ankle+15} ${h-27}Z`,fabric);
-    }
-    path(`M${knee-2} ${ky}Q${ankle} ${h-27} ${ankle-16} ${h-49} Q${knee-2} ${ky+24} ${knee-2} ${ky}`,mid);
-    path(`M${knee+17} ${ky-21} Q${knee+42} ${ky-10} ${ankle+15} ${h-39}`,null,side>0?edge:backlit,1.5);
-    c.save();c.translate(ankle,h);
-    path("M-9 -30 L10 -28 L11 -11 Q20 -9 31 -8 Q40 -11 41 -5 L38 -1 Q3 1 -14 -1 Q-17 -10 -10 -15Z",ink);
-    path("M-9 -15L7 -22M-10 -24L9 -26M-8 -19L9 -28",null,"#676451",1.2);
-    path("M-14 -3Q5 -1 28 -3Q40 -3 40 -6",null,edge,1.6);
-    c.restore();
+// The paper lanterns and silk threads move at different rates. Keep them
+// beyond the students' silhouettes, even in a portrait frame.
+function lantern(c,w,t,right) {
+  c.save();
+  const unit=min(1,w/1310), path=brush(c);
+  c.translate(right?w:0,0); c.scale(right?-unit:unit,unit);
+  path("M0 0H295Q158 18 96 52L0 167Z","#070d16");
+  path("M0 144Q111 27 272 2M0 121Q81 42 166 21",null,"#846141",2);
+  path("M6 82V23H95L63 43H31V60Z","#624539");
+  c.translate(121,23);
+  c.rotate(.047*sin(1.66*t+(right?1.3:0))+.022*sin(.86*t));
+  const low=right?201:223;
+  path("M0 0V"+low,null,"#291f1e",3);
+  c.translate(0,low);
+  haze(c,0,0,147,154,"#f98d3b82");
+  const body=shade(c.createRadialGradient(-5,1,3,0,0,51),[0,"#fff9bd"],[.52,"#ffb74e"],[.8,"#ca4821"],[1,"#652417"]);
+  disc(c,0,0,38,body,51);
+  for(let y=-39;y<=40;y+=8){
+    const r=38*sqrt(1-(y/51)**2);
+    path("M"+(-r)+" "+y+"q"+r+" 5 "+r*2+" 0",null,"#56160973",1.35);
   }
-  leg(-1,back,0);leg(1,front,step);
-  c.save();c.translate(hipX,hipY);c.rotate(lean);
-  function arm(far) {
-    const sx=far?19:-18, sy=far?-134:-130;
-    const wx=far?65+15*lift-push+12*draw:12+45*lift-30*draw+108*push;
-    const wy=far?10-164*lift+97*push-13*draw:24-115*lift+21*draw-36*push;
-    const dx=wx-sx,dy=wy-sy,span=max(1,hypot(dx,dy));
-    const offset=sqrt(max(0,94**2-(span/2)**2));
-    const ex=(sx+wx)/2-(dy/span)*offset,ey=(sy+wy)/2+(dx/span)*offset;
-    const a=Math.atan2(ey-sy,ex-sx), b=Math.atan2(wy-ey,wx-ex);
-    const cuffX=wx-17*cos(b),cuffY=wy-17*sin(b);
-    const fold=far?14:18+8*push;
-    const sleeve=shade(c.createLinearGradient(sx,sy-22,ex,ey+51),
-      [0,far?"#181f2b":"#363a41"],[.38,far?"#0b121e":"#192333"],[1,"#090f19"]);
-    const topX=ex+sin(a)*24,topY=ey-cos(a)*24;
-    const cx=cuffX+sin(b)*22,cy=cuffY-cos(b)*22;
-    const u=cuffX-sin(b)*27,v=cuffY+cos(b)*27+fold;
-    // The sleeve hangs below the elbow even as the forearm raises.
-    if (far) {
-      c.save();c.translate(sx,sy);c.rotate(a);
-      path("M-11 -17Q23 -35 91 -23Q122 3 82 33L-16 25Z",sleeve);
-      path("M-11 -17Q23 -35 91 -23",null,edge,1.6);
-      c.restore();
-      c.save();c.translate(wx,wy);c.rotate(b);
-      path("M-16 -22 Q-61 -25 -84 -30 Q-119 -26 -115 9Q-118 29 -76 25L-16 20Z","#101624");
-      path("M-16 20 Q-78 31 -101 20 M-19 -22L-58 -25",null,edge,1.1);
-      path("M-18 -22L-14 21L-25 22L-28 -22Z","#564230",edge,1.3);
-      c.restore();
-    } else {
-      path(`M${sx-24} ${sy-9} Q${sx-7} ${sy-32} ${sx+23} ${sy-19}
-        Q${topX-8} ${topY+3} ${topX} ${topY}
-        Q${cx-13} ${cy-3} ${cx} ${cy}
-        Q${wx} ${wy+6} ${u} ${v}
-        L${u-9} ${v-2}
-        Q${ex+4} ${ey+40+fold} ${ex-31} ${ey+33}
-        Q${sx-37} ${sy+51} ${sx-24} ${sy-9}Z`,sleeve);
-      path(`M${sx-23} ${sy-11} Q${sx-3} ${sy-35} ${sx+23} ${sy-19}
-        Q${topX-6} ${topY+2} ${topX} ${topY}
-        Q${cx-13} ${cy-3} ${cx} ${cy}`,null,far?edge:rim,1.55);
-      path(`M${cx} ${cy}Q${wx} ${wy+6} ${u} ${v}L${u-7} ${v-3}Q${wx-9} ${wy} ${cx-6} ${cy+2}`,"#5b4733",edge,1.1);
-      path(`M${sx-20} ${sy+1} Q${ex-6} ${ey+30} ${ex+6} ${ey+9}
-        Q${ex-16} ${ey+60} ${sx-20} ${sy+1}`,"#0d1522");
-      path(`M${ex-20} ${ey+23} Q${u-2} ${v-22} ${cx-8} ${cy+4}
-        Q${u-6} ${v-4} ${ex-20} ${ey+23}`,mid);
-      path(`M${sx-19} ${sy-6} Q${ex-18} ${ey+3} ${ex} ${ey-6}`,null,"#58524b",1.1);
-    }
-    // Bracer and an open palm with separately silhouetted fingers.
-    c.save();c.translate(wx,wy);c.rotate(b);
-    path("M-21 -10L2 -7L3 7L-22 10Z","#2b2828");
-    path("M-21 -10L2 -7M-6 -8L-8 7M-13 -8L-16 7",null,edge,1.35);
-    c.rotate(1.71-b-lift*(far?2.94:2.47)-push*(far?-1.48:.65));
-    path("M-6 -5 Q0 -9 6 -9L14 -10L27 -13Q32 -12 30 -10L18 -6L38 -7Q42 -6 40 -4L22 -2L42 -2Q46 -1 43 1L22 2L38 4Q42 6 38 7L20 6L10 9Q6 12 13 17Q13 21 7 18L-2 10L-6 5Z","#18191d");
-    path("M-2 -6 Q7 -11 14 -10 L28 -13 M20 -6L38 -7 M20 -2L42 -2L44 0M10 10Q11 14 13 17",null,lit,1.35);
-    c.restore();
-    const handX=wx+27*cos(1.71-lift*2.47-push*.65), handY=wy+27*sin(1.71-lift*2.47-push*.65);
-    return [hipX+handX*cos(lean)-handY*sin(lean),hipY+handY*cos(lean)+handX*sin(lean)];
+  for(const y of [-48,47]){
+    c.fillStyle="#221819"; c.fillRect(-20,y-5,40,10);
+    c.fillStyle="#d3944e"; c.fillRect(-19,y-2,38,1.7);
   }
-  arm(true);
-  // Sash tails, back panel, robe and lapels.
-  const trail=-118-59*cloth+8*wind;
-  path(`M-27 -15 Q-83 ${wind*5} ${trail-32} ${-3+wind*9} Q-91 ${23+wind*6} -21 0Z`,"#863e29");
-  path(`M-19 -14 Q-105 21 ${trail-9} ${55+wind*9} Q-97 46 -29 1Z`,"#66362a");
-  path(`M-36 -37 Q-73 30 ${trail} ${62+wind*4} Q-93 96 -42 96 L-12 111 L18 65 L44 83 L65 66 L75 75 L106 63 Q50 28 32 -34Z`,ink);
-  path(`M-44 -14Q-68 39 ${trail+10} 65 L-92 71 Q-58 55 -44 -14 M-27 -25L-71 81 L-44 89 L-14 12 M11 -7Q9 51 -9 91 Q20 60 19 2 M25 -17L69 61 L93 62 Q53 30 25 -17`,mid);
-  path(`M${trail} ${62+wind*4} Q-91 96 -42 96 L-12 111 M75 75 L106 63 L74 42`,null,backlit,1.8);
-  path("M-18 -161 Q-63 -144 -50 -98 L-42 -62 L-50 -40 L-39 -29 Q-50 -13 -45 -9 L33 -20 L43 -33 L37 -43 Q56 -103 32 -143 L13 -161Z","#141e2c");
-  path("M-27 -151Q-65 -137 -46 -91 L-40 -69 Q-36 -119 -27 -151 M-39 -23L28 -50 Q6 -47 -45 -38 M-35 -70Q-3 -54 25 -52 Q-5 -65 -35 -70",mid);
-  path("M10 -160Q27 -126 31 -85Q42 -119 26 -153Z","#a38357");
-  path("M-20 -164 Q23 -132 38 -82 L22 -103 Q-18 -143 -33 -148Z","#826243");
-  path("M-31 -149 Q9 -125 36 -84 M11 -159 Q26 -139 31 -101 M32 -143 Q53 -109 38 -46",null,rim,1.8);
-  path("M-47 -34 Q11 -26 39 -42 L42 -19 Q13 -3 -45 -12Z","#6d3122");
-  path("M-45 -31 Q7 -21 39 -39 M-45 -13 Q11 -3 42 -20",null,"#d28c49",1.7);
-  path("M-29 -35L-15 -30L-19 -11L-36 -14Z","#9b693d");
-  // Profile, pinned hair and wind-blown tie.
-  c.save();c.translate(1,-181);c.rotate(-lean*.74+.035*draw-.035*push);
-  path("M-18 4 L-18 27 L13 38 L10 20 L22 20 Q26 18 24 11 L26 8 L24 6 L27 4 L26 1 L31 -1 L24 -10 L25 -14 L22 -28 Q12 -45 -12 -35 Q-38 -24 -18 4Z","#191c22");
-  path("M9 21 L-1 12 L-12 27 L8 34Z","#0c111b");
-  path("M19 -29 Q24 -26 25 -14 L24 -10 L31 -1 L26 1 L27 4 L24 6 L26 8 L24 11 Q26 18 22 20 L11 20 L13 34",null,lit,1.3);
-  path("M24 -14 L12 -11 L21 -10 M25 -7L18 -6 L23 -4","#967452");
-  path("M-16 -32 Q-34 -56 -46 -36 Q-56 -17 -27 -18 L-26 -6Q-29 -26 -16 -32Z",ink);
-  path("M-23 -22Q-25 -44 -45 -36 M-37 -19L-23 -36",null,edge,1.8);
-  path(`M-29 -28Q-63 ${-31+wind*8} -112 ${-13-wind*9}Q-77 ${-20+wind*6} -67 -16Q-52 -21 -27 -23Z`,"#67331f");
-  path(`M-30 -28Q-88 ${-4-wind*9} -99 ${16+wind*7}`,null,"#281d1e",3);
-  path("M23 -27 Q15 -35 6 -20 L0 -10 L-7 -9 L-15 9 L-18 17 Q-29 0 -28 -12 Q-28 -37 -5 -41 Q12 -43 23 -27Z",ink);
-  path("M-25 -22 Q-6 -50 21 -30 M-22 -17 Q-2 -39 14 -32",null,"#74614b",1.5);
-  path("M-6 -7 Q-13 -14 -13 -3 Q-11 6 -7 4",null,backlit,1.4);
-  path("M15 -30Q31 -27 30 -12 Q27 -23 15 -24",ink);
+  c.translate(0,51);c.rotate(.12*sin(1.74*t+.65));
+  path("M0 0V19",null,"#b38555",2.5);
+  disc(c,0,15,5,"#f7b552");
+  path("M-3 20L-6 59L-2 51L-2 60L5 58L3 20Z","#a4331a");
+  path("M0 22L1 56",null,"#f57938",1.5);
   c.restore();
-  const tip=arm(false);
-  c.restore();
-  return tip;
 }
 
-function gust(c,x,y,wick,t,strong) {
+function reflection(c,w,t,strength){
+  c.save();
+  c.globalAlpha=min(1,max(0,strength));
+  c.translate(w*.7,780);
+  haze(c,0,0,228,47,"#ffb04d77");
+  for(let i=0;i<50;i++){
+    const y=i*1.23, shimmer=sin(.8*t+i*5);
+    c.fillStyle=i%3?"#ffc87a48":"#ffc06520";
+    c.fillRect(54*sin(i*2.3)-15+shimmer*2,y,16+11*shimmer,1.15);
+  }
+  c.restore();
+}
+
+function gust(c,x,y,wick,wickY,t,strong) {
   const u=strong?(t-9.29)/1.02:(t-4.95)/1.22;
   if(u<=0 || u>=1 || wick<=x)return;
   const start=ease((u-.23)/.77),end=ease(min(1,u/.52));
@@ -336,7 +246,7 @@ function gust(c,x,y,wick,t,strong) {
   for(let k=0;k<5;k++){
     const point = p => [
       lerp(x,wick,p),
-      lerp(y,577,p)+sin(PI*p)*(22*sin(p*4.5-u*6+k*.55)-9+9*k) + (k-2)*3
+      lerp(y,wickY,p)+sin(PI*p)*(22*sin(p*4.5-u*6+k*.55)-9+9*k) + (k-2)*3
     ];
     const [a,b]=point(start);
     c.beginPath();c.moveTo(a,b);
@@ -360,7 +270,7 @@ export function createLegend(canvas) {
   const c=canvas.getContext("2d");
   const painting=canvas.ownerDocument.createElement("canvas");
   let width=0,height=0;
-  return function draw(seconds,reduced=false){
+  return function draw(seconds,reduced=false,strength=1){
     if(!canvas.width || !canvas.height)return;
     const t=reduced?5.2:Math.max(0,Math.min(15,Number.isFinite(seconds)?seconds:0));
     const w=1000*canvas.width/canvas.height;
@@ -383,15 +293,14 @@ export function createLegend(canvas) {
       const v=t*.135+.85*i;
       haze(c,w*(.14*i+.13*sin(v)),525+132*sin(v*.35+16*i),310,34,"#c0d6e511");
     }
-    // The silhouette stays readable in portrait without crossing the flame.
-    const size=min(1.13,w*.00134);
-    const x=w*lerp(.26,.30,ease((w-660)/320));
-    c.save();c.translate(x,781);c.scale(size,size);
-    const [tx,ty]=form(c,t);
-    c.restore();
+    lantern(c,w,t,false);
+    lantern(c,w,t,true);
+    reflection(c,w,t,strength);
+    const [palmX,palmY]=drawSchool(c,w,t);
     if(!reduced) {
-      gust(c,x+tx*size,781+ty*size,w*.7,t,false);
-      gust(c,x+tx*size,781+ty*size,w*.7,t,true);
+      const wickY=785-.462*min(450,w*.55);
+      gust(c,palmX,palmY,w*.7,wickY,t,false);
+      gust(c,palmX,palmY,w*.7,wickY,t,true);
     }
     // Wind lifts the dust near the hand. No incremental state, so scrubbing
     // backward or jumping to a cue produces exactly the same frame.

@@ -98,6 +98,7 @@
   <ellipse id="reflection" cx="240" cy="409" rx="232" ry="64" fill="url(#aura)" opacity=".7"/>
   <ellipse id="halo" cx="238" cy="168" rx="216" ry="170" fill="url(#aura)"/>
   <ellipse cx="240" cy="418" rx="147" ry="23" fill="url(#contact)"/>
+  <g id="fallback">
   <g id="saucer">
     <path fill="url(#metal)" d="M145 407H335L331 416C326 437 162 438 149 416Z"/>
     <ellipse cx="240" cy="407" rx="97" ry="21" fill="#130d0a"/>
@@ -138,6 +139,13 @@
     <path d="M240 235Q245 235 253 234" stroke="#c07920" stroke-width="2" stroke-linecap="round" opacity=".55"/>
   </g>
 
+  <path d="M240 235Q242 224 239 217L238 211" stroke="#291716" fill="none" stroke-width="4.6" stroke-linecap="round"/>
+  <path d="M239 234Q241 222 237 212" stroke="#90532e" fill="none" stroke-width="1"/>
+  </g>
+  <g id="plates" visibility="hidden">
+    <image id="moonlit" width="480" height="480"/>
+    <image id="candlelit" width="480" height="480"/>
+  </g>
   <g id="fire" transform="translate(238 220)">
     <path id="edge" fill="url(#tongue)" filter="url(#bloom)" opacity=".95"/>
     <g filter="url(#soft)">
@@ -147,8 +155,6 @@
       <path id="foot" fill="url(#base-fire)"/>
     </g>
   </g>
-  <path d="M240 235Q242 224 239 217L238 211" stroke="#291716" fill="none" stroke-width="4.6" stroke-linecap="round"/>
-  <path d="M239 234Q241 222 237 212" stroke="#90532e" fill="none" stroke-width="1"/>
   <circle id="coal" fill="url(#soot)" cx="238" cy="211" r="9"/>
   <g fill="url(#smoke)" id="vapour" opacity="0">
     <path id="strand" filter="url(#soft)"/>

@@ -1,34 +1,17 @@
 // Visual simulation only. No strike detector, sports score or force estimate.
-// x,y are fractions of a video dimension, z is optional world depth.
-const seen = p => Number.isFinite(p?.visibility) && p.visibility >= .65 &&
-  Number.isFinite(p.x) && p.x >= 0 && p.x <= 1 &&
-  Number.isFinite(p.y) && p.y >= 0 && p.y <= 1;
-
-function wrists(frame, aspect) {
-  const image = frame.landmarks, world = frame.worldLandmarks;
-  const a = image?.[11], b = image?.[12];
-  if (!seen(a) || !seen(b) || !Number.isFinite(aspect) || aspect <= 0) return null;
-  // Shoulder widths projected into the image. Translation and uniform camera
-  // scale cancel. A very small/edge-on baseline amplifies noise.
-  const width = Math.hypot(a.x-b.x,(a.y-b.y)/aspect);
-  if (width < .08 || Math.abs(b.x-a.x) < .8*width) return null;
-  const left = world?.[11], right = world?.[12];
-  const span = Math.hypot(left?.x-right?.x,left?.y-right?.y,left?.z-right?.z);
-  return [11,12].map(i => {
-    const s = image[i], w = image[i+4];
-    if (!seen(w)) return null;
-    const depth = (world?.[i]?.z-world?.[i+4]?.z)/span;
-    const z = span > .12 && Number.isFinite(depth) && Math.abs(depth)<3 ? depth : null;
-    return {x:(s.x-w.x)/width,y:(w.y-s.y)/aspect/width,z,width};
-  });
-}
+import {wrists,ambiguousTurn} from "./body.js";
 
 // Dimensionless artistic gains, not distances in metres.
 export const distances = {near:1, middle:.8, far:.56};
 const freshMs = 180;
 
 function segment(a,b,dt,prior,side,gain) {
-  if (!a || !b) return null;
+  // Never compare two different coordinate frames across a dropout.
+  if (!a || !b || a.basis!==b.basis || a.sign!==b.sign || (a.z===null)!==(b.z===null)) return null;
+  // A forearm cannot change length during a step. Reject gross tracking
+  // jumps when both elbow observations are available, never require an elbow.
+  if (a.forearm!=null && b.forearm!=null &&
+      Math.abs(a.forearm-b.forearm)>.4*Math.max(a.forearm,b.forearm)) return null;
   const x=b.x-a.x, y=(b.y-a.y)*.55;
   // Depth contributes only when the wrist comes forward relative to the
   // shoulder. A pure retraction cannot extinguish the candle.
@@ -95,13 +78,15 @@ export class AirFlow {
     this.newest = t;
     const gap = t-this.last?.t;
     const gain = distances[distance];
-    this.segments = points && gap<=freshMs && Number.isFinite(gain)
+    this.segments = points && gap<=freshMs && Number.isFinite(gain) &&
+      !ambiguousTurn(this.last.points,points)
       ? points.map((p,i)=>segment(this.last.points[i],p,gap/1000,this.segments[i],i ? 1 : -1,gain))
       : [];
     this.last = points ? {t,points} : null;
     // Two hands cannot be added together to produce an extinction.
     const best = this.segments.filter(s=>s?.visible).sort((a,b)=>Number(b.out)-Number(a.out)||b.flow-a.flow)[0];
-    this.latest = best ? {flow:best.flow,direction:best.direction,out:best.out,at:now} : null;
+    this.latest = best ? {flow:best.flow,direction:best.direction,out:best.out,at:now,
+      travel:best.travel,duration:best.duration} : null;
     if (best && (best.flow>=this.peak || now-this.peakAt>1800)) {
       this.peak=best.flow;
       this.peakAt=now;
@@ -112,38 +97,62 @@ export class AirFlow {
   }
 }
 
-// Integrate only the visible flame between observations. A render tick can
-// never create a new gust, extend a gesture or cause extinction.
+// The flame is a damped oscillator. Solve each constant load interval exactly.
+// The wind envelope is tied to the observation clock, never to render ticks.
+const damping=12.8, stiffness=400, omega=Math.sqrt(stiffness-damping**2);
+const falloff=age=>Math.exp(-Math.max(0,age-80)/110);
 export class AirCandle {
   constructor() { this.reset(); }
-  reset() {
+  reset(heat=1) {
     this.tilt=0;
     this.velocity=0;
+    this.heat=heat;
     this.at=null;
     this.outAt=null;
     this.direction=0;
   }
-  update(now, gust) {
-    if (this.outAt===null && gust?.out && now>=gust.at && now-gust.at<=freshMs) {
+  integrate(ms,flow,direction) {
+    if (ms<=0) return;
+    const dt=ms/1000;
+    const target=direction*Math.tanh(flow*2.25);
+    const x=this.tilt-target, v=this.velocity;
+    const decay=Math.exp(-damping*dt), c=Math.cos(omega*dt), s=Math.sin(omega*dt)/omega;
+    this.tilt=target+decay*(x*c+(v+damping*x)*s);
+    this.velocity=decay*(v*c-(stiffness*x+damping*v)*s);
+    // Normalized glow reservoir, not a temperature. Sustained airflow cools
+    // the wick more than a short pulse. A sheltered flame recovers slowly.
+    const equilibrium=1-.82*flow*flow;
+    const tau=equilibrium<this.heat ? 115 : 370;
+    this.heat=equilibrium+(this.heat-equilibrium)*Math.exp(-ms/tau);
+  }
+  update(now,gust) {
+    const age=now-gust?.at;
+    if (this.outAt===null && gust?.out && age>=0 && age<=freshMs) {
       this.outAt=now;
       this.direction=gust.direction;
     }
-    if (this.outAt!==null) return {extinguished:true,tilt:this.direction,instability:0,flow:0};
-    const age = now-gust?.at;
-    const flow = age>=0 && age<=freshMs ? gust.flow*Math.exp(-Math.max(0,age-80)/110) : 0;
-    const target = flow ? gust.direction*Math.tanh(flow*2.25) : 0;
-    const dt = Math.max(0,Math.min(.15,(now-(this.at??now))/1000));
+    if (this.outAt!==null) return {extinguished:true,tilt:this.direction,instability:0,flow:0,
+      heat:this.heat*Math.exp(-(now-this.outAt)/850)};
+    let from=this.at??now;
     this.at=now;
-    const steps=Math.max(1,Math.ceil(dt*120)), h=dt/steps;
-    for (let i=0;i<steps;i++) {
-      this.velocity+=(20*20*(target-this.tilt)-2*.64*20*this.velocity)*h;
-      this.tilt+=this.velocity*h;
+    if (gust && age>=0 && from<gust.at+freshMs) {
+      this.integrate(gust.at-from,0,0);
+      from=Math.max(from,gust.at);
+      // Hold 80 ms, then use ten fixed 10 ms loads through the freshness
+      // limit, splitting the last one if a new observation arrives early.
+      for(let end=80;end<=freshMs && from<now;end+=10) {
+        const until=Math.min(now,gust.at+end);
+        if(until<=from) continue;
+        this.integrate(until-from,gust.flow*falloff(end-5),gust.direction);
+        from=until;
+      }
     }
-    return {extinguished:false,tilt:Math.max(-1,Math.min(1,this.tilt)),
+    this.integrate(now-from,0,0);
+    const flow=age>=0 && age<=freshMs ? gust.flow*falloff(age) : 0;
+    return {extinguished:false,tilt:Math.max(-1,Math.min(1,this.tilt)),heat:this.heat,
       instability:Math.min(1,flow+.014*Math.abs(this.velocity)),flow};
   }
 }
-
 // Same path, different traversal time. Used for camera-free comparisons only.
 export function demoFrame(index,steps,timestampMs) {
   const landmarks=[];

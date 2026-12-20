@@ -42,3 +42,9 @@ See `docs/STAGE11_PRIVATE_RUNTIME.md`.
 
 ## V4 studio
 The optional 3D view uses the existing Three.js 0.186.1 renderer. The built application ships the exact MIT text from the locked npm package in `third-party/THREE-MIT.txt` and the existing adaptive render budget notice in `third-party/web-ar-hand-tracking-MIT.txt`. The lightweight candle is original CSS. V4 adds no third-party model, font, image, CDN or runtime dependency.
+
+## Courtyard short
+- Anime.js 4.5.0, MIT, https://github.com/juliangarnier/anime. Only its
+  easing function is used in the short. See `third-party/ANIME-MIT.txt`.
+- Canvas figures, scenery, music, flame paths and Blender candle renders
+  are original project assets. No remote models, video or fonts are loaded.

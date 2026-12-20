@@ -164,3 +164,38 @@ test("reduced motion starts paused and opt-in sound can be muted",async({page})=
   await page.click("#join");
   await expect(page.locator("html")).toHaveAttribute("lang","uz");
 });
+
+test("peak analysis distinguishes demonstration from input and lasts until the next attempt",async({page})=>{
+  await page.clock.install({time:new Date("2026-01-01T00:00:00Z")});
+  await page.clock.pauseAt(new Date("2026-01-01T00:01:00Z"));
+  await page.goto("/air/?lang=ru");
+  const press=selector=>page.locator(selector).evaluate(node=>node.click());
+  await expect(page.locator("#fallback")).toHaveAttribute("display","none");
+  await press("#observations summary");
+  await press("#slow");
+  await page.clock.runFor(1200);
+  await expect(page.locator("#observation-source")).toHaveText("Демо · Плавный");
+  await expect(page.locator("#motion-time")).toHaveText("600 мс");
+  await expect(page.locator("#motion-speed")).toHaveText("1,09");
+  await expect(page.locator("#motion-delay")).toHaveText("71 мс");
+  await press("#fast");
+  await page.clock.runFor(800);
+  await expect(page.locator("#candlelit")).toHaveAttribute("opacity","0.00");
+  await expect(page.locator("#motion-delay")).toHaveText("54 мс");
+  await page.clock.runFor(3500);
+  await expect(page.locator("#observation-source")).toHaveText("Демо · Быстрый");
+  await expect(page.locator("#candlelit")).not.toHaveAttribute("opacity","0.00");
+  await press("input[value=near]");
+  await expect(page.locator("#motion-time")).toHaveText("—");
+  expect(await page.evaluate(()=>localStorage.length)).toBe(0);
+});
+
+test("the vector fallback survives a missing wax render and the flame still responds",async({page})=>{
+  await page.route(/wax-dark.*webp/,route=>route.abort());
+  await page.goto("/air/?lang=uz");
+  await expect(page.locator("#plates")).toHaveAttribute("visibility","hidden");
+  await expect(page.locator("#fallback")).toBeVisible();
+  await page.click("#fast");
+  await expect(page.locator("#effect")).toHaveAttribute("data-state","out");
+  await expect(page.locator("#fallback")).toBeVisible();
+});

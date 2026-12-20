@@ -488,7 +488,8 @@ export class CandleRenderer {
     this.flameUniforms.uTilt.value = approachVisual(this.flameUniforms.uTilt.value, finiteClamp(this.state.tilt, -1, 1) * 0.82, 17, dt);
     this.flameUniforms.uInstability.value = approachVisual(this.flameUniforms.uInstability.value, finiteClamp(this.state.instability, 0, 1), 12, dt);
     this.flameUniforms.uImpact.value = approachVisual(this.flameUniforms.uImpact.value, this.impactLife, 16, dt);
-    const aliveTarget = this.state.extinguished ? 0 : 1;
+    const ignition = finiteClamp(this.state.ignition ?? 1, 0, 1);
+    const aliveTarget = this.state.extinguished ? 0 : ignition;
     const aliveNext = approachVisual(this.flameUniforms.uAlive.value, aliveTarget, this.state.extinguished ? 14 : 9, dt);
     this.flameUniforms.uAlive.value = Math.abs(aliveNext - aliveTarget) < 0.004 ? aliveTarget : aliveNext;
 
@@ -497,7 +498,8 @@ export class CandleRenderer {
     const flicker = 0.93 + 0.055 * Math.sin(elapsed * 12.7) + 0.025 * Math.sin(elapsed * 8.1);
     const tilt = this.flameUniforms.uTilt.value;
     const instability = this.flameUniforms.uInstability.value;
-    const brightness = alive * (1 - 0.24 * instability);
+    const glow = finiteClamp(this.state.heat ?? 1, 0, 1);
+    const brightness = alive * (1 - 0.24 * instability) * (0.58 + 0.42 * glow);
     this.flameGroup.visible = alive > 0.004;
     this.flameLight.intensity = 5.2 * flicker * brightness;
     this.flameLight.position.x = 0.16 * tilt + Math.sin(elapsed * 7.1) * 0.022;
