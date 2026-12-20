@@ -5,6 +5,21 @@ import {wrists,ambiguousTurn} from "./body.js";
 export const distances = {near:1, middle:.8, far:.56};
 const freshMs = 180;
 
+// At sparse cadence the next frame may arrive too late for confirmation.
+// A measured lateral wrist step can start a small lean if its elbow also
+// moves and the image agrees. Reject tracking jumps and inconsistent spans.
+// This branch never extends a segment, fills a gap or authorises extinction.
+function supportedSweep(a,b,x,dt) {
+  if (dt<.07 || !Number.isFinite(a.elbowX) || !Number.isFinite(b.elbowX)) return false;
+  if (Math.min(a.forearm,b.forearm)<.2 || Math.max(a.forearm,b.forearm)>1.5) return false;
+  const width=Math.min(a.width,b.width);
+  if (Math.abs(x)<Math.max(.15,.024/width)) return false;
+  const elbowRatio=(b.elbowX-a.elbowX)/x;
+  const imageShift=(b.imageX-a.imageX)*Math.sign(x)*width;
+  return elbowRatio>=.2 && elbowRatio<=1.2 && imageShift>=.024 &&
+    Math.abs(a.forearm-b.forearm)<=.1*Math.max(a.forearm,b.forearm);
+}
+
 function segment(a,b,dt,prior,side,gain) {
   // Never compare two different coordinate frames across a dropout.
   if (!a || !b || a.basis!==b.basis || a.sign!==b.sign || (a.z===null)!==(b.z===null)) return null;
@@ -43,7 +58,8 @@ function segment(a,b,dt,prior,side,gain) {
   const depth=forward>=3 && origin.z!==null && b.z-origin.z>=.4;
   const visible=!!continuation && (lateral || depth);
   const out=visible && duration>=.12 && travel>=.5 && flow>=.5;
-  return {x,y,z,step,direction,travel,duration,flow,out,visible,origin,forward};
+  const preview=!prior && Math.abs(x)>=Math.max(Math.abs(y),z) && supportedSweep(a,b,x,dt);
+  return {x,y,z,step,direction,travel,duration,flow,out,visible,origin,forward,preview};
 }
 
 export class AirFlow {
@@ -84,7 +100,13 @@ export class AirFlow {
       : [];
     this.last = points ? {t,points} : null;
     // Two hands cannot be added together to produce an extinction.
-    const best = this.segments.filter(s=>s?.visible).sort((a,b)=>Number(b.out)-Number(a.out)||b.flow-a.flow)[0];
+    let best=null, cue=null;
+    for (const s of this.segments) {
+      if (s?.visible && (!best || s.out>best.out || (s.out===best.out && s.flow>best.flow))) best=s;
+      if (s?.preview && (!cue || s.flow>cue.flow)) cue=s;
+    }
+    // Keep the full segment untouched for subsequent temporal confirmation.
+    if (!best && cue) best={...cue,flow:Math.min(.14,cue.flow),out:false};
     this.latest = best ? {flow:best.flow,direction:best.direction,out:best.out,at:now,
       travel:best.travel,duration:best.duration} : null;
     if (best && (best.flow>=this.peak || now-this.peakAt>1800)) {

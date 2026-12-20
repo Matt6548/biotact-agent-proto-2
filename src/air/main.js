@@ -1,6 +1,7 @@
 import "./air.css";
 import { t } from "./words.js";
 import { AirFlow, demoFrame } from "./flow.js";
+import { smallInFrame } from "./body.js";
 import { Wick } from "./wick.js";
 import { lightScene } from "./light.js";
 import { PoseTracker } from "../vision/pose-tracker.js";
@@ -18,6 +19,43 @@ let distance=document.querySelector("[name=distance]:checked").value;
 let tracker=null, renderer=null, demo=null;
 let gapWarningUntil=0, pointerId=null, lastPointer=-Infinity;
 let received=null, lastDraw=-Infinity, lastRead=-Infinity, lastMotion=-Infinity;
+
+// A ring means a fresh, usable wrist, never a score. Use the detector's
+// visibility decision and expire at frame time, including inference latency.
+const markers=$("wrists");
+let firstReply=null, markerDeadline=-Infinity;
+function clearMarkers() {
+  markerDeadline=-Infinity;
+  markers.hidden=true;
+  for(const ring of markers.children){
+    ring.hidden=true;
+    ring.removeAttribute("style");
+    ring.removeAttribute("data-supported");
+  }
+}
+function sizeMarkers() {
+  if(!tracker || !video.videoWidth || !video.videoHeight)return;
+  const scale=Math.min(video.clientWidth/video.videoWidth,video.clientHeight/video.videoHeight);
+  markers.style.width=video.videoWidth*scale+"px";
+  markers.style.height=video.videoHeight*scale+"px";
+}
+new ResizeObserver(sizeMarkers).observe(video);
+video.addEventListener("resize",sizeMarkers);
+function markWrists(frame) {
+  const points=flow.last?.points;
+  if(!points?.some(Boolean)) { clearMarkers(); return; }
+  markerDeadline=frame.timestampMs+180;
+  markers.hidden=false;
+  for(const [side,point] of points.entries()) {
+    const ring=markers.children[side];
+    ring.hidden=!point;
+    if(!point)continue;
+    const wrist=frame.landmarks[15+side];
+    ring.style.left=100*(1-wrist.x)+"%";
+    ring.style.top=100*wrist.y+"%";
+    ring.toggleAttribute("data-supported",point.forearm!=null);
+  }
+}
 
 function hint(key) {
   $("hint").hidden=!key;
@@ -62,6 +100,7 @@ function reset(keepReading=false) {
   demo=null;
   pointerId=null;
   gapWarningUntil=0;
+  clearMarkers();
   flow.reset();
   candle.reset(performance.now());
   renderer?.reset();
@@ -76,10 +115,17 @@ function sample(frame,now,aspect) {
   transmit(now);
   if (tracker) {
     if (status==="gap") gapWarningUntil=now+900;
+    firstReply??=now;
+    markWrists(frame);
     const fps=frame.diagnostics?.videoFps;
-    const slow=Number.isFinite(fps) && fps<20;
-    if (status!=="ready") hint(status);
+    // fps counts the previous second of real worker replies. Do not
+    // diagnose low throughput during the first partial window.
+    const slow=(Number.isFinite(fps) && fps>0 && fps<20) ||
+      (now-firstReply>=1000 && frame.fps<20);
+    if (status==="shoulders" && smallInFrame(frame,aspect)) hint("closer");
+    else if (status!=="ready") hint(status);
     else if (now<gapWarningUntil) hint("gap");
+    else if (slow && !flow.last?.points.some(p=>p?.forearm!=null)) hint("elbow");
     else hint(slow?"sparse":"ready");
   }
 }
@@ -88,7 +134,7 @@ function stop(reason) {
   const old=tracker;
   tracker=null; // old stream events and asynchronous permission replies are now inert
   old?.stop();
-  received=null;
+  received=firstReply=null;
   lastRead=-Infinity;
   set("video-rate","—");
   set("pose-rate","—");
@@ -220,6 +266,7 @@ if (!portable) $("scene").onclick=async()=>{
 function tick() {
   requestAnimationFrame(tick);
   const now=performance.now();
+  if (!markers.hidden && now>markerDeadline) clearMarkers();
   if (document.hidden || now-lastDraw<32) return;
   lastDraw=now;
   if (tracker && received!==null && now-received>1000) {
@@ -228,7 +275,7 @@ function tick() {
     hint("stalled");
     set("video-rate","—");
     set("pose-rate",0);
-    received=null;
+    received=firstReply=null;
   }
   if (demo) {
     // Ten distinct synthetic observations per second. Identical path in both demos.
@@ -244,6 +291,7 @@ function tick() {
   const age=state.extinguished?(now-candle.outAt)/1000:0;
   if (renderer) renderer.setState(state);
   else light.draw(state,reduced.matches?0:now/1000,age);
+  // The last flare and smoke belong to the extinguished state, even while fading.
   const effect=state.extinguished?"out":Math.abs(state.tilt)>.05 || now-lastMotion<300?"sway":"still";
   if ($("effect").dataset.state!==effect) {
     $("effect").dataset.state=effect;

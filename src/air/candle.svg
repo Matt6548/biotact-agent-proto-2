@@ -70,15 +70,27 @@
       <stop offset="1" stop-color="#3252e8" stop-opacity=".15"/>
     </linearGradient>
     <linearGradient id="hot" x2="0" y2="1">
-      <stop stop-color="#ffe44a" stop-opacity=".25"/><stop offset=".24" stop-color="#fff687"/>
-      <stop offset=".47" stop-color="#fffed2"/><stop offset=".8" stop-color="#ffffec"/>
+      <stop stop-color="#ffb236" stop-opacity=".18"/><stop offset=".24" stop-color="#ffdc6b"/>
+      <stop offset=".47" stop-color="#fff8bb"/><stop offset=".8" stop-color="#ffffec"/>
       <stop offset="1" stop-color="#fcf3eb" stop-opacity="0"/>
     </linearGradient>
-    <linearGradient id="base-fire" x2="0" y2="1">
-      <stop stop-color="#c28742" stop-opacity="0"/><stop offset=".36" stop-color="#ab6433" stop-opacity=".63"/>
-      <stop offset=".62" stop-color="#3c2746" stop-opacity=".9"/><stop offset=".82" stop-color="#262354" stop-opacity=".84"/>
-      <stop offset=".96" stop-color="#456aff" stop-opacity=".7"/><stop offset="1" stop-color="#738dff" stop-opacity="0"/>
+    <linearGradient id="incandescence" x2="0" y2="1">
+      <stop stop-color="#fff4b0" stop-opacity=".27"/><stop offset=".23" stop-color="#fffee5"/>
+      <stop offset=".58" stop-color="#fffff6"/><stop offset="1" stop-color="#fffcca" stop-opacity=".55"/>
     </linearGradient>
+    <linearGradient id="base-fire" x2="0" y2="1">
+      <stop stop-color="#c28742" stop-opacity="0"/><stop offset=".32" stop-color="#cd8843" stop-opacity=".34"/>
+      <stop offset=".6" stop-color="#452e42" stop-opacity=".86"/><stop offset=".78" stop-color="#262443" stop-opacity=".91"/>
+      <stop offset=".92" stop-color="#4467e1" stop-opacity=".84"/><stop offset="1" stop-color="#9dc6ff" stop-opacity=".08"/>
+    </linearGradient>
+    <radialGradient id="wax-spill">
+      <stop stop-color="#ffef9e"/><stop offset=".37" stop-color="#ffc04b" stop-opacity=".72"/>
+      <stop offset=".71" stop-color="#ff941b" stop-opacity=".29"/><stop offset="1" stop-color="#ff741b" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="mirror">
+      <stop stop-color="#ffffec"/><stop offset=".36" stop-color="#fffac1" stop-opacity=".88"/>
+      <stop offset="1" stop-color="#ffdf6f" stop-opacity="0"/>
+    </radialGradient>
     <radialGradient id="soot">
       <stop stop-color="#ffed8c"/><stop offset=".22" stop-color="#ff5a14"/>
       <stop offset=".46" stop-color="#f13305" stop-opacity=".32"/><stop offset="1" stop-color="#da150a" stop-opacity="0"/>
@@ -146,16 +158,23 @@
     <image id="moonlit" width="480" height="480"/>
     <image id="candlelit" width="480" height="480"/>
   </g>
+  <!-- Keep these reflections in the same projection on both wax plates. -->
+  <ellipse id="spill" cx="240" cy="243" rx="61" ry="56" fill="url(#wax-spill)"/>
+  <ellipse id="pool" cx="239" cy="236" rx="15" ry="5.4" fill="url(#mirror)"/>
   <g id="fire" transform="translate(238 220)">
     <path id="edge" fill="url(#tongue)" filter="url(#bloom)" opacity=".95"/>
     <g filter="url(#soft)">
       <path id="outer" fill="url(#tongue)"/>
       <path id="inner" fill="url(#hot)"/>
-      <path id="heart" fill="#fffef6"/>
+      <path id="heart" fill="url(#incandescence)"/>
       <path id="foot" fill="url(#base-fire)"/>
     </g>
   </g>
-  <circle id="coal" fill="url(#soot)" cx="238" cy="211" r="9"/>
+  <g id="coal">
+    <path d="M239.5 219L238 211" stroke="#452018" stroke-width="3.2" stroke-linecap="round"/>
+    <circle fill="url(#soot)" cx="238" cy="211" r="10"/>
+    <path d="M238 211L238.6 213" stroke="#ffdf7c" stroke-width="1.5" stroke-linecap="round"/>
+  </g>
   <g fill="url(#smoke)" id="vapour" opacity="0">
     <path id="strand" filter="url(#soft)"/>
     <path id="ribbon" opacity=".49" filter="url(#soft)"/>

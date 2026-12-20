@@ -119,3 +119,8 @@ body[data-focus]{overflow:hidden}
 #observations p{margin:0;font-size:13px}
 #observations+.note{margin-top:8px}
 #observations[open]+.note{border-top:none;padding-top:4px}
+
+/* Mirror the two samples once, in the same contain rectangle as the video. */
+#wrists{position:absolute;inset:0;margin:auto;pointer-events:none}
+#wrists i{position:absolute;width:18px;height:18px;transform:translate(-50%,-50%);border-radius:50%;border:2px solid #ffe1a3;box-shadow:0 0 0 2px #271606a1,inset 0 0 0 2px #271606a1}
+#wrists i[data-supported]{background:#ffbc5366}
