@@ -488,3 +488,116 @@ test("Rain direct link, reduced motion and a missing backdrop leave practice usa
   await expect(page.locator("#effect")).toHaveAttribute("data-state","sway");
   await expect(page.locator("#peak")).toHaveText("24");
 });
+
+test("Air keeps observing wrists during smoke without carrying a gesture through relight",async({page})=>{
+  await page.addInitScript(()=>{
+    window.Worker=class {
+      postMessage({type,bitmap}) {
+        bitmap?.close();
+        if (type!=="init")return;
+        window.packet=(t,x,right=false,delay=15)=>{
+          const landmarks=[];
+          landmarks[11]={x:.64,y:.39,visibility:1};
+          landmarks[12]={x:.36,y:.39,visibility:1};
+          if(x!==null)landmarks[right?16:15]={x,y:.39+.3*.28*16/9,visibility:.65};
+          this.onmessage({data:{type:"result",landmarks,timestampMs:t-delay}});
+        };
+        this.onmessage({data:{type:"ready",delegate:"CPU"}});
+      }
+      terminate(){window.ended=true;}
+    };
+  });
+  await page.setViewportSize({width:360,height:740});
+  await page.goto("/air/?scene=rain&lang=ru");
+  await expect(page.locator("#still-link")).toHaveText("Мера · 11 с");
+  await page.click("#camera");
+  await page.waitForFunction(()=>!!window.packet);
+  await page.evaluate(()=>{
+    const clock=performance.now.bind(performance),end=clock();
+    try{
+      for(let i=0;i<=16;i++){
+        const t=end-1600+i*100;
+        performance.now=()=>t;
+        window.packet(t,.70-.28*(1-Math.cos(Math.PI*Math.max(0,i-12)/4))/2);
+      }
+    }finally{performance.now=clock;}
+  });
+  await expect(page.locator("#effect")).toHaveAttribute("data-state","out");
+  const peak=await page.locator("#peak").textContent();
+  // Test a freshly visible opposite hand while the wick is out.
+  const rings=await page.evaluate(()=>{
+    window.packet(performance.now(),.32,true);
+    return Array.from(document.querySelectorAll("#wrists i"),r=>r.hidden);
+  });
+  expect(rings).toEqual([true,false]);
+  await expect(page.locator("#hint")).toContainText("Огонь скоро вернётся");
+  await expect(page.locator("#peak")).toHaveText(peak);
+  await page.evaluate(()=>{
+    document.getElementById("relight").click();
+    window.packet(performance.now(),.68,true,100);
+  });
+  await expect(page.locator("#effect")).toHaveAttribute("data-state","still");
+  await expect(page.locator("#peak")).toHaveText("0");
+  await page.click("#camera");
+  await expect(page.locator("#signal")).toBeHidden();
+  expect(await page.evaluate(()=>[window.ended,document.querySelector("#usable").textContent,
+    document.querySelector("#p95").textContent,localStorage.length])).toEqual([true,"—","—",0]);
+});
+
+test("Air distinguishes replies from usable wrists, expires a stall and resets on stop",async({page})=>{
+  await page.addInitScript(()=>{
+    window.Worker=class{
+      postMessage({type,bitmap}){
+        bitmap?.close();
+        if(type!=="init")return;
+        window.signalBatch=()=>{
+          const clock=performance.now.bind(performance),end=clock();
+          try{
+            for(let i=0;i<=20;i++){
+              const landmarks=[];
+              landmarks[11]={x:.64,y:.39,visibility:1};
+              landmarks[12]={x:.36,y:.39,visibility:1};
+              landmarks[15]={x:.69,y:.48,visibility:i>15?.65:.64};
+              landmarks[16]={x:.32,y:.48,visibility:i>18?.99:.2};
+              const now=end-1000+50*i;
+              performance.now=()=>now;
+              this.onmessage({data:{type:"result",timestampMs:now-29,landmarks}});
+            }
+          }finally{performance.now=clock;}
+        };
+        this.onmessage({data:{type:"ready",delegate:"CPU"}});
+      }
+      terminate(){}
+    };
+  });
+  await page.goto("/air/?lang=en");
+  await expect(page.locator("#signal")).toBeHidden();
+  await page.click("#camera");
+  await page.waitForFunction(()=>!!window.signalBatch);
+  await page.locator("#signal summary").click();
+  const observed=await page.evaluate(()=>{
+    window.signalBatch();
+    return ["pose-rate","usable","left-rate","right-rate","p95","hint"].map(id=>document.getElementById(id).textContent);
+  });
+  expect(observed.slice(0,5)).toEqual(["20","5 / 20","5 / 20","2 / 20","29 ms"]);
+  expect(observed[5]).toContain("dropping out");
+  await expect(page.locator("#pose-rate")).toHaveText("0");
+  await expect(page.locator("#p95")).toHaveText("—");
+  await expect(page.locator("#usable")).toHaveText("—");
+  await page.click("#camera");
+  await expect(page.locator("#signal")).not.toHaveAttribute("open","");
+});
+
+test("a half-speed film cannot replay a pending demo into free practice",async({page})=>{
+  await page.goto("/air/?lang=uz");
+  await expect(page.locator("#still-link")).toHaveText("Me’yor · 11 s");
+  await page.evaluate(()=>{
+    for(const id of ["fast","film","half"])document.getElementById(id).click();
+  });
+  await page.waitForFunction(()=>document.querySelector("#take").currentTime>3.52);
+  await page.click("#return");
+  await expect(page.locator("#monsoon")).toBeVisible();
+  await expect(page.locator("#source")).toHaveText("Kamerasiz");
+  await expect(page.locator("#effect")).toHaveAttribute("data-state","still");
+  await expect(page.locator("#peak")).toHaveText("0");
+});

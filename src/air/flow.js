@@ -3,7 +3,7 @@ import {wrists,ambiguousTurn} from "./body.js";
 
 // Dimensionless artistic gains, not distances in metres.
 export const distances = {near:1, middle:.8, far:.56};
-const freshMs = 180;
+export const freshMs = 180;
 
 // At sparse cadence the next frame may arrive too late for confirmation.
 // A measured lateral wrist step can start a small lean if its elbow also

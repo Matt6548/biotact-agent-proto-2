@@ -43,7 +43,7 @@
     <section class="panel">
       <div id="intro">
         <button type="button" id="film" aria-haspopup="dialog"><span class="triangle"></span><span data-t="film"></span></button>
-        <a id="still-link" href="/still/"><span class="triangle"></span><span data-t="still"></span></a>
+        <a id="still-link" href="/still/"><span class="triangle"></span><span data-t="poise"></span></a>
         <a id="ink-link" href="/ink/"><span class="triangle"></span><span data-t="ink"></span></a>
         <a id="legend-link" href="/legend/"><span class="triangle"></span><span data-t="legend"></span></a>
         <h1 data-t="title"></h1>
@@ -55,6 +55,15 @@
         <div id="wrists" aria-hidden="true" hidden><i hidden></i><i hidden></i></div>
         <div class="rate"><span data-t="video"></span> <b id="video-rate">—</b> · Pose <b id="pose-rate">—</b> <span data-t="hz"></span></div>
       </div>
+      <details id="signal" hidden>
+        <summary><span data-t="signal"></span> <b id="usable">—</b></summary>
+        <dl>
+          <dt data-t="left"></dt><dd id="left-rate">—</dd>
+          <dt data-t="right"></dt><dd id="right-rate">—</dd>
+          <dt data-t="latency"></dt><dd id="p95">—</dd>
+        </dl>
+        <p data-t="window"></p>
+      </details>
       <p id="hint" role="status" hidden></p>
       <button id="camera" type="button" class="primary"></button>
       <p class="local" data-t="privacy"></p>

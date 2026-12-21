@@ -1,8 +1,9 @@
 import "./air.css";
 import backdrop from "./monsoon.webp";
 import { t } from "./words.js";
-import { AirFlow, demoFrame } from "./flow.js";
-import { smallInFrame } from "./body.js";
+import { AirFlow, demoFrame, freshMs } from "./flow.js";
+import {HandSignal} from "./signal.js";
+import { smallInFrame, wrists } from "./body.js";
 import { Wick } from "./wick.js";
 import { lightScene } from "./light.js";
 import { PoseTracker } from "../vision/pose-tracker.js";
@@ -14,7 +15,8 @@ const set=(id,message)=>{
 const video=document.querySelector("#preview video");
 const light=lightScene($("light"));
 const reduced=matchMedia("(prefers-reduced-motion: reduce)");
-const flow=new AirFlow(), candle=new Wick();
+const flow=new AirFlow(), candle=new Wick(), signal=new HandSignal();
+let lastSignal=-Infinity,weak=false,relitAt=-Infinity;
 const meter=$("meter").firstElementChild;
 let distance=document.querySelector("[name=distance]:checked").value;
 let tracker=null, renderer=null, demo=null;
@@ -42,10 +44,9 @@ function sizeMarkers() {
 }
 new ResizeObserver(sizeMarkers).observe(video);
 video.addEventListener("resize",sizeMarkers);
-function markWrists(frame) {
-  const points=flow.last?.points;
+function markWrists(frame,points) {
   if(!points?.some(Boolean)) { clearMarkers(); return; }
-  markerDeadline=frame.timestampMs+180;
+  markerDeadline=frame.timestampMs+freshMs;
   markers.hidden=false;
   for(const [side,point] of points.entries()) {
     const ring=markers.children[side];
@@ -74,7 +75,7 @@ function source() {
   $("focus-tip").hidden=active;
   $("input-tip").hidden=active;
   if (active) pointerId=null;
-  $("preview").hidden=!active;
+  $("signal").hidden=$("preview").hidden=!active;
   set("camera",t(active?"disable":"enable"));
   set("source",active?t("live"):demo?t("demo")+" · "+t(demo.key):t("idle"));
   for(const key of ["slow","fast"]) $(key).setAttribute("aria-pressed",String(demo?.key===key));
@@ -105,40 +106,83 @@ function reset(keepReading=false) {
   gapWarningUntil=0;
   clearMarkers();
   flow.reset();
-  candle.reset(performance.now());
+  const now=performance.now();
+  if(tracker && candle.outAt!==null){
+    relitAt=now;
+    hint(null);
+  }
+  candle.reset(now);
   renderer?.reset();
   lastMotion=-Infinity;
   lastDraw=-Infinity;
   source();
 }
 
+function showSignal(now) {
+  // Readiness is not a reply. Start throttling only after a complete window.
+  if(signal.start===null || now-signal.start<1000)return;
+  const stats=signal.read(now);
+  lastSignal=now;
+  weak=!!stats && stats.replies>0 && stats.usable*2<stats.replies;
+  $("signal").toggleAttribute("data-weak",weak);
+  const count=n=>stats?.replies?n+" / "+stats.replies:"—";
+  if(stats && stats.replies)set("pose-rate",stats.replies);
+  set("usable",count(stats?.usable));
+  set("left-rate",count(stats?.left));
+  set("right-rate",count(stats?.right));
+  set("p95",stats?.p95==null?"—":Math.ceil(stats.p95)+" "+t("ms"));
+}
+function clearSignal(){
+  signal.reset();
+  weak=false;
+  $("signal").removeAttribute("data-weak");
+  for(const id of ["usable","left-rate","right-rate","p95"])set(id,"—");
+  lastSignal=-Infinity;
+}
 function sample(frame,now,aspect) {
-  if (candle.outAt!==null) return;
-  const status=flow.sample(frame,now,aspect,distance);
-  transmit(now);
-  if (tracker) {
-    if (status==="gap") gapWarningUntil=now+900;
-    firstReply??=now;
-    markWrists(frame);
-    const fps=frame.diagnostics?.videoFps;
-    // fps counts the previous second of real worker replies. Do not
-    // diagnose low throughput during the first partial window.
-    const slow=(Number.isFinite(fps) && fps>0 && fps<20) ||
-      (now-firstReply>=1000 && frame.fps<20);
-    if (status==="shoulders" && smallInFrame(frame,aspect)) hint("closer");
-    else if (status!=="ready") hint(status);
-    else if (now<gapWarningUntil) hint("gap");
-    else if (slow && !flow.last?.points.some(p=>p?.forearm!=null)) hint("elbow");
-    else hint(slow?"sparse":"ready");
+  if(!tracker){
+    if(candle.outAt===null){
+      flow.sample(frame,now,aspect,distance);
+      transmit(now);
+    }
+    return;
   }
+  // Keep tracking alive through smoke, but never let a gesture during
+  // extinction reach the flame or become the first sample after relight.
+  const points=wrists(frame,aspect);
+  const fresh=signal.add(frame.timestampMs,now,points);
+  if(now-lastSignal>=250)showSignal(now);
+  firstReply??=now;
+  markWrists(frame,fresh?points:null);
+  if(candle.outAt!==null){
+    hint("cooling");
+    return;
+  }
+  // A response in flight at relight still describes the previous candle.
+  if(frame.timestampMs<=relitAt)return;
+  const status=flow.observe(points,fresh?frame.timestampMs:NaN,now,distance);
+  transmit(now);
+  if (status==="gap") gapWarningUntil=now+900;
+  const fps=frame.diagnostics?.videoFps;
+  const slow=(Number.isFinite(fps) && fps>0 && fps<20) ||
+    (now-firstReply>=1000 && frame.fps<20);
+  if (status==="shoulders" && smallInFrame(frame,aspect)) hint("closer");
+  else if (status!=="ready") hint(status);
+  else if (now<gapWarningUntil) hint("gap");
+  else if (weak) hint("weak");
+  else if (slow && !points.some(p=>p?.forearm!=null)) hint("elbow");
+  else hint(slow?"sparse":"ready");
 }
 
 function stop(reason) {
   const old=tracker;
+  relitAt=-Infinity;
   tracker=null; // old stream events and asynchronous permission replies are now inert
   old?.stop();
   received=firstReply=null;
   lastRead=-Infinity;
+  clearSignal();
+  $("signal").open=false;
   set("video-rate","—");
   set("pose-rate","—");
   if (focused) focusStage(false);
@@ -163,7 +207,7 @@ async function start() {
       received=frame.receivedAtMs;
       if (received-lastRead>=250) {
         set("video-rate",frame.diagnostics.videoFps??"—");
-        set("pose-rate",frame.fps);
+        if(firstReply===null||received-firstReply<1000)set("pose-rate",frame.fps);
         lastRead=received;
       }
       sample(frame,received,video.videoWidth/video.videoHeight);
@@ -306,7 +350,9 @@ function tick() {
   if (!markers.hidden && now>markerDeadline) clearMarkers();
   if (document.hidden || $("cinema").open || now-lastDraw<32) return;
   lastDraw=now;
+  if(tracker && firstReply!==null && now-lastSignal>=250)showSignal(now);
   if (tracker && received!==null && now-received>1000) {
+    clearSignal();
     flow.reset();
     describe();
     hint("stalled");
@@ -341,10 +387,10 @@ function tick() {
 }
 document.addEventListener("visibilitychange",()=>{
   if (document.hidden) stop();
-  renderer?.setActive(!document.hidden);
+  renderer?.setActive(!document.hidden && !$("cinema").open);
 });
 window.addEventListener("pagehide",()=>{stop();renderer?.setActive(false);});
-window.addEventListener("pageshow",()=>renderer?.setActive(!document.hidden));
+window.addEventListener("pageshow",()=>renderer?.setActive(!document.hidden && !$("cinema").open));
 reset();
 tick();
 
@@ -361,6 +407,8 @@ function playTake(slow) {
 }
 function cinema(auto) {
   if(tracker||screen.open)return;
+  if(demo)reset();
+  renderer?.setActive(false);
   screen.showModal();
   if(!clip.hasAttribute("src")){
     clip.poster=clip.dataset.poster;
@@ -378,7 +426,10 @@ $("return").onclick=()=>{
 };
 clip.addEventListener("click",()=>{if(!clip.controls)playTake(false);});
 clip.addEventListener("error",()=>{$("film-error").hidden=false;});
-screen.addEventListener("close",()=>clip.pause());
+screen.addEventListener("close",()=>{
+  clip.pause();
+  renderer?.setActive(!document.hidden && !$("cinema").open);
+});
 document.addEventListener("visibilitychange",()=>{if(document.hidden)clip.pause();});
 window.addEventListener("pagehide",()=>clip.pause());
 if(params.get("film")==="1"||document.body.hasAttribute("data-rain"))cinema(false);
