@@ -18,9 +18,11 @@
   <main>
     <section class="stage">
       <div id="light"></div><div id="webgl" hidden></div>
+      <canvas id="monsoon" aria-hidden="true" hidden></canvas>
       <div class="top">
         <span id="source"></span>
         <div class="modes">
+          <button type="button" id="rain" aria-pressed="false" data-t="rain"></button>
           <button type="button" id="scene" aria-pressed="false">3D</button>
           <button type="button" id="focus" aria-pressed="false" data-t="focus"></button>
         </div>
@@ -40,6 +42,7 @@
     </section>
     <section class="panel">
       <div id="intro">
+        <button type="button" id="film" aria-haspopup="dialog"><span class="triangle"></span><span data-t="film"></span></button>
         <a id="still-link" href="/still/"><span class="triangle"></span><span data-t="still"></span></a>
         <a id="ink-link" href="/ink/"><span class="triangle"></span><span data-t="ink"></span></a>
         <a id="legend-link" href="/legend/"><span class="triangle"></span><span data-t="legend"></span></a>
@@ -84,6 +87,16 @@
       <p class="note"><span data-t="kicker"></span> · <span data-t="note"></span></p>
     </section>
   </main>
+  <dialog id="cinema" aria-labelledby="after">
+    <div class="filmbar"><strong id="after" data-t="film"></strong><button type="button" id="return" data-t="return"></button></div>
+    <video id="take" playsinline preload="metadata" data-poster="/air/after-rain.webp" data-src="/air/after-rain.webm" aria-describedby="synopsis"></video>
+    <p id="film-error" role="status" data-t="unavailable" hidden></p>
+    <div class="filmbar">
+      <button type="button" id="full" data-t="full" autofocus></button>
+      <button type="button" id="half" data-t="half"></button>
+    </div>
+    <p id="synopsis" data-t="synopsis"></p>
+  </dialog>
   <script type="module" src="/src/air/main.js"></script>
 </body>
 </html>

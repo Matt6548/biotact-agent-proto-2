@@ -447,3 +447,44 @@ test("Poise shows both passes, slow return and practice without camera",async({p
   await expect(page.locator("#story")).toHaveAttribute("href","/ink/?lang=en");
   await page.click("#story");await expect(page.locator("html")).toHaveAttribute("lang","en");
 });
+
+test("After the rain stays separate from practice and pauses on exit",async({page})=>{
+  const assets=[];
+  page.on("request",r=>assets.push(r.url()));
+  await page.setViewportSize({width:320,height:640});
+  await page.goto("/air/?lang=uz");
+  expect(assets.filter(x=>/after-rain|monsoon/.test(x))).toEqual([]);
+  await page.click("#rain");
+  await expect(page.locator("#monsoon")).toBeVisible();
+  expect(assets.some(x=>x.includes("after-rain"))).toBe(false);
+  await page.click("#film");
+  await expect(page.locator("#cinema")).toBeVisible();
+  await page.click("#half");
+  await page.waitForFunction(()=>document.querySelector("#take").currentTime>3.06);
+  expect(await page.locator("#take").evaluate(v=>[v.playbackRate,v.muted])).toEqual([.5,true]);
+  await page.click("#return");
+  await expect(page.locator("#cinema")).toBeHidden();
+  await expect(page.locator("#take")).toHaveJSProperty("paused",true);
+  expect(await page.evaluate(()=>[document.documentElement.lang,document.documentElement.scrollWidth,
+    document.querySelector("#preview video").srcObject,localStorage.length])).toEqual(["uz",320,null,0]);
+  await page.click("#fast");
+  await expect(page.locator("#effect")).toHaveAttribute("data-state","out");
+  await page.click("#rain");
+  await expect(page.locator("#light")).toBeVisible();
+  await expect(page.locator("#effect")).toHaveAttribute("data-state","out");
+  await page.click("#relight");
+  await expect(page.locator("#effect")).toHaveAttribute("data-state","still");
+});
+
+test("Rain direct link, reduced motion and a missing backdrop leave practice usable",async({page})=>{
+  await page.emulateMedia({reducedMotion:"reduce"});
+  await page.route("**/*monsoon*.webp",route=>route.abort());
+  await page.goto("/air/?scene=rain&film=1&lang=en");
+  await expect(page.locator("#take")).toHaveJSProperty("paused",true);
+  await expect(page.locator("#rain")).toBeDisabled();
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#light")).toBeVisible();
+  await page.click("#slow");
+  await expect(page.locator("#effect")).toHaveAttribute("data-state","sway");
+  await expect(page.locator("#peak")).toHaveText("24");
+});

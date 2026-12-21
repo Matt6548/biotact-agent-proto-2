@@ -1,4 +1,5 @@
 import "./air.css";
+import backdrop from "./monsoon.webp";
 import { t } from "./words.js";
 import { AirFlow, demoFrame } from "./flow.js";
 import { smallInFrame } from "./body.js";
@@ -10,7 +11,7 @@ const $=id=>document.getElementById(id);
 const set=(id,message)=>{
   if ($(id).textContent!==String(message)) $(id).textContent=message;
 };
-const video=document.querySelector("video");
+const video=document.querySelector("#preview video");
 const light=lightScene($("light"));
 const reduced=matchMedia("(prefers-reduced-motion: reduce)");
 const flow=new AirFlow(), candle=new Wick();
@@ -233,14 +234,22 @@ stage.addEventListener("pointerdown",e=>{
 stage.addEventListener("pointermove",movePointer);
 stage.addEventListener("lostpointercapture",e=>{if (pointerId===e.pointerId) pointerId=null;});
 
+let rain=null, loading=false;
+function showRain(on) {
+  $("monsoon").hidden=!on;
+  $("rain").setAttribute("aria-pressed",String(on));
+  $("light").hidden=on||!!renderer;
+  lastDraw=-Infinity;
+}
 function lightMode() {
+  showRain(false);
   renderer?.dispose();
   renderer=null;
   $("webgl").replaceChildren();
   $("webgl").hidden=true;
   $("light").hidden=false;
   $("scene").setAttribute("aria-pressed","false");
-  set("scene","3D");
+  if (!$("scene").disabled) set("scene","3D");
   lastDraw=-Infinity;
 }
 function noWebGL() {
@@ -249,11 +258,36 @@ function noWebGL() {
   set("scene",t("no3d"));
 }
 $("webgl").addEventListener("webglcontextlost",noWebGL,true);
+$("rain").onclick=async()=>{
+  if(loading)return;
+  if(!$("monsoon").hidden){showRain(false);return;}
+  loading=true;
+  $("rain").setAttribute("aria-busy","true");
+  try {
+    if(!rain){
+      const {rainScene}=await import("./rain.js");
+      rain=await rainScene($("monsoon"),backdrop);
+    }
+    if(renderer)lightMode();
+    showRain(true);
+  } catch {
+    set("rain",t("noRain"));
+    $("rain").disabled=true;
+  } finally {
+    $("rain").removeAttribute("aria-busy");
+    loading=false;
+  }
+};
+const params=new URLSearchParams(location.search);
+if(params.get("scene")==="rain"||document.body.hasAttribute("data-rain"))$("rain").click();
 if (!portable) $("scene").onclick=async()=>{
+  if (loading)return;
   if (renderer) { lightMode(); return; }
+  loading=true;
   $("scene").disabled=true;
   try {
     const {CandleRenderer}=await import("../render/candle-renderer.js");
+    showRain(false);
     $("webgl").hidden=false;
     renderer=new CandleRenderer($("webgl"),{pixelRatio:1.25,active:!document.hidden});
     renderer.setTrackingBudget(!!tracker,"minimum");
@@ -263,13 +297,14 @@ if (!portable) $("scene").onclick=async()=>{
     set("scene",t("light"));
     lastDraw=-Infinity;
   } catch {noWebGL();}
+  finally {loading=false;}
 };
 
 function tick() {
   requestAnimationFrame(tick);
   const now=performance.now();
   if (!markers.hidden && now>markerDeadline) clearMarkers();
-  if (document.hidden || now-lastDraw<32) return;
+  if (document.hidden || $("cinema").open || now-lastDraw<32) return;
   lastDraw=now;
   if (tracker && received!==null && now-received>1000) {
     flow.reset();
@@ -292,6 +327,7 @@ function tick() {
   if (state.flow>.02) lastMotion=now;
   const age=state.extinguished?(now-candle.outAt)/1000:0;
   if (renderer) renderer.setState(state);
+  else if(rain && !$("monsoon").hidden)rain.draw(state,now/1000,age,!!tracker,reduced.matches);
   else light.draw(state,reduced.matches?0:now/1000,age);
   // The last flare and smoke belong to the extinguished state, even while fading.
   const effect=state.extinguished?"out":Math.abs(state.tilt)>.05 || now-lastMotion<300?"sway":"still";
@@ -311,3 +347,38 @@ window.addEventListener("pagehide",()=>{stop();renderer?.setActive(false);});
 window.addEventListener("pageshow",()=>renderer?.setActive(!document.hidden));
 reset();
 tick();
+
+// A separate player with no access to camera frames, scores or the wick.
+const screen=$("cinema"),clip=$("take");
+function playTake(slow) {
+  clip.controls=true;
+  clip.currentTime=slow?3.04:0;
+  clip.playbackRate=slow ? .5 : 1;
+  clip.muted=slow;
+  clip.play().catch(error=>{
+    if(error.name!=="AbortError")$("film-error").hidden=false;
+  });
+}
+function cinema(auto) {
+  if(tracker||screen.open)return;
+  screen.showModal();
+  if(!clip.hasAttribute("src")){
+    clip.poster=clip.dataset.poster;
+    clip.src=clip.dataset.src;
+  }
+  if(auto&&!reduced.matches)playTake(false);
+}
+$("film").onclick=()=>cinema(true);
+$("full").onclick=()=>playTake(false);
+$("half").onclick=()=>playTake(true);
+$("return").onclick=()=>{
+  screen.close();
+  if($("monsoon").hidden)$("rain").click();
+  stage.scrollIntoView({block:"center"});
+};
+clip.addEventListener("click",()=>{if(!clip.controls)playTake(false);});
+clip.addEventListener("error",()=>{$("film-error").hidden=false;});
+screen.addEventListener("close",()=>clip.pause());
+document.addEventListener("visibilitychange",()=>{if(document.hidden)clip.pause();});
+window.addEventListener("pagehide",()=>clip.pause());
+if(params.get("film")==="1"||document.body.hasAttribute("data-rain"))cinema(false);

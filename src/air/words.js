@@ -2,6 +2,14 @@ import { originalLanguage } from "../original-language.js";
 const lang=originalLanguage();
 const column={ru:0,uz:1,en:2}[lang];
 const words={
+  film:["После дождя · 9 с","Yomg‘irdan so‘ng · 9 s","After the rain · 9 s"],
+  return:["К свече →","Shamga →","To the candle →"],
+  full:["Смотреть со звуком","Ovoz bilan ko‘rish","Play with sound"],
+  half:["Удар · ½×","Zarba · ½×","Strike · ½×"],
+  synopsis:["Короткий фильм. Мастер переносит вес, останавливает кулак перед огоньком и возвращается в стойку. Тренируйся только с виртуальной свечой.","Qisqa film. Usta vaznini oldinga o‘tkazib, mushtini alanga oldida to‘xtatadi va holatiga qaytadi. Faqat virtual sham bilan mashq qiling.","Short film. The master shifts his weight, stops short of the flame and returns to guard. Practise only with the virtual candle."],
+  unavailable:["Не удалось открыть видео. Тренировка доступна.","Video ochilmadi. Mashqni boshlashingiz mumkin.","Video unavailable. You can still practise."],
+  rain:["Дождь","Yomg‘ir","Rain"],
+  noRain:["Сцена недоступна","Sahna ochilmadi","Scene unavailable"],
   analysis:["Разбор взмаха","Harakat tahlili","Sweep details"],
   duration:["Время до пика","Cho‘qqigacha vaqt","Time to peak"],
   travel:["Путь до пика, усл. ед.","Cho‘qqigacha yo‘l, shartli birlik","Path to peak, units"],
