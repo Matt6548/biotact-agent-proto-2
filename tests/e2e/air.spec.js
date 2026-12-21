@@ -601,3 +601,62 @@ test("a half-speed film cannot replay a pending demo into free practice",async({
   await expect(page.locator("#effect")).toHaveAttribute("data-state","still");
   await expect(page.locator("#peak")).toHaveText("0");
 });
+
+test("Air first screen fits the action and keeps the wick fixed while reading details",async({page})=>{
+  for(const [width,height,lang] of [[320,640,"uz"],[360,740,"en"],[390,844,"ru"],[1366,625,"ru"],[1440,900,"ru"]]){
+    await page.setViewportSize({width,height});
+    await page.goto("/air/?scene=rain&lang="+lang);
+    await expect(page.locator("#monsoon")).toBeVisible();
+    const layout=()=>page.evaluate(()=>[".stage","#fast","#camera"].map(s=>{
+      const r=document.querySelector(s).getBoundingClientRect();
+      return [r.width,r.height,r.bottom];
+    }));
+    const before=await layout();
+    expect(before.every(r=>r[2]<=height)).toBe(true);
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(width);
+    await expect(page.locator("#relight")).toBeHidden();
+    await page.locator("#observations summary").evaluate(e=>e.click());
+    expect((await layout())[0]).toEqual(before[0]);
+    await expect(page.locator("#input-tip")).not.toBeEmpty();
+  }
+});
+
+test("Air distinguishes a demo from a player's gentle and fast swipes on the same wick",async({page})=>{
+  await page.setViewportSize({width:390,height:844});
+  await page.clock.install({time:new Date("2026-01-01T00:00:00Z")});
+  await page.clock.pauseAt(new Date("2026-01-01T00:01:00Z"));
+  await page.goto("/air/?lang=ru");
+  const tip=page.locator("#input-tip");
+  const press=selector=>page.locator(selector).evaluate(e=>e.click());
+  await press("#fast");
+  await page.clock.runFor(3700);
+  await expect(tip).toContainText("Демо");
+  const swipe=async (steps,reverse=false)=>{
+    await page.evaluate(()=>{
+      const stage=document.querySelector(".stage");
+      stage.setPointerCapture=()=>{};
+      window.drag=(type,x)=>{
+        const r=stage.getBoundingClientRect();
+        stage.dispatchEvent(new PointerEvent(type,{pointerId:17,isPrimary:true,
+          clientX:r.left+x*r.width,clientY:r.top+.4*r.height,bubbles:true}));
+      };
+    });
+    for(let i=0;i<=steps;i++){
+      if(i)await page.clock.runFor(50);
+      await page.evaluate(([i,x])=>window.drag(i?"pointermove":"pointerdown",x),[i,reverse ? .8-.6*i/steps : .2+.6*i/steps]);
+    }
+    await page.evaluate(()=>window.drag("pointerup",.5));
+    await page.clock.runFor(400);
+  };
+  await swipe(18);
+  await expect(tip).toContainText("качнулось");
+  await expect(page.locator("#relight")).toBeHidden();
+  await swipe(7,true);
+  await expect(tip).toContainText("Оба взмаха");
+  await expect(page.locator("#effect")).toHaveAttribute("data-state","out");
+  await expect(page.locator("#relight")).toBeVisible();
+  await page.clock.runFor(3100);
+  await expect(page.locator("#relight")).toBeHidden();
+  await expect(tip).toContainText("Оба взмаха");
+  expect(await page.evaluate(()=>[localStorage.length,document.querySelector("#preview video").srcObject])).toEqual([0,null]);
+});

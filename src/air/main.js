@@ -4,6 +4,7 @@ import { t } from "./words.js";
 import { AirFlow, demoFrame, freshMs } from "./flow.js";
 import {HandSignal} from "./signal.js";
 import { smallInFrame, wrists } from "./body.js";
+import { SweepCoach } from "./sweep.js";
 import { Wick } from "./wick.js";
 import { lightScene } from "./light.js";
 import { PoseTracker } from "../vision/pose-tracker.js";
@@ -17,6 +18,11 @@ const light=lightScene($("light"));
 const reduced=matchMedia("(prefers-reduced-motion: reduce)");
 const flow=new AirFlow(), candle=new Wick(), signal=new HandSignal();
 let lastSignal=-Infinity,weak=false,relitAt=-Infinity;
+const coach=new SweepCoach();
+function advise(key){
+  set("input-tip",t(key));
+  document.body.toggleAttribute("data-guide",["begin","aim","short","rush"].includes(key));
+}
 const meter=$("meter").firstElementChild;
 let distance=document.querySelector("[name=distance]:checked").value;
 let tracker=null, renderer=null, demo=null;
@@ -69,12 +75,11 @@ function source() {
   document.body.toggleAttribute("data-live",active);
   $("intro").hidden=$("compare").hidden=active;
   $("focus-stop").hidden=!active;
-  $("legend-link").hidden=active;
-  $("ink-link").hidden=active;
-  $("still-link").hidden=active;
+  $("films").hidden=active;
   $("focus-tip").hidden=active;
   $("input-tip").hidden=active;
   if (active) pointerId=null;
+  document.body.toggleAttribute("data-demo",!!demo);
   $("signal").hidden=$("preview").hidden=!active;
   set("camera",t(active?"disable":"enable"));
   set("source",active?t("live"):demo?t("demo")+" · "+t(demo.key):t("idle"));
@@ -97,10 +102,12 @@ function transmit(now) {
   const gust=flow.latest;
   const delay=candle.send(gust,now,distance);
   if (delay!==undefined && now===flow.peakAt) describe(gust,delay);
+  return delay;
 }
 
 function reset(keepReading=false) {
-  if (!keepReading) describe();
+  if (!keepReading){describe();advise("begin");}
+  coach.cancel();
   demo=null;
   pointerId=null;
   gapWarningUntil=0;
@@ -178,6 +185,7 @@ function stop(reason) {
   const old=tracker;
   relitAt=-Infinity;
   tracker=null; // old stream events and asynchronous permission replies are now inert
+  coach.reset();
   old?.stop();
   received=firstReply=null;
   lastRead=-Infinity;
@@ -213,6 +221,7 @@ async function start() {
       sample(frame,received,video.videoWidth/video.videoHeight);
     }
   });
+  coach.reset();
   tracker=current;
   reset();
   try {
@@ -229,6 +238,7 @@ const portable=import.meta.env.MODE==="portable";
 if (!portable) $("camera").onclick=()=>tracker?stop():start();
 $("relight").onclick=()=>reset();
 $("range").onchange=e=>{
+  coach.reset();
   distance=e.target.value;
   reset();
 };
@@ -259,15 +269,24 @@ document.addEventListener("keydown",e=>{
 function movePointer(e) {
   if (e.pointerId!==pointerId || tracker || candle.outAt!==null) return;
   const now=performance.now();
-  if (now-lastPointer<16) return;
-  lastPointer=now;
+  if(now-lastPointer<16)return;
   const r=stage.getBoundingClientRect();
-  flow.pointer((e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height,now,distance);
-  transmit(now);
+  const x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
+  if(lastPointer===-Infinity)coach.begin(x,y,now);
+  else coach.move(x,y);
+  lastPointer=now;
+  flow.pointer(x,y,now,distance);
+  const delay=transmit(now);
+  if(delay!==undefined)coach.sent(now+delay);
 }
 stage.addEventListener("pointerdown",e=>{
   if (tracker || !e.isPrimary || e.button!==0 || e.target.closest("button,a") || candle.outAt!==null) return;
-  if (demo) reset();
+  if (demo)reset();
+  // An unfinished puff belongs to the previous drag, never to a new tap.
+  if(candle.pending.length){advise("wait");return;}
+  if(pointerId!==null)return;
+  hint(null);
+  document.body.removeAttribute("data-guide");
   pointerId=e.pointerId;
   stage.setPointerCapture(pointerId);
   lastPointer=-Infinity;
@@ -276,7 +295,20 @@ stage.addEventListener("pointerdown",e=>{
   movePointer(e);
 });
 stage.addEventListener("pointermove",movePointer);
-stage.addEventListener("lostpointercapture",e=>{if (pointerId===e.pointerId) pointerId=null;});
+stage.addEventListener("pointerup",e=>{
+  if(e.pointerId!==pointerId)return;
+  movePointer(e);
+  pointerId=null;
+  coach.end(performance.now());
+});
+function abortPointer(e){
+  if(e.pointerId!==pointerId)return;
+  pointerId=null;
+  coach.cancel();
+  advise("begin");
+}
+stage.addEventListener("pointercancel",abortPointer);
+stage.addEventListener("lostpointercapture",abortPointer);
 
 let rain=null, loading=false;
 function showRain(on) {
@@ -333,7 +365,7 @@ if (!portable) $("scene").onclick=async()=>{
     const {CandleRenderer}=await import("../render/candle-renderer.js");
     showRain(false);
     $("webgl").hidden=false;
-    renderer=new CandleRenderer($("webgl"),{pixelRatio:1.25,active:!document.hidden});
+    renderer=new CandleRenderer($("webgl"),{pixelRatio:1.25,active:!document.hidden && !$("cinema").open});
     renderer.setTrackingBudget(!!tracker,"minimum");
     $("light").hidden=true;
     $("scene").disabled=false;
@@ -366,10 +398,17 @@ function tick() {
       const time=demo.start+100*demo.index;
       sample(demoFrame(demo.index++,demo.steps,time),time,16/9);
     }
-    if (now-demo.start>demo.steps*100+1550) {demo=null;source();}
+    if (now-demo.start>demo.steps*100+1550) {
+      if(candle.outAt===null)advise(distance==="far"?"distant":"demoLean");
+      demo=null;source();
+    }
   }
   if (candle.outAt!==null && now-candle.outAt>=3000) reset(true);
   const state=candle.draw(now);
+  if(coach.attempt){
+    const advice=coach.read(state,candle.pending.length,distance,now);
+    if(advice)advise(advice);
+  }
   if (state.flow>.02) lastMotion=now;
   const age=state.extinguished?(now-candle.outAt)/1000:0;
   if (renderer) renderer.setState(state);
@@ -380,6 +419,8 @@ function tick() {
   if ($("effect").dataset.state!==effect) {
     $("effect").dataset.state=effect;
     set("effect",t(effect));
+    $("relight").hidden=!state.extinguished;
+    if(state.extinguished && demo)advise("demoOut");
     document.body.toggleAttribute("data-extinguished",state.extinguished);
   }
   meter.style.transform="scaleX("+state.flow.toFixed(3)+")";
@@ -407,7 +448,7 @@ function playTake(slow) {
 }
 function cinema(auto) {
   if(tracker||screen.open)return;
-  if(demo)reset();
+  if(demo || coach.attempt || candle.pending.length)reset();
   renderer?.setActive(false);
   screen.showModal();
   if(!clip.hasAttribute("src")){
