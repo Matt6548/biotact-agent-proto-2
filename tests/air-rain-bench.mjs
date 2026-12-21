@@ -8,7 +8,10 @@ import {tmpdir} from "node:os";
 import {resolve} from "node:path";
 import assert from "node:assert/strict";
 
+// Pass a built checkout and an optional single scene to interleave two versions.
 const root=resolve(process.argv[2]||".");
+const one=process.argv[3];
+if(one)assert.ok(["rain","light"].includes(one));
 const clip=resolve(root,"public/air/after-rain.webm");
 const sha=file=>createHash("sha256").update(readFileSync(file)).digest("hex");
 assert.equal(sha(clip),"cc776ef1e52fed39eba70b574bc63701038efde6c8816f79dae6d2397e724f6f");
@@ -25,7 +28,7 @@ try{
   }}});
   console.log(JSON.stringify({source:sha(fixture),model:sha(resolve(root,"dist/models/pose_landmarker_lite.task")),
     environment:process.version,duration:18,warmup:3}));
-  for(const scene of ["light","rain","rain","light","light","rain"]){
+  for(const scene of one?[one]:["light","rain","rain","light","light","rain"]){
     const browser=await chromium.launch({executablePath:process.env.CANDLE_E2E_CHROMIUM_PATH||undefined,
       args:["--use-fake-device-for-media-stream","--use-fake-ui-for-media-stream",
         "--use-file-for-fake-video-capture="+fixture]});

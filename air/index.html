@@ -19,6 +19,7 @@
     <section class="stage">
       <div id="light"></div><div id="webgl" hidden></div>
       <canvas id="monsoon" aria-hidden="true" hidden></canvas>
+      <div class="lane" aria-hidden="true"><i></i><i></i></div>
       <div class="top">
         <span id="source"></span>
         <div class="modes">
@@ -34,7 +35,7 @@
       <div class="base">
         <div class="reading">
           <strong id="effect" role="status"></strong>
-          <button type="button" id="relight" data-t="relight"></button>
+          <button type="button" id="relight" hidden data-t="relight"></button>
         </div>
         <div id="meter" aria-hidden="true"><i></i></div>
         <div class="scale"><span data-t="meter"></span><span><span data-t="peak"></span> <b id="peak">0</b> / 100</span></div>
@@ -42,19 +43,24 @@
     </section>
     <section class="panel">
       <div id="intro">
-        <button type="button" id="film" aria-haspopup="dialog"><span class="triangle"></span><span data-t="film"></span></button>
-        <a id="still-link" href="/still/"><span class="triangle"></span><span data-t="poise"></span></a>
-        <a id="ink-link" href="/ink/"><span class="triangle"></span><span data-t="ink"></span></a>
-        <a id="legend-link" href="/legend/"><span class="triangle"></span><span data-t="legend"></span></a>
         <h1 data-t="title"></h1>
-        <p id="input-tip" data-t="swipe"></p>
-        <p data-t="instruction"></p>
+        <p id="input-tip" role="status" data-t="swipe"></p>
+      </div>
+      <div id="compare">
+        <h2 data-t="compare"></h2>
+        <div class="demos">
+          <button id="slow" type="button"><span data-t="slow"></span></button>
+          <button id="fast" type="button"><span data-t="fast"></span></button>
+        </div>
       </div>
       <div id="preview" hidden>
         <video playsinline muted></video>
         <div id="wrists" aria-hidden="true" hidden><i hidden></i><i hidden></i></div>
         <div class="rate"><span data-t="video"></span> <b id="video-rate">—</b> · Pose <b id="pose-rate">—</b> <span data-t="hz"></span></div>
       </div>
+      <p id="hint" role="status" hidden></p>
+      <button id="camera" type="button" class="primary"></button>
+      <p class="local" data-t="privacy"></p>
       <details id="signal" hidden>
         <summary><span data-t="signal"></span> <b id="usable">—</b></summary>
         <dl>
@@ -64,9 +70,6 @@
         </dl>
         <p data-t="window"></p>
       </details>
-      <p id="hint" role="status" hidden></p>
-      <button id="camera" type="button" class="primary"></button>
-      <p class="local" data-t="privacy"></p>
       <fieldset id="range">
         <legend data-t="distance"></legend>
         <div class="options">
@@ -75,13 +78,6 @@
           <label><input type="radio" name="distance" value="far"><span data-t="far"></span></label>
         </div>
       </fieldset>
-      <div id="compare">
-        <h2 data-t="compare"></h2>
-        <div class="demos">
-          <button id="slow" data-t="slow" type="button"></button>
-          <button id="fast" data-t="fast" type="button"></button>
-        </div>
-      </div>
       <details id="observations">
         <summary data-t="analysis"></summary>
         <p id="observation-source"></p>
@@ -93,6 +89,12 @@
         </dl>
         <p data-t="scaleInfo"></p>
       </details>
+      <nav id="films">
+        <button type="button" id="film" aria-haspopup="dialog"><span class="triangle"></span><span data-t="film"></span></button>
+        <a id="still-link" href="/still/"><span class="triangle"></span><span data-t="poise"></span></a>
+        <a id="ink-link" href="/ink/"><span class="triangle"></span><span data-t="ink"></span></a>
+        <a id="legend-link" href="/legend/"><span class="triangle"></span><span data-t="legend"></span></a>
+      </nav>
       <p class="note"><span data-t="kicker"></span> · <span data-t="note"></span></p>
     </section>
   </main>

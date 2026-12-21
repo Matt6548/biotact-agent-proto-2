@@ -24,6 +24,7 @@ on:
       - astra/v53-before-contact-20261220
       - astra/v54-stillpoint-20261220
       - astra/v55-rain-20261221
+      - astra/v56-hand-feedback-20261221
 
 permissions:
   contents: read
