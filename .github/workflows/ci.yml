@@ -23,6 +23,7 @@ on:
       - astra/v52-kinetic-school-20261220
       - astra/v53-before-contact-20261220
       - astra/v54-stillpoint-20261220
+      - astra/v55-rain-20261221
 
 permissions:
   contents: read
