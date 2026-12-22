@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#081618">
+  <meta name="description" content="Проведи по огоньку, чтобы наклонить или погасить пламя. Короткая игра без камеры и регистрации.">
+  <meta property="og:title" content="Свеча · Два взмаха">
+  <meta property="og:description" content="Сможешь наклонить пламя и не погасить его? Попробуй прямо в браузере.">
+  <title>Свеча · Два взмаха</title>
+  <link rel="icon" href="./mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <header>
+    <div class="brand"><img width="25" height="32" src="./mark.svg" alt=""><span data-k="name">Свеча</span></div>
+    <div class="langs" role="group" aria-label="Язык · Til · Language"><button lang="ru">RU</button><button lang="uz">UZ</button><button lang="en">EN</button></div>
+    <button id="share"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M5 12H3v9h18v-9h-2"/></svg><span data-k="share"></span></button>
+  </header>
+  <main>
+    <section class="stage" aria-labelledby="label">
+      <canvas id="scene" aria-hidden="true"></canvas>
+      <div id="lane" aria-hidden="true"><i></i><i></i></div>
+      <div id="status"><span id="label" role="status"></span><button id="relight" hidden data-k="relight"></button></div>
+    </section>
+    <section class="panel">
+      <div class="overline" data-k="category"></div>
+      <h1 data-k="title"></h1>
+      <p id="tip" aria-live="polite"></p>
+      <ol>
+        <li id="lean"><span>01</span><b data-k="lean"></b></li>
+        <li id="out"><span>02</span><b data-k="out"></b></li>
+      </ol>
+      <div class="demos">
+        <h2 data-k="examples"></h2>
+        <div class="row"><button id="slow" data-k="slow"></button><button id="fast" data-k="fast"></button></div>
+      </div>
+      <button id="retry" hidden data-k="retry"></button>
+    </section>
+  </main>
+  <footer><span data-k="private"></span><span data-k="safety"></span></footer>
+  <dialog><form method="dialog"><label for="link" data-k="copy"></label><input readonly id="link"><button data-k="close"></button></form></dialog>
+  <noscript>Для игры включите JavaScript. • JavaScript talab qilinadi. • Enable JavaScript to play.</noscript>
+  <script type="module" src="./guest.js"></script>
+</body></html>
