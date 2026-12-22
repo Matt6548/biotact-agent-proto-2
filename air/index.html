@@ -11,6 +11,8 @@
     <a class="brand" id="home" href="/"><i></i><span data-t="brand"></span></a>
     <span class="page" data-t="page"></span>
     <a class="practice" href="/" data-t="practice"></a>
+    <button id="guide" hidden></button>
+    <button id="account" hidden aria-haspopup="dialog"></button>
     <select id="language" aria-label="Язык / Language / Til">
       <option value="ru">RU</option><option value="uz">UZ</option><option value="en">EN</option>
     </select>
@@ -98,6 +100,20 @@
       <p class="note"><span data-t="kicker"></span> · <span data-t="note"></span></p>
     </section>
   </main>
+  <section id="welcome" hidden aria-labelledby="welcome-title">
+    <div id="story-frame">
+      <video id="trailer" playsinline muted preload="none" disablepictureinpicture></video>
+      <button id="replay"></button>
+    </div>
+    <div id="pitch">
+      <div id="genre"></div>
+      <h1 id="welcome-title"></h1>
+      <p id="mission"></p>
+      <p id="how"></p>
+      <button class="primary" id="begin-camera"></button>
+      <p id="local-note"></p>
+    </div>
+  </section>
   <dialog id="cinema" aria-labelledby="after">
     <div class="filmbar"><strong id="after" data-t="film"></strong><button type="button" id="return" data-t="return"></button></div>
     <video id="take" playsinline preload="metadata" data-poster="/air/after-rain.webp" data-src="/air/after-rain.webm" aria-describedby="synopsis"></video>
@@ -107,6 +123,25 @@
       <button type="button" id="half" data-t="half"></button>
     </div>
     <p id="synopsis" data-t="synopsis"></p>
+  </dialog>
+  <dialog id="login" aria-labelledby="auth-title">
+    <button id="dismiss" type="button">×</button>
+    <h2 id="auth-title"></h2>
+    <p id="auth-note"></p>
+    <form id="access">
+      <label id="email-label" for="identity"></label>
+      <input id="identity" type="email" maxlength="254" required autocomplete="email" spellcheck="false" autocapitalize="none" placeholder="name@example.com">
+      <label id="code-label" for="code" hidden></label>
+      <input id="code" required inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" disabled hidden>
+      <button id="confirm" class="primary"></button>
+      <button id="change" type="button" hidden></button>
+    </form>
+    <div id="details" hidden>
+      <p id="elapsed"></p>
+      <button id="erase"></button>
+      <button id="logout"></button>
+    </div>
+    <p id="auth-msg" role="status"></p>
   </dialog>
   <script type="module" src="/src/air/main.js"></script>
 </body>

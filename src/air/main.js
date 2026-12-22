@@ -1,4 +1,5 @@
 import "./air.css";
+import {entrance} from "./entrance.js";
 import backdrop from "./monsoon.webp";
 import { t } from "./words.js";
 import { AirFlow, demoFrame, freshMs } from "./flow.js";
@@ -70,6 +71,7 @@ function hint(key) {
   set("hint",key?t(key):"");
 }
 
+function canRender(){return !document.hidden && !$("cinema").open && $("welcome").hidden && !$("login").open;}
 function source() {
   const active=!!tracker;
   document.body.toggleAttribute("data-live",active);
@@ -82,6 +84,7 @@ function source() {
   document.body.toggleAttribute("data-demo",!!demo);
   $("signal").hidden=$("preview").hidden=!active;
   set("camera",t(active?"disable":"enable"));
+  $("source").hidden=!active&&!demo;
   set("source",active?t("live"):demo?t("demo")+" · "+t(demo.key):t("idle"));
   for(const key of ["slow","fast"]) $(key).setAttribute("aria-pressed",String(demo?.key===key));
   renderer?.setTrackingBudget(active,"minimum");
@@ -161,6 +164,7 @@ function sample(frame,now,aspect) {
   if(now-lastSignal>=250)showSignal(now);
   firstReply??=now;
   markWrists(frame,fresh?points:null);
+  member?.observe(now,fresh&&!!points?.some(Boolean));
   if(candle.outAt!==null){
     hint("cooling");
     return;
@@ -183,6 +187,7 @@ function sample(frame,now,aspect) {
 
 function stop(reason) {
   const old=tracker;
+  member?.finish();
   relitAt=-Infinity;
   tracker=null; // old stream events and asynchronous permission replies are now inert
   coach.reset();
@@ -234,6 +239,7 @@ async function start() {
   }
 }
 
+let member;
 const portable=import.meta.env.MODE==="portable";
 if (!portable) $("camera").onclick=()=>tracker?stop():start();
 $("relight").onclick=()=>reset();
@@ -365,7 +371,7 @@ if (!portable) $("scene").onclick=async()=>{
     const {CandleRenderer}=await import("../render/candle-renderer.js");
     showRain(false);
     $("webgl").hidden=false;
-    renderer=new CandleRenderer($("webgl"),{pixelRatio:1.25,active:!document.hidden && !$("cinema").open});
+    renderer=new CandleRenderer($("webgl"),{pixelRatio:1.25,active:canRender()});
     renderer.setTrackingBudget(!!tracker,"minimum");
     $("light").hidden=true;
     $("scene").disabled=false;
@@ -380,7 +386,7 @@ function tick() {
   requestAnimationFrame(tick);
   const now=performance.now();
   if (!markers.hidden && now>markerDeadline) clearMarkers();
-  if (document.hidden || $("cinema").open || now-lastDraw<32) return;
+  if (document.hidden || $("cinema").open || !$("welcome").hidden || $("login").open || now-lastDraw<32) return;
   lastDraw=now;
   if(tracker && firstReply!==null && now-lastSignal>=250)showSignal(now);
   if (tracker && received!==null && now-received>1000) {
@@ -428,10 +434,10 @@ function tick() {
 }
 document.addEventListener("visibilitychange",()=>{
   if (document.hidden) stop();
-  renderer?.setActive(!document.hidden && !$("cinema").open);
+  renderer?.setActive(canRender());
 });
 window.addEventListener("pagehide",()=>{stop();renderer?.setActive(false);});
-window.addEventListener("pageshow",()=>renderer?.setActive(!document.hidden && !$("cinema").open));
+window.addEventListener("pageshow",()=>renderer?.setActive(canRender()));
 reset();
 tick();
 
@@ -469,8 +475,9 @@ clip.addEventListener("click",()=>{if(!clip.controls)playTake(false);});
 clip.addEventListener("error",()=>{$("film-error").hidden=false;});
 screen.addEventListener("close",()=>{
   clip.pause();
-  renderer?.setActive(!document.hidden && !$("cinema").open);
+  renderer?.setActive(canRender());
 });
 document.addEventListener("visibilitychange",()=>{if(document.hidden)clip.pause();});
 window.addEventListener("pagehide",()=>clip.pause());
 if(params.get("film")==="1"||document.body.hasAttribute("data-rain"))cinema(false);
+if(!portable)member=entrance({start,stop,activate(on){renderer?.setActive(on&&canRender());}});

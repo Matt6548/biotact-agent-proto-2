@@ -25,6 +25,7 @@ on:
       - astra/v54-stillpoint-20261220
       - astra/v55-rain-20261221
       - astra/v56-hand-feedback-20261221
+      - astra/guest-two-sweeps-20261222
 
 permissions:
   contents: read

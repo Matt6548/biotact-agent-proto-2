@@ -660,3 +660,67 @@ test("Air distinguishes a demo from a player's gentle and fast swipes on the sam
   await expect(tip).toContainText("Оба взмаха");
   expect(await page.evaluate(()=>[localStorage.length,document.querySelector("#preview video").srcObject])).toEqual([0,null]);
 });
+
+test("Air welcome waits for a gesture, login ends camera and worker, guide can be replayed",async({page})=>{
+  await page.emulateMedia({reducedMotion:"reduce"});
+  await page.setViewportSize({width:320,height:640});
+  await page.addInitScript(()=>{
+    const media=navigator.mediaDevices, open=media.getUserMedia.bind(media);
+    window.opens=0;
+    media.getUserMedia=async opts=>{
+      window.opens++;
+      const stream=await open(opts);
+      window.track=stream.getVideoTracks()[0];
+      return stream;
+    };
+    window.Worker=class{
+      postMessage({type,bitmap}){
+        bitmap?.close();
+        if(type==="init"){window.started=true;this.onmessage({data:{type:"ready",delegate:"CPU"}});}
+      }
+      terminate(){window.terminated=true;}
+    };
+  });
+  await page.route("**/api/account",route=>route.fulfill({status:503,json:{ok:false}}));
+  await page.goto("/air/?intro=1&scene=rain&lang=ru");
+  await expect(page.locator("#welcome")).toBeVisible();
+  await expect(page.locator("#begin-camera")).toBeInViewport();
+  expect(await page.evaluate(()=>[window.opens,document.querySelector("#trailer").paused])).toEqual([0,true]);
+  await page.click("#begin-camera");
+  await page.waitForFunction(()=>window.started);
+  expect(await page.evaluate(()=>[window.opens,window.track.readyState])).toEqual([1,"live"]);
+  await page.click("#account");
+  await expect(page.locator("#auth-msg")).toContainText("временно недоступен");
+  expect(await page.evaluate(()=>[window.terminated,window.track.readyState])).toEqual([true,"ended"]);
+  await page.click("#dismiss");
+  await page.click("#guide");
+  await expect(page.locator("#welcome")).toBeVisible();
+  expect(await page.evaluate(()=>window.opens)).toBe(1);
+});
+
+test("Air welcome passwordless profile handles invalid code, clears inputs and signs out",async({page})=>{
+  const actions=[];
+  await page.route("**/api/account",async route=>{
+    const {action,otp}=route.request().postDataJSON();
+    actions.push(action);
+    const bad=action==="verify"&&otp!=="123456";
+    await route.fulfill({status:bad?401:200,json:{ok:!bad,profile:!bad&&action==="verify"?"a".repeat(32):null}});
+  });
+  await page.goto("/air/?intro=1&lang=en");
+  await page.click("#account");
+  await page.fill("#identity","guest@example.invalid");
+  await page.click("#confirm");
+  await page.fill("#code","111111");
+  await page.click("#confirm");
+  await expect(page.locator("#auth-msg")).toContainText("Invalid");
+  await page.fill("#code","123456");
+  await page.click("#confirm");
+  await expect(page.locator("#elapsed")).toHaveText("Time in view · 0:00");
+  await expect(page.locator("#identity")).toHaveValue("");
+  await expect(page.locator("#code")).toHaveValue("");
+  await page.click("#logout");
+  await expect(page.locator("#login")).toBeHidden();
+  await expect(page.locator("#welcome")).toBeVisible();
+  expect(actions).toEqual(["session","request","verify","verify","logout"]);
+  expect(await page.evaluate(()=>localStorage.length+sessionStorage.length)).toBe(0);
+});
