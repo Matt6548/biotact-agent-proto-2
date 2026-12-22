@@ -56,3 +56,6 @@ body[data-welcome]{background:radial-gradient(ellipse at 20% 24%,#11272a,transpa
   #pitch h1{font-size:25px}
   #pitch #mission,#how{font-size:14px}
 }
+
+#hand-side{position:absolute;top:7px;left:10px;font-size:13px;background:#081516dd;color:#ffdda5;padding:3px 8px;border-radius:7px}
+#wrists i[data-supported]::after{content:"";position:absolute;width:9px;height:9px;left:calc(var(--elbow-x) + 7px);top:calc(var(--elbow-y) + 7px);border-radius:50%;background:#ffd79c;box-shadow:0 0 0 2px #121513c4;transform:translate(-50%,-50%)}

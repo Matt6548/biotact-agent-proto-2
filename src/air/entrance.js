@@ -2,6 +2,7 @@ import "./entrance.css";
 import {accountPanel} from "./member.js";
 
 const strings={
+  guestNote:["Видео остаётся на устройстве. Время практики хранится в этой вкладке.","Video qurilmada qoladi. Mashq vaqti shu varaqda saqlanadi.","Video stays on this device. Practice time stays in this tab."],
   guide:["Как играть","Qanday o‘ynash","How to play"],
   genre:["Свеча  /  Тренировка внимания","Sham  /  Diqqat mashqi","Candle  /  Focus practice"],
   "welcome-title":["Погаси свечу движением руки","Qo‘l harakati bilan shamni o‘chiring","Put out the flame with a wave"],
@@ -22,6 +23,7 @@ export function entrance({start,stop,activate}){
   const url=new URL(location.href);
   const video=$("trailer"),intro=$("welcome"),main=document.querySelector("main");
   for(const id in strings)if($(id))$(id).textContent=t(id);
+  if(import.meta.env.OPEN_PRACTICE)$("local-note").textContent=t("guestNote");
   const guide=$("guide"),play=$("replay");
   video.setAttribute("aria-label",t("caption"));
   play.textContent=t("play");

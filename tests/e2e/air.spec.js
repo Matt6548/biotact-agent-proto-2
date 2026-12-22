@@ -724,3 +724,35 @@ test("Air welcome passwordless profile handles invalid code, clears inputs and s
   expect(actions).toEqual(["session","request","verify","verify","logout"]);
   expect(await page.evaluate(()=>localStorage.length+sessionStorage.length)).toBe(0);
 });
+
+test("Air shows only fresh, independently visible arms and erases stale elbow offsets",async({page})=>{
+  await page.addInitScript(()=>{
+    window.Worker=class {
+      postMessage({type,bitmap}){
+        bitmap?.close();
+        if(type!=="init")return;
+        window.samplePacket=data=>this.onmessage({data:{type:"result",...data}});
+        this.onmessage({data:{type:"ready",delegate:"CPU"}});
+      }
+      terminate(){}
+    };
+  });
+  await page.goto("/air/?lang=ru");
+  await page.click("#camera");
+  await page.waitForFunction(()=>!!window.samplePacket);
+  const seen=await page.evaluate(()=>{
+    const now=performance.now(),arms=document.querySelectorAll("#wrists i");
+    const label=document.getElementById("hand-side");
+    const frame=(dt,a,b)=>{
+      const landmarks=[],worldLandmarks=[];
+      for(const [i,x,y] of [[11,.2,0],[12,-.2,0],[13,.23,.26],[14,-.23,.26],[15,.16,.1],[16,-.16,.1]]){
+        landmarks[i]={x:.5+x/2,y:.3+y,visibility:i===15?a:i===16?b:1};
+        worldLandmarks[i]={x,y,z:0};
+      }
+      window.samplePacket({timestampMs:now-dt,landmarks,worldLandmarks});
+      return [label.hidden?null:label.textContent,...Array.from(arms,i=>!!i.style.getPropertyValue("--elbow-x"))];
+    };
+    return [frame(135,1,.64),frame(90,1,1),frame(30,.64,1),frame(215,1,1)];
+  });
+  expect(seen).toEqual([["Левая кисть",true,false],["Обе кисти",true,true],["Правая кисть",false,true],[null,false,false]]);
+});

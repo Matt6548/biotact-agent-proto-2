@@ -26,6 +26,7 @@ on:
       - astra/v55-rain-20261221
       - astra/v56-hand-feedback-20261221
       - astra/guest-two-sweeps-20261222
+      - astra/v58-intro-access-20261222
 
 permissions:
   contents: read
@@ -95,6 +96,11 @@ jobs:
 
       - name: Browser acceptance — desktop, mobile and fake camera
         run: npm run test:e2e
+
+      - name: Verify isolated guest build in three languages
+        run: |
+          SVECHA_DEMO=1 npx vite build --outDir "$RUNNER_TEMP/svecha-guest"
+          node scripts/check-open-practice.mjs "$RUNNER_TEMP/svecha-guest"
 
       - name: Check actual field downloads in RU, UZ and EN with synthetic results
         shell: bash
