@@ -1,5 +1,8 @@
 import {freshMs} from "./flow.js";
 const copy={
+  guest:["Моя практика","Mashg‘ulotim","My practice"],
+  resetTime:["Сбросить время","Vaqtni tiklash","Reset time"],
+  guestNote:["Таймер идёт, когда камера видит оба плеча и хотя бы одну кисть. Обновишь страницу — отсчёт начнётся заново. Видео не записывается.","Kamera ikkala yelka va kamida bitta qo‘lni ko‘rganda vaqt hisoblanadi. Sahifa yangilansa, vaqt noldan boshlanadi. Video yozilmaydi.","Time counts when both shoulders and at least one wrist are visible. Reloading resets the timer. No video is recorded."],
   signIn:["Войти","Kirish","Sign in"],account:["Вход и регистрация","Kirish / ro‘yxatdan o‘tish","Sign in / Register"],profile:["Профиль","Profil","Profile"],
   dismiss:["Закрыть","Yopish","Close"],
   entry:["Вход или регистрация","Kirish yoki ro‘yxatdan o‘tish","Sign in or register"],
@@ -27,23 +30,26 @@ export function accountPanel(lang,before,after){
   const dialog=$("login"),form=$("access"),mail=$("identity"),code=$("code");
   for(const id in copy)if($(id)&&id!=="dismiss")$(id).textContent=t(id);
   $("dismiss").setAttribute("aria-label",t("dismiss"));
-  let profile=null,previous=null,elapsed=0,failed=false,version=0;
+  const guest=import.meta.env.OPEN_PRACTICE;
+  let tabTime=0;
+  let profile=guest?"guest":null,previous=null,elapsed=0,failed=false,version=0;
   const msg=k=>$("auth-msg").textContent=k?t(k):"";
   const storageKey=()=>"svecha.practice.v1."+profile;
   function total(){
+    if(guest)return tabTime;
     try{
       const value=Number(localStorage.getItem(storageKey()));
       return Number.isSafeInteger(value)&&value>=0?value:0;
     }catch{failed=true;return 0;}
   }
   function label(){
-    $("account").textContent=t(profile?"profile":$("welcome").hidden?"signIn":"account");
+    $("account").textContent=guest?t("guest"):t(profile?"profile":$("welcome").hidden?"signIn":"account");
   }
   function render(step){
     const signed=step==="profile",pending=step==="code";
     label();
-    $("auth-title").textContent=t(signed?"profile":"entry");
-    $("auth-note").textContent=t(signed?"local":pending?"sent":"notice");
+    $("auth-title").textContent=guest?t("guest"):t(signed?"profile":"entry");
+    $("auth-note").textContent=guest?t("guestNote"):t(signed?"local":pending?"sent":"notice");
     $("details").hidden=!signed;
     form.hidden=signed;
     mail.readOnly=pending;
@@ -58,6 +64,7 @@ export function accountPanel(lang,before,after){
   }
   function clear(){profile=previous=null;elapsed=0;mail.value=code.value="";render("email");}
   async function send(action,payload={}){
+    if(guest)return;
     const id=++version;
     msg("waiting");
     for(const el of dialog.querySelectorAll("button:not(#dismiss)"))el.disabled=true;
@@ -90,6 +97,13 @@ export function accountPanel(lang,before,after){
   $("account").hidden=false;
   $("account").onclick=()=>{
     before();
+    if(guest){
+      render("profile");
+      $("logout").hidden=true;
+      $("erase").textContent=t("resetTime");
+      dialog.showModal();
+      return;
+    }
     clear();dialog.showModal();send("session");
   };
   $("dismiss").onclick=()=>dialog.close();
@@ -101,6 +115,7 @@ export function accountPanel(lang,before,after){
   };
   form.onsubmit=e=>{
     e.preventDefault();
+    if(guest)return;
     if($("confirm").disabled)return;
     const email=mail.value.trim().toLowerCase();
     if(code.disabled)send("request",{email});
@@ -110,10 +125,11 @@ export function accountPanel(lang,before,after){
   $("logout").onclick=()=>send("logout");
   $("erase").onclick=()=>{
     if(!profile||!window.confirm(t("confirmErase")))return;
+    if(guest){tabTime=0;render("profile");return;}
     try{localStorage.removeItem(storageKey());render("profile");msg("cleared");}
     catch{msg("noStore");}
   };
-  window.addEventListener("pagehide",()=>{version++;if(dialog.open)dialog.close();clear();});
+  window.addEventListener("pagehide",()=>{version++;if(dialog.open)dialog.close();if(!guest)clear();});
   return {
     label,
     observe(now,seen){
@@ -123,7 +139,8 @@ export function accountPanel(lang,before,after){
     },
     finish(){
       if(profile&&elapsed>0){
-        try{localStorage.setItem(storageKey(),String(total()+Math.floor(elapsed)));}
+        if(guest)tabTime+=Math.floor(elapsed);
+        else try{localStorage.setItem(storageKey(),String(total()+Math.floor(elapsed)));}
         catch{failed=true;}
       }
       previous=null;elapsed=0;

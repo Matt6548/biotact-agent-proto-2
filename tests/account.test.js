@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import account from "../api/account.js";
 
+process.env.VERCEL_PROJECT_ID="prj_AwqQytYivwcbAabIpao6DrLjlHeg";
 const host="preview.example";
 process.env.VERCEL_ENV="preview";
 process.env.VERCEL_URL=host;
@@ -69,4 +70,29 @@ test("Account: email code requests are limited and strictly scoped",async t=>{
   assert.equal(calls.length,2);
   assert.match(calls[0][0],/\/email-otp\/send-verification-otp$/);
   assert.deepEqual(calls[0][1],{type:"sign-in",email});
+});
+
+test("Account: no OTP handler on public project, ambiguous recipients and malformed cookies stop locally",async t=>{
+  const net=t.mock.method(globalThis,"fetch",()=>{throw Error();});
+  const project=process.env.VERCEL_PROJECT_ID;
+  try{
+    process.env.VERCEL_PROJECT_ID="public-showcase";
+    assert.equal((await post(verify)).status,503);
+  }finally{process.env.VERCEL_PROJECT_ID=project;}
+  for(const email of ["a@b.co,c@d.co","a@b.co\n","a@b..co","mail<>@example.org"]){
+    assert.equal((await post({action:"request",email})).status,400);
+  }
+  const cookie="__Host-svecha="+Buffer.from(token).toString("base64url")+"!";
+  assert.equal((await post({action:"session"},{cookie})).data.profile,null);
+  assert.equal(net.mock.callCount(),0);
+});
+
+test("Account: never accept a valid session for an unexpected address",async t=>{
+  t.mock.method(globalThis,"fetch",async()=>Response.json({
+    user:{id:"abc",email:"elsewhere@example.invalid",emailVerified:true},
+    session:{userId:"abc"}
+  },{headers:{"Set-Cookie":token+"; Secure; HttpOnly"}}));
+  const reply=await post(verify);
+  assert.equal(reply.status,401);
+  assert.equal(reply.out["Set-Cookie"],undefined);
 });

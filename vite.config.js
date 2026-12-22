@@ -7,6 +7,7 @@ const isolationHeaders={
 };
 
 export default defineConfig({
+  define:{"import.meta.env.OPEN_PRACTICE":JSON.stringify(process.env.VERCEL_PROJECT_ID==="prj_MR1ueUGrokxaw1mmuJg1gJQZoqGW"||process.env.SVECHA_DEMO==="1")},
   build:{ rollupOptions:{ input:["index.html","v4/index.html","air/index.html","legend/index.html","ink/index.html","still/index.html"] } },
   optimizeDeps:{
     exclude:["@mediapipe/tasks-vision"],

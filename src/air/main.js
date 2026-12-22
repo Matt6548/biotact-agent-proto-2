@@ -27,6 +27,7 @@ function advise(key){
 const meter=$("meter").firstElementChild;
 let distance=document.querySelector("[name=distance]:checked").value;
 let tracker=null, renderer=null, demo=null;
+let lastRain=-Infinity;
 let gapWarningUntil=0, pointerId=null, lastPointer=-Infinity;
 let received=null, lastDraw=-Infinity, lastRead=-Infinity, lastMotion=-Infinity;
 
@@ -37,6 +38,7 @@ let firstReply=null, markerDeadline=-Infinity;
 function clearMarkers() {
   markerDeadline=-Infinity;
   markers.hidden=true;
+  $("hand-side").hidden=true;
   for(const ring of markers.children){
     ring.hidden=true;
     ring.removeAttribute("style");
@@ -55,14 +57,26 @@ function markWrists(frame,points) {
   if(!points?.some(Boolean)) { clearMarkers(); return; }
   markerDeadline=frame.timestampMs+freshMs;
   markers.hidden=false;
+  set("hand-side",t(points[0]&&points[1]?"bothHands":points[0]?"left":"right"));
+  $("hand-side").hidden=false;
+  const width=parseFloat(markers.style.width)||0,height=parseFloat(markers.style.height)||0;
   for(const [side,point] of points.entries()) {
     const ring=markers.children[side];
     ring.hidden=!point;
-    if(!point)continue;
+    if(!point){
+      ring.removeAttribute("style");
+      ring.removeAttribute("data-supported");
+      continue;
+    }
     const wrist=frame.landmarks[15+side];
     ring.style.left=100*(1-wrist.x)+"%";
     ring.style.top=100*wrist.y+"%";
+    const elbow=frame.landmarks[13+side];
     ring.toggleAttribute("data-supported",point.forearm!=null);
+    if(point.forearm!=null){
+      ring.style.setProperty("--elbow-x",(wrist.x-elbow.x)*width+"px");
+      ring.style.setProperty("--elbow-y",(elbow.y-wrist.y)*height+"px");
+    }
   }
 }
 
@@ -124,7 +138,7 @@ function reset(keepReading=false) {
   candle.reset(now);
   renderer?.reset();
   lastMotion=-Infinity;
-  lastDraw=-Infinity;
+  lastDraw=lastRain=-Infinity;
   source();
 }
 
@@ -164,7 +178,7 @@ function sample(frame,now,aspect) {
   if(now-lastSignal>=250)showSignal(now);
   firstReply??=now;
   markWrists(frame,fresh?points:null);
-  member?.observe(now,fresh&&!!points?.some(Boolean));
+  member?.observe(frame.timestampMs,fresh&&!!points?.some(Boolean));
   if(candle.outAt!==null){
     hint("cooling");
     return;
@@ -418,7 +432,14 @@ function tick() {
   if (state.flow>.02) lastMotion=now;
   const age=state.extinguished?(now-candle.outAt)/1000:0;
   if (renderer) renderer.setState(state);
-  else if(rain && !$("monsoon").hidden)rain.draw(state,now/1000,age,!!tracker,reduced.matches);
+  else if(rain && !$("monsoon").hidden){
+    // Idle rain redraws less often during tracking. Keep the live wick at full cadence.
+    if(!tracker||state.extinguished||state.trail||state.ignition<1||state.flow>.01||
+        Math.abs(state.tilt)>.01||now-lastMotion<500||now-lastRain>=96){
+      rain.draw(state,now/1000,age,!!tracker,reduced.matches);
+      lastRain=now;
+    }
+  }
   else light.draw(state,reduced.matches?0:now/1000,age);
   // The last flare and smoke belong to the extinguished state, even while fading.
   const effect=state.extinguished?"out":Math.abs(state.tilt)>.05 || now-lastMotion<300?"sway":"still";

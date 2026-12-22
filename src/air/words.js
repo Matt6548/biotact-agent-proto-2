@@ -63,6 +63,7 @@ const words={
   demo:["Демо","Namoyish","Demo"],
   live:["Камера","Kamera","Camera"],
   signal:["Кисть видна","Qo‘l ko‘rindi","Wrist in view"],
+  bothHands:["Обе кисти","Ikkala qo‘l","Both wrists"],
   left:["Левая кисть","Chap qo‘l","Left wrist"],
   right:["Правая кисть","O‘ng qo‘l","Right wrist"],
   latency:["Задержка Pose · p95","Pose kechikishi · p95","Pose delay · p95"],

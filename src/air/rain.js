@@ -120,22 +120,31 @@ export async function rainScene(canvas,backdrop) {
   await photo.decode();
   const c=canvas.getContext("2d",{alpha:false});
   if(!c)throw Error("Canvas unavailable");
+  const base=document.createElement("canvas");
+  const background=base.getContext("2d",{alpha:false});
+  if(!background)throw Error("No backdrop surface");
   return {draw(state,time,age,tracking=false,quiet=false) {
     const w=canvas.clientWidth,h=canvas.clientHeight;
     if(!w||!h)return;
-    const d=min(devicePixelRatio,Math.sqrt((tracking?150000:930000)/(w*h)));
+    const d=min(devicePixelRatio,Math.sqrt((tracking?75000:930000)/(w*h)));
     const W=Math.round(w*d),H=Math.round(h*d);
-    if(canvas.width!==W||canvas.height!==H){canvas.width=W;canvas.height=H;}
+
     // Fit horizontally on ultrawide displays without cropping the flame tip.
     const k=H/941;
     const width=W/k;
-    c.setTransform(k,0,0,k,W/2,433*k);
-    c.drawImage(photo,-838,-433);
-    if(width>1668) {
-      for(const side of [-1,1]) {
-        c.drawImage(photo,side<0?0:1670,0,2,941,side<0?-width/2:833,-433,width/2-832,941);
+    // Scale the photograph once per size. Only flame, smoke and rain vary.
+    if(base.width!==W||base.height!==H||canvas.width!==W||canvas.height!==H){
+      canvas.width=base.width=W;
+      canvas.height=base.height=H;
+      background.setTransform(k,0,0,k,W/2,433*k);
+      background.drawImage(photo,-838,-433);
+      if(width>1668)for(const side of [-1,1]){
+        background.drawImage(photo,side<0?0:1670,0,2,941,side<0?-width/2:833,-433,width/2-832,941);
       }
     }
+    c.resetTransform();
+    c.drawImage(base,0,0);
+    c.setTransform(k,0,0,k,W/2,433*k);
     if(!quiet)shower(c,width,941,time);
     const f=rainFlame(state,quiet?0:time,age);
     fire(c,f,quiet?0:time);

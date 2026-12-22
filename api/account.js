@@ -21,9 +21,9 @@ function allow(id,count,now=Date.now()){
 }
 function fromBrowser(raw){
   const saved=raw?.split(/;\s*/).find(v=>v.startsWith(key+"="))?.slice(key.length+1);
-  if(!saved||saved.length>4096)return "";
+  if(!saved||saved.length>4096||!/^[\w-]+$/.test(saved))return "";
   const value=Buffer.from(saved,"base64url").toString();
-  return token.test(value)?value:"";
+  return token.test(value)&&Buffer.from(value).toString("base64url")===saved?value:"";
 }
 function cookie(value){
   const data=value?Buffer.from(value).toString("base64url"):"";
@@ -35,7 +35,9 @@ export default async function account(req,res){
   const reply=(status,result)=>res.status(status).json(result);
   const fail=(status=400)=>reply(status,{ok:false});
   const host=process.env.VERCEL_URL;
-  if(process.env.VERCEL_ENV!=="preview"||!host)return fail(503);
+  if(process.env.VERCEL_ENV!=="preview"||!host||
+      process.env.VERCEL_PROJECT_ID!=="prj_AwqQytYivwcbAabIpao6DrLjlHeg")return fail(503);
+  if(req.url?.includes("?"))return fail(400);
   const h=req.headers;
   const origin="https://"+host;
   if(req.method!=="POST")return fail(405);
@@ -44,7 +46,7 @@ export default async function account(req,res){
   if(Number(h["content-length"])>1024)return fail(413);
   try{
     const body=req.body;
-    if(!body||typeof body!=="object"||Array.isArray(body)||JSON.stringify(body).length>1024)return fail();
+    if(!body||typeof body!=="object"||Array.isArray(body)||Buffer.byteLength(JSON.stringify(body))>1024)return fail();
     const {action,email,otp}=body;
     const fields={request:"action,email",verify:"action,email,otp",session:"action",logout:"action"};
     if(typeof action!=="string"||!Object.hasOwn(fields,action)||Object.keys(body).sort().join(",")!==fields[action])return fail();
@@ -69,7 +71,8 @@ export default async function account(req,res){
     if(action==="session"&&!session)return reply(200,{ok:true,profile:null});
     let active=session;
     if(action==="request"||action==="verify"){
-      if(typeof email!=="string"||email.length>254||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return fail();
+      if(typeof email!=="string"||email.length>254||email!==email.trim()||
+          !/^[A-Za-z0-9._%+-]{1,64}@[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)+$/.test(email)||email.includes(".."))return fail();
       if(action==="verify"&&(typeof otp!=="string"||!/^\d{6}$/.test(otp)))return fail();
       const ip=h["x-vercel-forwarded-for"]||req.socket?.remoteAddress||"shared";
       if(!allow(action+":"+ip,action==="request"?8:20)||!allow(action+":"+email.toLowerCase(),action==="request"?2:5))return fail(429);
@@ -80,14 +83,15 @@ export default async function account(req,res){
       }
       const r=await call("/sign-in/email-otp",{email,otp,name:"Svecha"});
       if(r.status===429)return fail(429);
-      if(!r.session||!r.data?.user?.emailVerified)return fail(r.status>=500?502:401);
+      if(!r.session||!r.data?.user?.emailVerified||
+         r.data.user.email?.toLowerCase()!==email.toLowerCase())return fail(r.status>=500?502:401);
       active=r.session;
     }
     const r=await call("/get-session",null,active);
     if(r.status===429)return fail(429);
     if(r.status!==200 && r.status!==401)return fail(502);
     const u=r.data?.user;
-    if(!u?.id||!u.emailVerified||!r.data?.session||u.id!==r.data.session.userId){
+    if(!u?.id||!u.emailVerified||(action==="verify"&&u.email?.toLowerCase()!==email.toLowerCase())||!r.data?.session||u.id!==r.data.session.userId){
       res.setHeader("Set-Cookie",cookie(""));
       return action==="session"?reply(200,{ok:true,profile:null}):fail(401);
     }
