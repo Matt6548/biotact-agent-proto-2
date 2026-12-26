@@ -1,0 +1,29 @@
+*{box-sizing:border-box}
+body{margin:0;background:#0a0c10;color:#ffe6b8;overflow:hidden}
+main{position:fixed;inset:0;touch-action:none;user-select:none;-webkit-user-select:none;cursor:crosshair;outline-offset:-3px;--size:min(158vw,94vh);--level:42%;
+ background:linear-gradient(180deg,#09111966,#0c0b0db0 62%,#090808f5),url("../src/air/monsoon.webp") center/cover}
+main:before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% var(--level),#f686303d,transparent 55%);transition:opacity .55s}
+main[data-out]:before{opacity:0}
+h1,#progress,#again,#wax,#guide{position:absolute;left:50%;transform:translate(-50%,-50%)}
+h1{top:max(32px,8%);margin:0;font:400 clamp(18px,3.2vh,36px) Georgia,serif;letter-spacing:.38em;padding-left:.38em;text-shadow:0 1px 8px #201000}
+#progress{top:max(68px,15%);display:flex;gap:20px}
+i{height:11px;width:11px;border:1px solid #ffdfab96;transform:rotate(45deg);transition:background .2s,box-shadow .2s}
+i.on{background:#ffda90;box-shadow:0 0 12px #ffae43}
+#wax{width:var(--size);top:calc(var(--level) + var(--size)*.16);pointer-events:none}
+svg{width:100%;display:block}
+#guide{width:min(74vw,58vh);height:2px;top:var(--level);background:linear-gradient(90deg,transparent,#ffeaba85 13%,transparent 40% 60%,#ffeaba85 87%,transparent);transition:opacity .15s}
+#guide:after,#guide:before{content:"";border:solid #ffe9c4;border-width:2px 2px 0 0;width:11px;height:11px;position:absolute;top:-6px;right:0;transform:rotate(45deg)}
+#guide:before{left:0;transform:rotate(-135deg)}
+#guide span,#trail{position:absolute;width:24px;height:24px;border:2px solid #ffe8c3;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 14px #ffc98780;animation:sweep 3.6s ease-in-out infinite}
+@keyframes sweep{0%,10%,50%,60%,100%{opacity:0}15%,45%,65%,95%{opacity:1}0%,10%,100%{left:0}50%,60%{left:100%}}
+#trail{pointer-events:none;animation:none;display:none}
+[data-drag] #trail{display:block}
+[data-out] #guide,[data-drag] #guide{opacity:0}
+#again{top:var(--level);width:68px;height:68px;padding:14px;border-radius:50%;background:#17130eef;color:#ffe4a6;border:1px solid currentColor;box-shadow:0 0 44px #fc9b3140;cursor:pointer}
+@media (orientation:landscape) and (max-height:540px){
+ h1{top:10%;left:4%;transform:translateY(-50%);padding:0;font-size:15px}
+ #progress{top:10%;left:auto;right:5%;transform:translateY(-50%);gap:15px}
+}
+@media (prefers-reduced-motion:reduce){*,*:before{animation:none!important;transition:none!important}#guide span{display:none}}
+
+[data-lite] #wax [filter]{filter:none}

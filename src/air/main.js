@@ -3,6 +3,7 @@ import {entrance} from "./entrance.js";
 import backdrop from "./monsoon.webp";
 import { t } from "./words.js";
 import { AirFlow, demoFrame, freshMs } from "./flow.js";
+import {WristRecovery} from "./recovery.js";
 import {HandSignal} from "./signal.js";
 import { smallInFrame, wrists } from "./body.js";
 import { SweepCoach } from "./sweep.js";
@@ -19,6 +20,7 @@ const light=lightScene($("light"));
 const reduced=matchMedia("(prefers-reduced-motion: reduce)");
 const flow=new AirFlow(), candle=new Wick(), signal=new HandSignal();
 let lastSignal=-Infinity,weak=false,relitAt=-Infinity;
+const recovery=new WristRecovery();
 const coach=new SweepCoach();
 function advise(key){
   set("input-tip",t(key));
@@ -73,7 +75,10 @@ function markWrists(frame,points) {
     ring.style.top=100*wrist.y+"%";
     const elbow=frame.landmarks[13+side];
     ring.toggleAttribute("data-supported",point.forearm!=null);
-    if(point.forearm!=null){
+    if(point.forearm==null){
+      ring.style.removeProperty("--elbow-x");
+      ring.style.removeProperty("--elbow-y");
+    }else{
       ring.style.setProperty("--elbow-x",(wrist.x-elbow.x)*width+"px");
       ring.style.setProperty("--elbow-y",(elbow.y-wrist.y)*height+"px");
     }
@@ -129,6 +134,7 @@ function reset(keepReading=false) {
   pointerId=null;
   gapWarningUntil=0;
   clearMarkers();
+  recovery.reset();
   flow.reset();
   const now=performance.now();
   if(tracker && candle.outAt!==null){
@@ -180,6 +186,7 @@ function sample(frame,now,aspect) {
   markWrists(frame,fresh?points:null);
   member?.observe(frame.timestampMs,fresh&&!!points?.some(Boolean));
   if(candle.outAt!==null){
+    recovery.reset();
     hint("cooling");
     return;
   }
@@ -191,8 +198,9 @@ function sample(frame,now,aspect) {
   const fps=frame.diagnostics?.videoFps;
   const slow=(Number.isFinite(fps) && fps>0 && fps<20) ||
     (now-firstReply>=1000 && frame.fps<20);
+  const advice=recovery.observe(status,frame.timestampMs,points,frame.landmarks);
   if (status==="shoulders" && smallInFrame(frame,aspect)) hint("closer");
-  else if (status!=="ready") hint(status);
+  else if (status!=="ready") hint(advice);
   else if (now<gapWarningUntil) hint("gap");
   else if (weak) hint("weak");
   else if (slow && !points.some(p=>p?.forearm!=null)) hint("elbow");
@@ -405,6 +413,7 @@ function tick() {
   if(tracker && firstReply!==null && now-lastSignal>=250)showSignal(now);
   if (tracker && received!==null && now-received>1000) {
     clearSignal();
+    recovery.reset();
     flow.reset();
     describe();
     hint("stalled");

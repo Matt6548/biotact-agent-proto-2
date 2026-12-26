@@ -756,3 +756,72 @@ test("Air shows only fresh, independently visible arms and erases stale elbow of
   });
   expect(seen).toEqual([["Левая кисть",true,false],["Обе кисти",true,true],["Правая кисть",false,true],[null,false,false]]);
 });
+
+test("Air wrist help follows the mirrored preview and clears without a phantom gust",async({page})=>{
+  await page.addInitScript(()=>{
+    window.Worker=class {
+      postMessage({type,bitmap}){
+        bitmap?.close();
+        if(type!=="init")return;
+        window.inject=data=>this.onmessage({data:{type:"result",...data}});
+        this.onmessage({data:{type:"ready",delegate:"CPU"}});
+      }
+      terminate(){}
+    };
+  });
+  await page.goto("/air/?lang=en");
+  await page.click("#camera");
+  await page.waitForFunction(()=>!!window.inject);
+  const hints=await page.evaluate(()=>{
+    const real=performance.now.bind(performance),end=real();
+    try{
+      return [.94,null,null,.1,null,null,.55].map((x,i)=>{
+        const t=end-600+100*i;
+        performance.now=()=>t;
+        const landmarks=[];
+        for(const [index,u] of [[11,.64],[12,.36],[15,x]])
+          if(u!==null)landmarks[index]={x:u,y:.46,visibility:1};
+        window.inject({timestampMs:t,landmarks});
+        return [document.querySelector("#hint").textContent,document.querySelector("#wrists").hidden];
+      });
+    }finally{performance.now=real;}
+  });
+  expect(hints[1]).toEqual(["Show one hand at chest height.",true]);
+  expect(hints[2]).toEqual(["Move your hand right, toward the centre.",true]);
+  expect(hints[5]).toEqual(["Move your hand left, toward the centre.",true]);
+  expect(hints[6][1]).toBe(false);
+  expect(hints[6][0]).not.toContain("centre");
+  await expect(page.locator("#peak")).toHaveText("0");
+  await page.click("#camera");
+  await expect(page.locator("#hint")).toBeHidden();
+});
+
+test("SVECHA arcade has only title text, three separate flames and replay across rotation",async({page})=>{
+  const external=[];
+  page.on("request",r=>{
+    const u=new URL(r.url());
+    if(u.origin!=="http://127.0.0.1:4173"||u.pathname.startsWith("/api/"))external.push(u.pathname);
+  });
+  await page.addInitScript(()=>{
+    window.cameraRequests=0;
+    navigator.mediaDevices.getUserMedia=async()=>{window.cameraRequests++;throw Error("camera");};
+  });
+  await page.goto("/arcade/");
+  const progress=page.locator("#progress"),stage=page.locator("main");
+  await expect(page.locator("#wax svg")).toBeVisible();
+  await page.mouse.click(145,205);
+  await expect(progress).toHaveAttribute("aria-valuenow","0");
+  for(const [i,[width,height]] of [[320,640],[680,320],[1366,625]].entries()){
+    await page.setViewportSize({width,height});
+    await expect(stage).not.toHaveAttribute("data-out","");
+    await expect.poll(()=>page.evaluate(()=>document.body.innerText.trim())).toBe("SVECHA");
+    await page.keyboard.press(i===1?"ArrowLeft":"ArrowRight");
+    await expect(progress).toHaveAttribute("aria-valuenow",String(i+1));
+    await expect(stage).toHaveAttribute("data-out","");
+  }
+  await page.click("#again");
+  await expect(progress).toHaveAttribute("aria-valuenow","0");
+  await expect(stage).not.toHaveAttribute("data-out","");
+  expect(await page.evaluate(()=>window.cameraRequests)).toBe(0);
+  expect(external).toEqual([]);
+});
