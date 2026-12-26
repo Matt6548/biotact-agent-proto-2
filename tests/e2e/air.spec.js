@@ -880,3 +880,11 @@ test("Arcade pilot opt-in is isolated, counts incomplete pointer runs and can cl
   await page.goto("/arcade/");
   await expect(page.locator("#pilot-ui")).toHaveCount(0);
 });
+
+test("Arcade preserves a normalized keyboard sweep across viewport resize",async({page})=>{
+  await page.goto("/arcade/");
+  await expect(page.locator("#wax svg")).toBeVisible();
+  await page.keyboard.press("ArrowRight");
+  await page.setViewportSize({width:390,height:844});
+  await expect(page.locator("#progress")).toHaveAttribute("aria-valuenow","1");
+});

@@ -61,7 +61,10 @@ stage.onpointermove=e=>{
 };
 stage.onpointerup=e=>{if(e.pointerId===pointer){move(e);cancel();}};
 stage.onlostpointercapture=stage.onpointercancel=e=>{if(e.pointerId===pointer)cancel();};
-window.addEventListener("resize",cancel);
+// Pointer coordinates depend on the viewport. Cancel those samples on resize.
+// The keyboard sweep is a normalized virtual path, so a queued resize must
+// not cancel it. Blur and visibility changes still cancel both kinds of input.
+window.addEventListener("resize",()=>{if(!keySweep)cancel();});
 window.addEventListener("blur",cancel);
 document.addEventListener("visibilitychange",cancel);
 window.addEventListener("keydown",e=>{
