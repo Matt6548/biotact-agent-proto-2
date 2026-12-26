@@ -27,6 +27,7 @@ on:
       - astra/v56-hand-feedback-20261221
       - astra/guest-two-sweeps-20261222
       - astra/v58-intro-access-20261222
+      - astra/v59-open-practice-20261222
 
 permissions:
   contents: read

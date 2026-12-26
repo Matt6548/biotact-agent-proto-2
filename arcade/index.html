@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101114">
+<meta name="robots" content="noindex">
+<title>SVECHA</title>
+<link rel="stylesheet" href="./play.css">
+</head>
+<body>
+<main aria-label="Swipe across the flame three times. Use the left or right arrow key for a sweep." tabindex="0">
+  <h1>SVECHA</h1>
+  <div id="progress" role="progressbar" aria-label="Candles out" aria-valuenow="0" aria-valuemin="0" aria-valuemax="3"><i></i><i></i><i></i></div>
+  <div id="wax"></div>
+  <div id="guide" aria-hidden="true"><span></span></div>
+  <div id="trail" aria-hidden="true"></div>
+  <button id="again" type="button" aria-label="Play again" hidden>
+    <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 14a10 10 0 1 1 2 9M6 6v8h8"/></svg>
+  </button>
+</main>
+<script type="module" src="./play.js"></script>
+</body></html>
