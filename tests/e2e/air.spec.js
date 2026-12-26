@@ -825,3 +825,66 @@ test("SVECHA arcade has only title text, three separate flames and replay across
   expect(await page.evaluate(()=>window.cameraRequests)).toBe(0);
   expect(external).toEqual([]);
 });
+
+test("Arcade pilot requires explicit start and records a separate keyboard run",async({page})=>{
+  const external=[];
+  page.on("request",r=>{const u=new URL(r.url());if(u.origin!=="http://127.0.0.1:4173"||u.pathname.startsWith("/api/"))external.push(u.pathname);});
+  await page.goto("/arcade/");
+  await expect(page.locator("#pilot-ui")).toHaveCount(0);
+  expect(await page.evaluate(()=>localStorage.length)).toBe(0);
+  await page.goto("/arcade/?pilot=1&lang=en");
+  await page.click("#pilot-toggle");
+  await expect(page.locator("#pilot-panel")).toBeVisible();
+  expect(await page.evaluate(()=>localStorage.length)).toBe(0);
+  await page.click("#pilot-start");
+  await expect(page.locator("#pilot-panel")).toBeHidden();
+  for(let i=1;i<=3;i++){
+    await expect(page.locator("main")).not.toHaveAttribute("data-out","");
+    await page.keyboard.press("ArrowRight");
+    await expect(page.locator("#progress")).toHaveAttribute("aria-valuenow",String(i));
+  }
+  const key="svecha.arcade.pilot.v1";
+  const row=await page.evaluate(k=>JSON.parse(localStorage.getItem(k)).runs[0],key);
+  expect(row).toMatchObject({input:"keyboard",outcome:"complete",candles:3,attempts:3});
+  expect(row.firstResponseMs).toBeGreaterThanOrEqual(0);
+  expect(row.firstOutMs).toBeGreaterThanOrEqual(row.firstResponseMs);
+  await page.click("#again");
+  await expect(page.locator("#progress")).toHaveAttribute("aria-valuenow","0");
+  await page.click("#pilot-toggle");
+  await page.click("#pilot-stop");
+  await expect(page.locator("#pilot-stats")).toContainText("Runs: 2");
+  await expect(page.locator("#pilot-stats")).toContainText("Pointer response ≤60 s: 0/0");
+  const [download]=await Promise.all([page.waitForEvent("download"),page.click("#pilot-download")]);
+  expect(download.suggestedFilename()).toBe("svecha-pilot.json");
+  expect(external).toEqual([]);
+});
+
+test("Arcade pilot opt-in is isolated, counts incomplete pointer runs and can clear local results",async({page})=>{
+  await page.setViewportSize({width:320,height:640});
+  await page.goto("/arcade/?pilot=1&lang=ru");
+  await page.click("#pilot-toggle");
+  await expect(page.locator("#pilot-start")).toBeInViewport();
+  await page.click("#pilot-start");
+  await page.mouse.click(150,245);
+  await page.click("#pilot-toggle");
+  await page.click("#pilot-stop");
+  const key="svecha.arcade.pilot.v1";
+  const data=await page.evaluate(k=>JSON.parse(localStorage.getItem(k)),key);
+  expect(data.runs).toHaveLength(1);
+  expect(data.runs[0]).toMatchObject({input:"pointer",outcome:"stopped",candles:0,attempts:1,firstResponseMs:null,firstOutMs:null});
+  page.once("dialog",d=>d.accept());
+  await page.click("#pilot-clear");
+  expect(await page.evaluate(k=>localStorage.getItem(k),key)).toBeNull();
+  await page.goto("/arcade/?pilot=1&lang=uz");
+  await expect(page.locator("#pilot-toggle")).toHaveText("Sinov mashg‘uloti");
+  await page.goto("/arcade/");
+  await expect(page.locator("#pilot-ui")).toHaveCount(0);
+});
+
+test("Arcade preserves a normalized keyboard sweep across viewport resize",async({page})=>{
+  await page.goto("/arcade/");
+  await expect(page.locator("#wax svg")).toBeVisible();
+  await page.keyboard.press("ArrowRight");
+  await page.setViewportSize({width:390,height:844});
+  await expect(page.locator("#progress")).toHaveAttribute("aria-valuenow","1");
+});

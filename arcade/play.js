@@ -1,6 +1,7 @@
 import {AirFlow,freshMs} from "../src/air/flow.js";
 import {Wick} from "../src/air/wick.js";
 import {lightScene} from "../src/air/light.js";
+import {mountPilot} from "./pilot-ui.js";
 
 const stage=document.querySelector("main"), progress=document.querySelector("#progress");
 const trail=document.querySelector("#trail"), again=document.querySelector("#again");
@@ -50,6 +51,7 @@ stage.onpointerdown=e=>{
   stage.setPointerCapture(e.pointerId);
   stage.setAttribute("data-drag","");
   pointer=e.pointerId;
+  pilot?.attempt("pointer",performance.now());
   move(e);
 };
 stage.onpointermove=e=>{
@@ -59,19 +61,25 @@ stage.onpointermove=e=>{
 };
 stage.onpointerup=e=>{if(e.pointerId===pointer){move(e);cancel();}};
 stage.onlostpointercapture=stage.onpointercancel=e=>{if(e.pointerId===pointer)cancel();};
-window.addEventListener("resize",cancel);
+// Pointer coordinates depend on the viewport. Cancel those samples on resize.
+// The keyboard sweep is a normalized virtual path, so a queued resize must
+// not cancel it. Blur and visibility changes still cancel both kinds of input.
+window.addEventListener("resize",()=>{if(!keySweep)cancel();});
 window.addEventListener("blur",cancel);
 document.addEventListener("visibilitychange",cancel);
 window.addEventListener("keydown",e=>{
-  if(e.repeat||!idle()||!["ArrowLeft","ArrowRight"].includes(e.key))return;
+  if(pilot?.capturesKeys()||e.repeat||!idle()||!["ArrowLeft","ArrowRight"].includes(e.key))return;
   e.preventDefault();
   cancel();
   const start=performance.now();
+  pilot?.attempt("keyboard",start);
   keySweep={start,next:start,dir:e.key==="ArrowLeft"?-1:1};
 });
+function resetGame(){count(0);start(performance.now());}
+const pilot=mountPilot({resetGame,focusGame:()=>stage.focus({preventScroll:true})});
 again.onclick=()=>{
-  count(0);
-  start(performance.now());
+  resetGame();
+  pilot?.replay(performance.now());
   stage.focus();
 };
 // A keyboard press generates a fixed virtual sweep, independent of paint
@@ -95,12 +103,14 @@ function draw(now){
   if(now-painted<30)return;
   painted=now;
   const state=wick.draw(now);
+  pilot?.observe(state,now);
   const age=state.extinguished?(now-wick.outAt)/1000:0;
   scene.draw(state,reduced.matches?0:now/1000,age);
   if(!state.extinguished)return;
   if(!stage.hasAttribute("data-out")){
     cancel();
     count(won+1);
+    pilot?.candle(won,now);
     stage.setAttribute("data-out","");
   }
   if(won<rounds.length && age>=1.65)start(now);
