@@ -27,3 +27,15 @@ svg{width:100%;display:block}
 @media (prefers-reduced-motion:reduce){*,*:before{animation:none!important;transition:none!important}#guide span{display:none}}
 
 [data-lite] #wax [filter]{filter:none}
+
+/* Explicit pilot URL only. Preserve the partner build's normal title-only scene. */
+#pilot-ui{position:fixed;right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));z-index:30;color:#fff0d4;font:14px/1.4 system-ui,sans-serif;max-width:calc(100vw - 24px);user-select:text}
+#pilot-ui button{font:inherit;color:inherit;background:#20272a;border:1px solid #c7a77e;border-radius:8px;padding:9px 12px;cursor:pointer;min-height:40px}
+#pilot-ui button:disabled{opacity:.45;cursor:default}
+#pilot-ui button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+#pilot-toggle{display:block;margin-left:auto}
+#pilot-panel{position:absolute;bottom:48px;right:0;width:min(390px,calc(100vw - 24px));max-height:calc(100dvh - 78px);overflow:auto;background:#11191afa;border:1px solid #c7a77e;border-radius:12px;padding:16px;box-shadow:0 10px 36px #000b}
+#pilot-panel h2{font-size:18px;margin:0 0 8px}
+#pilot-panel p{margin:8px 0}
+#pilot-stats{padding:10px;background:#263234;border-radius:6px}
+#pilot-panel div{display:flex;gap:6px;flex-wrap:wrap}

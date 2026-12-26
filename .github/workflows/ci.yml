@@ -28,6 +28,7 @@ on:
       - astra/guest-two-sweeps-20261222
       - astra/v58-intro-access-20261222
       - astra/v59-open-practice-20261222
+      - astra/v591-hand-recovery-20261226
 
 permissions:
   contents: read
