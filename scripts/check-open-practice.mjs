@@ -35,7 +35,7 @@ try{
         postMessage({type,bitmap}){
           bitmap?.close();
           if(type==="init"){
-            window.frame=data=>this.onmessage({data:{type:"result",...data}});
+            window.generation=(window.generation||0)+1;window.frame=data=>this.onmessage({data:{type:"result",...data}});
             this.onmessage({data:{type:"ready",delegate:"CPU"}});
           }
         }
@@ -68,9 +68,38 @@ try{
     p.once("dialog",d=>d.accept());
     await p.click("#erase");
     assert.match(await p.innerText("#elapsed"),/0:00$/);
+    await p.click("#slot-sun");
+    assert.equal(await p.evaluate(()=>localStorage.length),1);
+    await p.click("#dismiss");
+    await p.click("#guide");
+    await p.click("#begin-camera");
+    await p.waitForFunction(()=>window.starts===2&&window.generation===2);
+    await p.waitForFunction(()=>document.querySelector("#preview video").srcObject?.active);
+    await p.evaluate(()=>{
+      const real=performance.now.bind(performance),end=real();
+      const landmarks=[];
+      for(const [i,x] of [[11,.66],[12,.34],[15,.62]])landmarks[i]={x,y:.4,visibility:1};
+      try{for(let i=0;i<=12;i++){
+        const stamp=end-(12-i)*100;
+        performance.now=()=>stamp;
+        window.frame({timestampMs:stamp,landmarks});
+      }}finally{performance.now=real;}
+    });
+    await p.click("#account");
+    assert.match(await p.innerText("#elapsed"),/0:01.*1$/);
+    await p.reload();
+    await p.click("#account");
+    assert.match(await p.innerText("#elapsed"),/0:00$/);
+    await p.click("#slot-sun");
+    assert.match(await p.innerText("#elapsed"),/0:01.*1$/);
+    p.once("dialog",d=>d.accept());
+    await p.click("#erase");
+    assert.equal(await p.evaluate(()=>localStorage.length),0);
     await p.click("#dismiss");
     await p.click("#guide");
     await p.waitForSelector("#welcome");
+    await p.click("#begin-touch");
+    assert.equal(await p.evaluate(()=>window.starts),0);
     assert.deepEqual(failures,[]);
     console.log(lang,width,"OK");
     await p.close();

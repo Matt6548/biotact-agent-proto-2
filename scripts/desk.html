@@ -1,0 +1,51 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-SCRIPT_HASH'; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>СВЕЧА · Отчёт пилота</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#193932;background:#f7f4eb;font:16px/1.48 system-ui,sans-serif}
+main{max-width:1030px;margin:auto;padding:clamp(16px,4vw,46px)}header,.split{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{border-bottom:1px solid #bcc5b7;padding-bottom:18px}header b{letter-spacing:2px}
+h1,h2{font-weight:400;line-height:1.08;font-family:Georgia,serif;margin:24px 0 10px}h1{font-size:clamp(32px,5vw,54px)}h2{font-size:26px}p{margin:7px 0}small{font-size:13px}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:#45615c;overflow:hidden;border-radius:14px;margin:20px 0}
+article{background:#163b35;color:#fdf9e8;padding:18px;font-size:14px}article b{font:32px/1.5 Georgia,serif;display:block;color:#ffd698}article small{color:#bdcec4}
+#summary,.help{font-size:14px;color:#405c54}.split{margin-top:18px;align-items:start}.split>div,form{flex:1;min-width:0;max-width:100%}
+button,select,input{font:inherit;color:inherit;padding:10px;background:#fffdf8;border:1px solid #9ea99e;border-radius:8px;min-height:44px;max-width:100%}
+button{cursor:pointer}button:hover{border-color:#124838}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #ce8b47}
+button:disabled,input:disabled{opacity:.6;cursor:default}#grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+#grid button{font-size:14px;padding:9px 1px}#grid [aria-pressed=true],#save{background:#16473d;color:white}
+form{padding:2px 20px 15px;background:#e7eadf;border-radius:14px}
+label{display:block;margin:10px 0;font-size:14px}select,input{display:block;width:100%;margin-top:4px}
+#note{font-size:14px}details{margin-top:20px;border-top:1px solid #bcc5b7;padding:14px 0}summary{cursor:pointer;font-weight:600}li{margin:6px 0}ol{padding-left:22px}
+@media(max-width:740px){.cards{grid-template-columns:1fr 1fr}article{padding:13px}.split{display:block}form{margin-top:16px;padding:1px 13px 12px}#remove{margin-top:4px}}
+@media print{body{background:white}.split,button,details{display:none}.cards{display:grid;grid-template-columns:repeat(2,1fr);background:white;gap:8px}article,article b,article small{background:white;color:#163b35}article{border:1px solid #bbb}}
+</style></head><body><main>
+<header><b>СВЕЧА / 06</b>Три огня · 14 дней<button id="print">Печать / PDF</button></header>
+<h1>Первая попытка</h1>
+<p>Цель — 16 из 20 взрослых участников вызывают отклик за минуту без подсказки. Только касание или мышь.</p>
+<div class="cards">
+<article>Участники<b id="enrolled">—</b><small id="status"></small></article>
+<article>Отклик за 60 с<b id="response">—</b><small>Без помощи</small></article>
+<article>Погасили три свечи<b id="complete">—</b><small>Без помощи за первый раунд</small></article>
+<article>Возврат на 7-й день<b id="retention">—</b><small id="unknown"></small></article>
+</div>
+<p>Отклик за минуту по устройствам &nbsp; · &nbsp; Телефон <b id="phone">—</b> &nbsp; · &nbsp; Компьютер <b id="pc">—</b></p>
+<p id="summary"></p>
+<p class="help">Возврат учитывается только по добровольно записанным сеансам с касанием или мышью. Отсутствие записи не доказывает отсутствие посещения. Отчёт описывает выборку пилота.</p>
+<div class="split"><div><h2>Участники</h2><div id="grid"></div>
+<p class="help">✓ Самостоятельно &nbsp; + С подсказкой &nbsp; ○ Нет файла</p>
+<p>Данные остаются в памяти этой страницы. При закрытии окна они исчезнут. Сохрани в PDF только сводку.</p></div>
+<form id="entry"><h2 id="current">Новый отчёт</h2>
+<label>Устройство<select id="device"><option value="phone">Телефон</option><option value="pc">Компьютер</option></select></label>
+<label>Первый раунд<select id="kind"><option value="solo">Без подсказки</option><option value="help">С подсказкой</option><option value="missing">Участник начал, отчёта нет</option></select></label>
+<label>Последний файл участника<input type="file" id="file" accept="application/json,.json" required></label>
+<button id="save" type="submit">Учесть участника</button> <button type="button" id="remove">Убрать</button>
+<p role="status" id="note"></p></form></div>
+<details open><summary>Как провести пилот</summary>
+<ol><li>Пригласи 20 совершеннолетних добровольцев. План — 10 на телефоне и 10 на компьютере. Закрепи по одному номеру и отдельному браузеру на человека. Дни 1–5 — первые попытки.</li>
+<li>Объясни добровольность, право отказаться и удалить данные. Предложи самостоятельно пройти «Три огня». Без согласия на запись доступна обычная игра, вне исследования.</li>
+<li>Участник сам нажимает кнопку записи. Отсчёт идёт только на видимой странице. Не объясняй жест. С первой устной подсказки отметь помощь. Не заменяй ранний выход более удачной попыткой.</li>
+<li>После остановки участник может сохранить JSON. Не собирай имён, почты, фотографий или видео. Если файл утрачен, отметь пропуск. Для повтора используй тот же файл игры в том же браузере и снова включи запись.</li>
+<li>День 7 считается от первой игры по UTC. После окончания этого дня замени прежний отчёт свежим. Если участник не вернулся с отчётом, оставь прежний файл. Выгрузка до конца дня 7 оставит показатель неизвестным.</li>
+<li>К 14-му дню проверь дубли, сформируй итог и удали рабочие выгрузки по договорённости. Камера и испытания распознавания в этот пилот не входят.</li></ol></details>
+</main><!--bundle--></body></html>

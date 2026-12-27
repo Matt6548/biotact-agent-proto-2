@@ -71,6 +71,9 @@
       <details id="signal" hidden>
         <summary><span data-t="signal"></span> <b id="usable">—</b></summary>
         <dl>
+          <dt data-t="usableHz"></dt><dd id="usable-hz">—</dd>
+          <dt data-t="delayed"></dt><dd id="late-rate">—</dd>
+          <dt data-t="supported"></dt><dd id="elbow-rate">—</dd>
           <dt data-t="left"></dt><dd id="left-rate">—</dd>
           <dt data-t="right"></dt><dd id="right-rate">—</dd>
           <dt data-t="latency"></dt><dd id="p95">—</dd>
@@ -116,6 +119,7 @@
       <p id="mission"></p>
       <p id="how"></p>
       <button class="primary" id="begin-camera"></button>
+      <button type="button" id="begin-touch"></button>
       <p id="local-note"></p>
     </div>
   </section>
@@ -146,6 +150,12 @@
       <button id="erase"></button>
       <button id="logout"></button>
     </div>
+    <section id="family" hidden aria-labelledby="family-title">
+      <h3 id="family-title"></h3>
+      <p id="device-warning"></p>
+      <div id="device-choices"></div>
+      <button id="to-guest" type="button" hidden></button>
+    </section>
     <p id="auth-msg" role="status"></p>
   </dialog>
   <script type="module" src="/src/air/main.js"></script>

@@ -2,7 +2,8 @@ import "./entrance.css";
 import {accountPanel} from "./member.js";
 
 const strings={
-  guestNote:["Видео остаётся на устройстве. Время практики хранится в этой вкладке.","Video qurilmada qoladi. Mashq vaqti shu varaqda saqlanadi.","Video stays on this device. Practice time stays in this tab."],
+  "begin-touch":["Играть касанием или мышью","Barmoq yoki sichqoncha bilan o‘ynash","Play by touch or mouse"],
+  guestNote:["Бесплатно и без входа. Видео остаётся на устройстве. Детям — вместе со взрослым.","Bepul, kirish shart emas. Video qurilmada qoladi. Bolalar kattalar bilan o‘ynasin.","Free, no sign-in needed. Video stays on your device. Children should play with an adult."],
   guide:["Как играть","Qanday o‘ynash","How to play"],
   genre:["Свеча  /  Тренировка внимания","Sham  /  Diqqat mashqi","Candle  /  Focus practice"],
   "welcome-title":["Погаси свечу движением руки","Qo‘l harakati bilan shamni o‘chiring","Put out the flame with a wave"],
@@ -58,6 +59,7 @@ export function entrance({start,stop,activate}){
     window.scrollTo(0,0);
   }
   guide.onclick=()=>show(true);
+  $("begin-touch").onclick=()=>{show(false);$("focus").focus({preventScroll:true});};
   $("begin-camera").onclick=()=>{show(false);start();$("camera").focus({preventScroll:true});};
   document.addEventListener("visibilitychange",()=>{if(document.hidden)video.pause();});
   window.addEventListener("pagehide",()=>video.pause());

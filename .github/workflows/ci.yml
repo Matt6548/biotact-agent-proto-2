@@ -29,6 +29,7 @@ on:
       - astra/v58-intro-access-20261222
       - astra/v59-open-practice-20261222
       - astra/v591-hand-recovery-20261226
+      - astra/v592-pilot-evidence-20261226
 
 permissions:
   contents: read
@@ -73,6 +74,14 @@ jobs:
       - name: Deployment config parity
         run: node scripts/check-deployment-security.mjs
 
+      - name: Check distribution and isolated publisher files
+        run: |
+          node scripts/release-guard.mjs dist
+          node scripts/build-arcade.mjs "$RUNNER_TEMP/publisher"
+          node scripts/release-guard.mjs "$RUNNER_TEMP/publisher" --publisher
+          node scripts/build-pilot.mjs "$RUNNER_TEMP/SVECHA-Pilot-6.html"
+          node scripts/build-desk.mjs "$RUNNER_TEMP/SVECHA-Desk-6.html"
+
       - name: Verify portable demo server headers
         shell: bash
         run: |
@@ -96,12 +105,18 @@ jobs:
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
 
+      - name: Check offline pilot and operator report on generated examples
+        run: |
+          node scripts/check-pilot.mjs "$RUNNER_TEMP/SVECHA-Pilot-6.html" "$RUNNER_TEMP/publisher"
+          node scripts/check-desk.mjs "$RUNNER_TEMP/SVECHA-Desk-6.html"
+
       - name: Browser acceptance — desktop, mobile and fake camera
         run: npm run test:e2e
 
       - name: Verify isolated guest build in three languages
         run: |
           SVECHA_DEMO=1 npx vite build --outDir "$RUNNER_TEMP/svecha-guest"
+          node scripts/release-guard.mjs "$RUNNER_TEMP/svecha-guest"
           node scripts/check-open-practice.mjs "$RUNNER_TEMP/svecha-guest"
 
       - name: Check actual field downloads in RU, UZ and EN with synthetic results
