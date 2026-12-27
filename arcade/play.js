@@ -46,7 +46,7 @@ function move(e){
 }
 function idle(){return pointer===null && !keySweep && wick.outAt===null && !wick.pending.length;}
 stage.onpointerdown=e=>{
-  if(!idle()||!e.isPrimary||e.button!==0||e.target.closest("button"))return;
+  if(pilot?.capturesKeys()||!idle()||!e.isPrimary||e.button!==0||e.target.closest("button"))return;
   cancel();
   stage.setPointerCapture(e.pointerId);
   stage.setAttribute("data-drag","");
@@ -76,7 +76,7 @@ window.addEventListener("keydown",e=>{
   keySweep={start,next:start,dir:e.key==="ArrowLeft"?-1:1};
 });
 function resetGame(){count(0);start(performance.now());}
-const pilot=mountPilot({resetGame,focusGame:()=>stage.focus({preventScroll:true})});
+const pilot=import.meta.env.MODE==="publisher"?null:mountPilot({resetGame,focusGame:()=>stage.focus({preventScroll:true})});
 again.onclick=()=>{
   resetGame();
   pilot?.replay(performance.now());

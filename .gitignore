@@ -21,3 +21,17 @@ hand-runtime-evidence/
 
 .pose-audit-dist/
 pose-audit-evidence/
+
+# Private configuration, local participant exports and disposable builds
+.env.*
+!.env.example
+*.p12
+*.pem
+*.key
+*.pfx
+svecha-pilot*.json
+P??.*.json
+P??.missing
+private-pilot/
+SVECHA-Pilot-*.html
+SVECHA-Desk-*.html

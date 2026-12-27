@@ -1,0 +1,464 @@
+{
+  "scope": "Local CPU numbers only. Never use these as participant results. See V60.md.",
+  "control": "c216cebab50ef44d2895357a8e89422efd420d3f",
+  "benchFixture": {
+    "source": "8520022e70b9650b0a8adea0d1e6b405b4e39742b8cffde0e99f1437a09c3e36",
+    "model": "59929e1d1ee95287735ddd833b19cf4ac46d29bc7afddbbf6753c459690d574a",
+    "environment": "v24.24.0",
+    "duration": 18,
+    "warmup": 3
+  },
+  "paired": [
+    {
+      "build": "control",
+      "scene": "rain",
+      "chromium": "158.0.8127.0",
+      "delegate": "CPU",
+      "size": "640x360",
+      "videoHz": 24,
+      "poseHz": 23.11,
+      "usableHz": 14.22,
+      "left": 207,
+      "right": 231,
+      "replies": 416,
+      "usable": 256,
+      "below20": 0,
+      "p50ms": 26.119999999995343,
+      "p95ms": 35.38500000000931,
+      "inferP95ms": 32.6150000001071,
+      "gaps": 10,
+      "maxGapMs": 1581.83,
+      "over180": 0
+    },
+    {
+      "build": "candidate",
+      "scene": "rain",
+      "chromium": "158.0.8127.0",
+      "delegate": "CPU",
+      "size": "640x360",
+      "videoHz": 24,
+      "poseHz": 22.94,
+      "usableHz": 13.17,
+      "left": 211,
+      "right": 224,
+      "replies": 413,
+      "usable": 237,
+      "below20": 0,
+      "p50ms": 27.115000000223517,
+      "p95ms": 34.14500000001863,
+      "inferP95ms": 30.630000000121072,
+      "gaps": 9,
+      "maxGapMs": 1769.77,
+      "over180": 0
+    },
+    {
+      "build": "candidate",
+      "scene": "rain",
+      "chromium": "158.0.8127.0",
+      "delegate": "CPU",
+      "size": "640x360",
+      "videoHz": 24,
+      "poseHz": 22.11,
+      "usableHz": 14.28,
+      "left": 205,
+      "right": 223,
+      "replies": 398,
+      "usable": 257,
+      "below20": 1,
+      "p50ms": 27.90500000002794,
+      "p95ms": 39.675000000046566,
+      "inferP95ms": 34.700000000186265,
+      "gaps": 8,
+      "maxGapMs": 1897.31,
+      "over180": 0
+    },
+    {
+      "build": "control",
+      "scene": "rain",
+      "chromium": "158.0.8127.0",
+      "delegate": "CPU",
+      "size": "640x360",
+      "videoHz": 24,
+      "poseHz": 20.06,
+      "usableHz": 12.17,
+      "left": 189,
+      "right": 219,
+      "replies": 361,
+      "usable": 219,
+      "below20": 8,
+      "p50ms": 28.274999999906868,
+      "p95ms": 44.65500000002794,
+      "inferP95ms": 41.955000000074506,
+      "gaps": 8,
+      "maxGapMs": 2082.1,
+      "over180": 0
+    },
+    {
+      "build": "control",
+      "scene": "rain",
+      "chromium": "158.0.8127.0",
+      "delegate": "CPU",
+      "size": "640x360",
+      "videoHz": 24,
+      "poseHz": 22.22,
+      "usableHz": 12.22,
+      "left": 198,
+      "right": 220,
+      "replies": 400,
+      "usable": 220,
+      "below20": 1,
+      "p50ms": 26.614999999990687,
+      "p95ms": 40.205000000074506,
+      "inferP95ms": 36.609999999869615,
+      "gaps": 8,
+      "maxGapMs": 2219.56,
+      "over180": 0
+    },
+    {
+      "build": "candidate",
+      "scene": "rain",
+      "chromium": "158.0.8127.0",
+      "delegate": "CPU",
+      "size": "640x360",
+      "videoHz": 23.83,
+      "poseHz": 20.06,
+      "usableHz": 12.44,
+      "left": 190,
+      "right": 195,
+      "replies": 361,
+      "usable": 224,
+      "below20": 6,
+      "p50ms": 27.485000000102445,
+      "p95ms": 61.71500000008382,
+      "inferP95ms": 57.69000000017695,
+      "gaps": 11,
+      "maxGapMs": 1794.83,
+      "over180": 0
+    }
+  ],
+  "humanReplay": {
+    "browser": "158.0.8127.0",
+    "decoder": "ffmpeg version 7.1.6-0+deb13u1 Copyright (c) 2000-2026 the FFmpeg developers",
+    "model": "59929e1d1ee95287735ddd833b19cf4ac46d29bc7afddbbf6753c459690d574a",
+    "delegate": "CPU",
+    "baseSHA": "33437f3d496d7d6e31e750ff5d7d59d3617780c9",
+    "candidateFiles": {
+      "core/body-direction": "509530ae5707819373b5dc9f40042eeea1c79a175953fd4368a55bd7062bb48e",
+      "air/flow": "9e17a6c03d1c03368a41a833ea2ffa1f60eb46001e15356b59ab515173a18fca",
+      "air/body": "0bb1548ffe324f0887cdb1e4db810aca4431fa7308b40b581df54d25f15290ff",
+      "air/wick": "1b025750a48ec65bcd9b20ae61948a0f1c2c06bd9f8c6747cb33aa1834bc3bf1"
+    },
+    "simulatedDeliveryMs": 25,
+    "simulatedDrawHz": 30,
+    "distance": "middle",
+    "trials": [
+      {
+        "name": "Choku",
+        "hz": 10,
+        "mode": "native",
+        "gates": {
+          "noPose": 0,
+          "shoulders": 0,
+          "narrow": 66,
+          "roll": 0,
+          "basis": 0,
+          "noWrist": 0,
+          "oneWrist": 0,
+          "bothWrists": 0
+        },
+        "i420": "ef3db0eee0cffa6dec9608ab5a0b5ad6860d52fb01d71122db705bad6f490561",
+        "samples": 66,
+        "inferenceP95": 35.5800000000163,
+        "targets": {
+          "L": {
+            "windows": 2,
+            "withExpectedSide": 0,
+            "withOppositeSide": 0
+          },
+          "R": {
+            "windows": 2,
+            "withExpectedSide": 0,
+            "withOppositeSide": 0
+          }
+        },
+        "other": {
+          "windows": 4,
+          "withCues": 0,
+          "withOuts": 0
+        }
+      },
+      {
+        "name": "Choku",
+        "hz": 11,
+        "mode": "native",
+        "gates": {
+          "noPose": 0,
+          "shoulders": 0,
+          "narrow": 73,
+          "roll": 0,
+          "basis": 0,
+          "noWrist": 0,
+          "oneWrist": 0,
+          "bothWrists": 0
+        },
+        "i420": "ef3db0eee0cffa6dec9608ab5a0b5ad6860d52fb01d71122db705bad6f490561",
+        "samples": 73,
+        "inferenceP95": 35.06500000000233,
+        "targets": {
+          "L": {
+            "windows": 2,
+            "withExpectedSide": 0,
+            "withOppositeSide": 0
+          },
+          "R": {
+            "windows": 2,
+            "withExpectedSide": 0,
+            "withOppositeSide": 0
+          }
+        },
+        "other": {
+          "windows": 4,
+          "withCues": 0,
+          "withOuts": 0
+        }
+      },
+      {
+        "name": "Choku",
+        "hz": 10,
+        "mode": "crop",
+        "gates": {
+          "noPose": 0,
+          "shoulders": 0,
+          "narrow": 0,
+          "roll": 0,
+          "basis": 0,
+          "noWrist": 0,
+          "oneWrist": 0,
+          "bothWrists": 66
+        },
+        "i420": "ef3db0eee0cffa6dec9608ab5a0b5ad6860d52fb01d71122db705bad6f490561",
+        "samples": 66,
+        "inferenceP95": 32.79000000003725,
+        "targets": {
+          "L": {
+            "windows": 2,
+            "withExpectedSide": 1,
+            "withOppositeSide": 0
+          },
+          "R": {
+            "windows": 2,
+            "withExpectedSide": 1,
+            "withOppositeSide": 1
+          }
+        },
+        "other": {
+          "windows": 4,
+          "withCues": 0,
+          "withOuts": 0
+        }
+      },
+      {
+        "name": "Choku",
+        "hz": 11,
+        "mode": "crop",
+        "gates": {
+          "noPose": 0,
+          "shoulders": 0,
+          "narrow": 0,
+          "roll": 0,
+          "basis": 0,
+          "noWrist": 0,
+          "oneWrist": 0,
+          "bothWrists": 73
+        },
+        "i420": "ef3db0eee0cffa6dec9608ab5a0b5ad6860d52fb01d71122db705bad6f490561",
+        "samples": 73,
+        "inferenceP95": 31.76500000001397,
+        "targets": {
+          "L": {
+            "windows": 2,
+            "withExpectedSide": 1,
+            "withOppositeSide": 1
+          },
+          "R": {
+            "windows": 2,
+            "withExpectedSide": 2,
+            "withOppositeSide": 2
+          }
+        },
+        "other": {
+          "windows": 4,
+          "withCues": 2,
+          "withOuts": 0
+        }
+      },
+      {
+        "name": "Djaku",
+        "hz": 10,
+        "mode": "native",
+        "gates": {
+          "noPose": 1,
+          "shoulders": 0,
+          "narrow": 41,
+          "roll": 0,
+          "basis": 0,
+          "noWrist": 1,
+          "oneWrist": 2,
+          "bothWrists": 21
+        },
+        "i420": "06a7652129e3a04f58484894c85d3af87f3bdcb5aaf631e587b93db51f6369c3",
+        "samples": 66,
+        "inferenceP95": 31.614999999990687,
+        "targets": {
+          "L": {
+            "windows": 2,
+            "withExpectedSide": 0,
+            "withOppositeSide": 0
+          },
+          "R": {
+            "windows": 2,
+            "withExpectedSide": 1,
+            "withOppositeSide": 0
+          }
+        },
+        "other": {
+          "windows": 5,
+          "withCues": 1,
+          "withOuts": 0
+        }
+      },
+      {
+        "name": "Djaku",
+        "hz": 11,
+        "mode": "native",
+        "gates": {
+          "noPose": 1,
+          "shoulders": 0,
+          "narrow": 43,
+          "roll": 0,
+          "basis": 0,
+          "noWrist": 0,
+          "oneWrist": 0,
+          "bothWrists": 28
+        },
+        "i420": "06a7652129e3a04f58484894c85d3af87f3bdcb5aaf631e587b93db51f6369c3",
+        "samples": 72,
+        "inferenceP95": 38.97999999998137,
+        "targets": {
+          "L": {
+            "windows": 2,
+            "withExpectedSide": 0,
+            "withOppositeSide": 0
+          },
+          "R": {
+            "windows": 2,
+            "withExpectedSide": 0,
+            "withOppositeSide": 0
+          }
+        },
+        "other": {
+          "windows": 5,
+          "withCues": 1,
+          "withOuts": 0
+        }
+      },
+      {
+        "name": "Djaku",
+        "hz": 10,
+        "mode": "crop",
+        "gates": {
+          "noPose": 0,
+          "shoulders": 0,
+          "narrow": 0,
+          "roll": 0,
+          "basis": 0,
+          "noWrist": 0,
+          "oneWrist": 0,
+          "bothWrists": 66
+        },
+        "i420": "06a7652129e3a04f58484894c85d3af87f3bdcb5aaf631e587b93db51f6369c3",
+        "samples": 66,
+        "inferenceP95": 37.97999999998137,
+        "targets": {
+          "L": {
+            "windows": 2,
+            "withExpectedSide": 1,
+            "withOppositeSide": 2
+          },
+          "R": {
+            "windows": 2,
+            "withExpectedSide": 0,
+            "withOppositeSide": 2
+          }
+        },
+        "other": {
+          "windows": 5,
+          "withCues": 2,
+          "withOuts": 0
+        }
+      },
+      {
+        "name": "Djaku",
+        "hz": 11,
+        "mode": "crop",
+        "gates": {
+          "noPose": 0,
+          "shoulders": 0,
+          "narrow": 0,
+          "roll": 0,
+          "basis": 0,
+          "noWrist": 0,
+          "oneWrist": 0,
+          "bothWrists": 72
+        },
+        "i420": "06a7652129e3a04f58484894c85d3af87f3bdcb5aaf631e587b93db51f6369c3",
+        "samples": 72,
+        "inferenceP95": 33.294999999925494,
+        "targets": {
+          "L": {
+            "windows": 2,
+            "withExpectedSide": 2,
+            "withOppositeSide": 2
+          },
+          "R": {
+            "windows": 2,
+            "withExpectedSide": 2,
+            "withOppositeSide": 1
+          }
+        },
+        "other": {
+          "windows": 5,
+          "withCues": 4,
+          "withOuts": 0
+        }
+      }
+    ]
+  },
+  "synthetic": {
+    "movement": {
+      "passed": 16,
+      "cases": 16,
+      "expected": 26,
+      "matched": 26,
+      "missed": 0,
+      "extra": 0,
+      "frames": 1629,
+      "invalid": 66
+    },
+    "holdout": {
+      "runs": 1056,
+      "frames": 61776,
+      "valid": 61200,
+      "positive": 384,
+      "negative": 864,
+      "hit": 384,
+      "miss": 0,
+      "extra": 0,
+      "negativeHits": 0,
+      "invalidEvent": 0,
+      "integrity": 0,
+      "unobserved": 0,
+      "faults": 576
+    }
+  }
+}

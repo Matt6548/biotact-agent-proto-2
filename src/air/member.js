@@ -1,12 +1,21 @@
 import {freshMs} from "./flow.js";
+import {family,slots} from "./family.js";
 const copy={
+  "family-title":["Профили на устройстве","Qurilmadagi profillar","Profiles on this device"],
+  "device-warning":["Выбери знак, чтобы сохранять время и число занятий с камерой. Их увидят и другие пользователи браузера. Детям — вместе со взрослым.","Kamera bilan mashq vaqti va sonini saqlash uchun belgini tanlang. Brauzerdagi boshqalar ham buni ko‘ra oladi. Bolalar kattalar bilan o‘ynasin.","Choose a symbol to save tracked time and camera sessions. Anyone using this browser can see these totals. Children should play with an adult."],
+  "to-guest":["Продолжить как гость","Mehmon sifatida davom etish","Continue as a guest"],
+  removeSlot:["Удалить этот профиль","Profilni o‘chirish","Delete this profile"],
+  eraseSlot:["Удалить профиль, время и число занятий из этого браузера?","Profil va mashqlar natijalarini shu brauzerdan o‘chirasizmi?","Delete this profile and its totals from this browser?"],
+  saved:["Занятий","Mashqlar","Sessions"],
+  sun:["Солнце","Quyosh","Sun"],moon:["Луна","Oy","Moon"],star:["Звезда","Yulduz","Star"],
+  choose:["Выбрать","Tanlash","Select"],create:["Создать","Yaratish","Create"],
   guest:["Моя практика","Mashg‘ulotim","My practice"],
   resetTime:["Сбросить время","Vaqtni tiklash","Reset time"],
   guestNote:["Таймер идёт, когда камера видит оба плеча и хотя бы одну кисть. Обновишь страницу — отсчёт начнётся заново. Видео не записывается.","Kamera ikkala yelka va kamida bitta qo‘lni ko‘rganda vaqt hisoblanadi. Sahifa yangilansa, vaqt noldan boshlanadi. Video yozilmaydi.","Time counts when both shoulders and at least one wrist are visible. Reloading resets the timer. No video is recorded."],
   signIn:["Войти","Kirish","Sign in"],account:["Вход и регистрация","Kirish / ro‘yxatdan o‘tish","Sign in / Register"],profile:["Профиль","Profil","Profile"],
   dismiss:["Закрыть","Yopish","Close"],
   entry:["Вход или регистрация","Kirish yoki ro‘yxatdan o‘tish","Sign in or register"],
-  notice:["Neon Auth пришлёт код на почту. При первом подтверждении будет создан профиль. Время практики хранится только в этом браузере.","Neon Auth elektron pochtangizga kod yuboradi. Birinchi tasdiqdan so‘ng profil yaratiladi. Mashq vaqti faqat shu brauzerda saqlanadi.","Neon Auth will email you a code. Confirming for the first time creates a profile. Practice time stays in this browser."],
+  notice:["Тестовый вход для взрослых. Neon Auth пришлёт код на почту. При первом подтверждении будет создан профиль. Время практики хранится только в этом браузере.","Sinovga kirish faqat kattalar uchun. Neon Auth elektron pochtangizga kod yuboradi. Birinchi tasdiqdan so‘ng profil yaratiladi. Mashq vaqti faqat shu brauzerda saqlanadi.","Adult preview only. Neon Auth will email you a code. Confirming for the first time creates a profile. Practice time stays in this browser."],
   "email-label":["Электронная почта","Elektron pochta","Email"],
   "code-label":["Код из письма","Xatdagi kod","Code from email"],
   send:["Получить код","Kod olish","Send code"],check:["Подтвердить","Tasdiqlash","Confirm"],
@@ -31,7 +40,32 @@ export function accountPanel(lang,before,after){
   for(const id in copy)if($(id)&&id!=="dismiss")$(id).textContent=t(id);
   $("dismiss").setAttribute("aria-label",t("dismiss"));
   const guest=import.meta.env.OPEN_PRACTICE;
-  let tabTime=0;
+  let tabTime=0,slot=null;
+  const device=()=>family(window.localStorage);
+  if(guest){
+    $("family").hidden=false;
+    for(const [i,name] of slots.entries()){
+      const b=document.createElement("button");
+      b.type="button";
+      b.id="slot-"+name;
+      b.textContent=["☀ ","☾ ","✦ "][i]+t(name);
+      b.onclick=()=>{
+        try{
+          device().create(name);
+          slot=name;failed=false;
+          render("profile");
+        }catch{msg("noStore");}
+      };
+      $("device-choices").append(b);
+    }
+    $("to-guest").onclick=()=>{slot=null;failed=false;render("profile");};
+    window.addEventListener("storage",event=>{
+      if(slot && (event.key===null||event.key==="svecha.device.v1."+slot)&&event.newValue===null){
+        slot=null;previous=null;elapsed=0;
+        if(dialog.open)render("profile");
+      }
+    });
+  }
   let profile=guest?"guest":null,previous=null,elapsed=0,failed=false,version=0;
   const msg=k=>$("auth-msg").textContent=k?t(k):"";
   const storageKey=()=>"svecha.practice.v1."+profile;
@@ -60,6 +94,25 @@ export function accountPanel(lang,before,after){
       const seconds=Math.floor(total()/1000);
       $("elapsed").textContent=t("elapsed")+" · "+Math.floor(seconds/60)+":"+String(seconds%60).padStart(2,"0");
     }else $("elapsed").textContent="";
+    if(guest){
+      $("to-guest").hidden=!slot;
+      $("erase").textContent=t(slot?"removeSlot":"resetTime");
+      try{
+        const store=device();
+        for(const name of slots){
+          const b=$("slot-"+name);
+          b.setAttribute("aria-pressed",String(name===slot));
+          b.setAttribute("aria-label",t(store.read(name)?"choose":"create")+" · "+t(name));
+        }
+        if(slot){
+          const row=store.read(slot);
+          if(!row)throw Error();
+          const seconds=Math.floor(row.ms/1000);
+          $("auth-note").textContent=t("local");
+          $("elapsed").textContent=t(slot)+" · "+Math.floor(seconds/60)+":"+String(seconds%60).padStart(2,"0")+" · "+t("saved")+" "+row.sessions;
+        }
+      }catch{failed=true;}
+    }
     msg(failed&&signed?"noStore":null);
   }
   function clear(){profile=previous=null;elapsed=0;mail.value=code.value="";render("email");}
@@ -100,7 +153,7 @@ export function accountPanel(lang,before,after){
     if(guest){
       render("profile");
       $("logout").hidden=true;
-      $("erase").textContent=t("resetTime");
+
       dialog.showModal();
       return;
     }
@@ -124,7 +177,14 @@ export function accountPanel(lang,before,after){
   $("change").onclick=()=>{render("email");mail.focus();};
   $("logout").onclick=()=>send("logout");
   $("erase").onclick=()=>{
-    if(!profile||!window.confirm(t("confirmErase")))return;
+    if(!profile||!window.confirm(t(slot?"eraseSlot":"confirmErase")))return;
+    if(guest&&slot){
+      try{
+        if(!device().erase(slot))throw Error();
+        slot=null;failed=false;render("profile");
+      }catch{msg("noStore");}
+      return;
+    }
     if(guest){tabTime=0;render("profile");return;}
     try{localStorage.removeItem(storageKey());render("profile");msg("cleared");}
     catch{msg("noStore");}
@@ -139,7 +199,9 @@ export function accountPanel(lang,before,after){
     },
     finish(){
       if(profile&&elapsed>0){
-        if(guest)tabTime+=Math.floor(elapsed);
+        if(guest&&slot){
+          try{if(elapsed>=1&&!device().save(slot,elapsed))failed=true;}catch{failed=true;}
+        }else if(guest)tabTime+=Math.floor(elapsed);
         else try{localStorage.setItem(storageKey(),String(total()+Math.floor(elapsed)));}
         catch{failed=true;}
       }

@@ -20,9 +20,20 @@ export class HandSignal {
     const timed=Number.isFinite(stamp)&&age>=0;
     const fresh=timed&&stamp>this.newest&&age<=freshMs;
     if(fresh)this.newest=stamp;
-    this.samples.push({time:now,age:timed?age:null,
+    this.samples.push({time:now,age:timed?age:null,fresh,
+      supported:fresh&&!!points?.some(p=>Number.isFinite(p?.forearm)),
       left:fresh&&!!points?.[0],right:fresh&&!!points?.[1]});
     return fresh;
+  }
+  diagnostics(now){
+    const stats=this.read(now);
+    if(!stats)return null;
+    let delayed=0,supported=0;
+    for(const sample of this.samples){
+      if(!sample.fresh)delayed++;
+      if(sample.supported)supported++;
+    }
+    return {...stats,delayed,supported,missing:stats.replies-stats.usable-delayed};
   }
   read(now){
     this.prune(now);

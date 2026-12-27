@@ -45,3 +45,15 @@ test("signal discards coordinates immediately and restarts after stop",()=>{
   assert.equal(s.read(5010),null);
   assert.equal(s.add(0,1,[null,point]),true);
 });
+test("time rejects and absent hands partition all replies and elbow support needs a fresh wrist",()=>{
+  const s=new HandSignal();
+  s.add(0,0,null);
+  s.add(100,300,[{forearm:.3}]);
+  s.add(400,410,null);
+  s.add(450,460,[{forearm:.4},{forearm:.6}]);
+  s.add(450,470,[{forearm:.4}]);
+  s.add(500,520,[{}]);
+  assert.deepEqual(s.diagnostics(1000),{replies:5,usable:2,left:2,right:1,p95:200,delayed:2,supported:1,missing:1});
+  s.reset();
+  assert.equal(s.diagnostics(3000),null);
+});

@@ -39,3 +39,18 @@ svg{width:100%;display:block}
 #pilot-panel p{margin:8px 0}
 #pilot-stats{padding:10px;background:#263234;border-radius:6px}
 #pilot-panel div{display:flex;gap:6px;flex-wrap:wrap}
+#pilot-ui #pilot-toggle[aria-expanded=true]{visibility:hidden}
+#pilot-ui #pilot-panel{position:fixed;bottom:max(12px,env(safe-area-inset-bottom));right:max(12px,env(safe-area-inset-right));max-height:calc(100dvh - 30px);border-radius:18px;border-color:#af8b5e88;background:#131d20fa;outline:none}
+#pilot-head{align-items:center;justify-content:space-between}
+#pilot-head h2{margin:0;font:24px/1.1 Georgia,serif}
+#pilot-ui #pilot-languages button{padding:4px 7px;min-height:36px;font-size:12px}
+#pilot-languages button[aria-pressed=true]{background:#553a20}
+#pilot-panel p{font-size:13px;line-height:1.42;color:#c7d6d4}
+#pilot-panel p:first-of-type{font-size:16px;color:#fff6df}
+#pilot-panel p:empty{display:none}
+#pilot-panel #pilot-start{background:#ffda92;color:#25180c;font-weight:650}
+#pilot-panel #pilot-start,#pilot-panel #pilot-close{width:100%;min-height:44px}
+#pilot-panel #pilot-close{border-color:#657c7d;background:none}
+#pilot-panel #pilot-clear{border-color:#976b56}
+#pilot-panel button[hidden]{display:none}
+#pilot-panel>div:last-child{margin-top:14px}

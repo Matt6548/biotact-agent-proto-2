@@ -888,3 +888,35 @@ test("Arcade preserves a normalized keyboard sweep across viewport resize",async
   await page.setViewportSize({width:390,height:844});
   await expect(page.locator("#progress")).toHaveAttribute("aria-valuenow","1");
 });
+
+test("Air identifies stale responses separately and clears feedback on exit",async({page})=>{
+  await page.addInitScript(()=>{
+    window.Worker=class{
+      postMessage({type,bitmap}){
+        bitmap?.close();
+        if(type!=="init")return;
+        window.deliver=()=>{
+          const clock=performance.now.bind(performance),end=clock();
+          try{
+            for(let i=0;i<=20;i++){
+              const t=end-1000+50*i;
+              performance.now=()=>t;
+              this.onmessage({data:{type:"result",timestampMs:t-210,landmarks:[]}});
+            }
+            return ["usable-hz","late-rate","elbow-rate","hint"].map(id=>document.getElementById(id).textContent);
+          }finally{performance.now=clock;}
+        };
+        this.onmessage({data:{type:"ready",delegate:"CPU"}});
+      }
+      terminate(){}
+    };
+  });
+  await page.goto("/air/?lang=en");
+  await page.click("#camera");
+  await page.waitForFunction(()=>!!window.deliver);
+  const stats=await page.evaluate(()=>window.deliver());
+  expect(stats.slice(0,3)).toEqual(["0","20 / 20","0 / 20"]);
+  expect(stats[3]).toContain("late or repeated");
+  await page.click("#camera");
+  await expect(page.locator("#late-rate")).toHaveText("—");
+});

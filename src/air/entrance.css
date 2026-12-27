@@ -59,3 +59,11 @@ body[data-welcome]{background:radial-gradient(ellipse at 20% 24%,#11272a,transpa
 
 #hand-side{position:absolute;top:7px;left:10px;font-size:13px;background:#081516dd;color:#ffdda5;padding:3px 8px;border-radius:7px}
 #wrists i[data-supported]::after{content:"";position:absolute;width:9px;height:9px;left:calc(var(--elbow-x) + 7px);top:calc(var(--elbow-y) + 7px);border-radius:50%;background:#ffd79c;box-shadow:0 0 0 2px #121513c4;transform:translate(-50%,-50%)}
+#begin-touch,#to-guest{width:100%;margin-top:9px;min-height:44px;background:none;color:var(--cream);border:1px solid #5b7374;font-size:15px}
+#login{max-height:90dvh;overflow:auto}
+#family{margin-top:18px;border-top:1px solid #365356;padding-top:15px}
+#family h3{font:normal 20px/1.2 Georgia,serif;margin:0 0 8px}
+#family #device-warning{font-size:14px;line-height:1.4}
+#device-choices{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+#device-choices button{flex:1;padding:5px 7px;min-height:44px;font-size:14px}
+#device-choices button[aria-pressed=true]{color:#1a211f;background:var(--amber)}

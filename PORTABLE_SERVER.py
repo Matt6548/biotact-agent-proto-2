@@ -10,7 +10,7 @@ SECURITY_HEADERS = {
         "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; "
         "worker-src 'self' blob:; connect-src 'self'; img-src 'self' data: blob:; "
         "media-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; "
-        "object-src 'none'; base-uri 'self'; frame-ancestors 'none'"
+        "object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
     ),
     "Permissions-Policy": "camera=(self), microphone=(), geolocation=()",
     "Referrer-Policy": "no-referrer",

@@ -19,7 +19,7 @@ const video=document.querySelector("#preview video");
 const light=lightScene($("light"));
 const reduced=matchMedia("(prefers-reduced-motion: reduce)");
 const flow=new AirFlow(), candle=new Wick(), signal=new HandSignal();
-let lastSignal=-Infinity,weak=false,relitAt=-Infinity;
+let lastSignal=-Infinity,weak=false,timing=false,usableHz=null,relitAt=-Infinity;
 const recovery=new WristRecovery();
 const coach=new SweepCoach();
 function advise(key){
@@ -151,22 +151,27 @@ function reset(keepReading=false) {
 function showSignal(now) {
   // Readiness is not a reply. Start throttling only after a complete window.
   if(signal.start===null || now-signal.start<1000)return;
-  const stats=signal.read(now);
+  const stats=signal.diagnostics(now);
+  usableHz=stats?.replies?stats.usable:null;
+  timing=!!stats&&stats.delayed>stats.missing&&stats.delayed*2>=stats.replies&&stats.delayed>0;
   lastSignal=now;
   weak=!!stats && stats.replies>0 && stats.usable*2<stats.replies;
   $("signal").toggleAttribute("data-weak",weak);
   const count=n=>stats?.replies?n+" / "+stats.replies:"—";
   if(stats && stats.replies)set("pose-rate",stats.replies);
   set("usable",count(stats?.usable));
+  set("usable-hz",usableHz??"—");
+  set("late-rate",count(stats?.delayed));
+  set("elbow-rate",count(stats?.supported));
   set("left-rate",count(stats?.left));
   set("right-rate",count(stats?.right));
   set("p95",stats?.p95==null?"—":Math.ceil(stats.p95)+" "+t("ms"));
 }
 function clearSignal(){
   signal.reset();
-  weak=false;
+  weak=timing=false;usableHz=null;
   $("signal").removeAttribute("data-weak");
-  for(const id of ["usable","left-rate","right-rate","p95"])set(id,"—");
+  for(const id of ["usable","usable-hz","late-rate","elbow-rate","left-rate","right-rate","p95"])set(id,"—");
   lastSignal=-Infinity;
 }
 function sample(frame,now,aspect) {
@@ -197,9 +202,10 @@ function sample(frame,now,aspect) {
   if (status==="gap") gapWarningUntil=now+900;
   const fps=frame.diagnostics?.videoFps;
   const slow=(Number.isFinite(fps) && fps>0 && fps<20) ||
-    (now-firstReply>=1000 && frame.fps<20);
+    (now-firstReply>=1000 && (frame.fps<20 || (usableHz!==null&&usableHz<20)));
   const advice=recovery.observe(status,frame.timestampMs,points,frame.landmarks);
-  if (status==="shoulders" && smallInFrame(frame,aspect)) hint("closer");
+  if(!fresh||timing)hint("lagging");
+  else if (status==="shoulders" && smallInFrame(frame,aspect)) hint("closer");
   else if (status!=="ready") hint(advice);
   else if (now<gapWarningUntil) hint("gap");
   else if (weak) hint("weak");
@@ -267,6 +273,8 @@ if (!portable) $("camera").onclick=()=>tracker?stop():start();
 $("relight").onclick=()=>reset();
 $("range").onchange=e=>{
   coach.reset();
+  // In-flight frames belong to the previous virtual distance.
+  if(tracker)relitAt=performance.now();
   distance=e.target.value;
   reset();
 };

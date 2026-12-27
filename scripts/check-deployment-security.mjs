@@ -1,7 +1,7 @@
 import fs from "node:fs";
 
 const expected={
-  "Content-Security-Policy": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'",
+  "Content-Security-Policy": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
   "Permissions-Policy": "camera=(self), microphone=(), geolocation=()",
   "Referrer-Policy": "no-referrer",
   "X-Content-Type-Options": "nosniff",
@@ -50,8 +50,8 @@ const portable=fs.readFileSync("PORTABLE_SERVER.py","utf8");
 for(const key of Object.keys(expected)){
   if(!portable.includes(`"${key}"`))fail(`Portable server missing header: ${key}`);
 }
-for(const value of ["camera=(self), microphone=(), geolocation=()","same-origin","require-corp","nosniff","DENY","no-referrer"]){
-  if(!portable.includes(value))fail(`Portable server missing security value: ${value}`);
+for(const value of ["camera=(self), microphone=(), geolocation=()",expected["Content-Security-Policy"],"same-origin","require-corp","nosniff","DENY","no-referrer"]){
+  if(!portable.replace(/"\s*\n\s*"/g,"").includes(value))fail(`Portable server missing security value: ${value}`);
 }
 ok("Portable demo server contains production isolation/privacy headers");
 
