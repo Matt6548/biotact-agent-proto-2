@@ -61,3 +61,33 @@ for(const agree of [false,true])test('separate optional consent '+agree,async({p
   await page.reload();await expect(page.locator('#code')).toBeVisible();expect(posts).toEqual([]);
  }
 });
+test('a qualifying gesture on day seven updates the original result and can be retried',async({page})=>{
+ const origin='https://svecha-dojo-63.vercel.app',posts=[];
+ await page.route(origin+'/**',async route=>{
+  const req=route.request(),u=new URL(req.url());
+  if(u.pathname==='/api/score'){
+   posts.push(req.postDataJSON());
+   return posts.length===1?route.fulfill({status:503,json:{state:'later'}}):route.fulfill({json:{state:'saved'}});
+  }
+  const res=await route.fetch({url:'http://127.0.0.1:4173'+u.pathname+u.search});
+  return route.fulfill({response:res});
+ });
+ await page.addInitScript(()=>{
+  const start=Math.floor((Date.now()+18000000)/86400000)-7;
+  const record='S63.P12.C.'+start+'.1534.3.4.4350.F.N.G.Y.0';
+  localStorage.setItem('svecha.dojo63.slot',record);
+  localStorage.setItem('svecha.dojo63.delivery',JSON.stringify({
+   ref:'P12',invite:'H'.repeat(32),browser:'c'.repeat(48),consent:'v63.1',action:'save',revision:2,record,pending:false
+  }));
+ });
+ await page.goto(origin+'/temple/?lang=ru#P12.'+'H'.repeat(32));
+ await expect(page.locator('#goal')).toBeVisible();expect(posts.length).toBe(0);
+ const {width:w,height:h}=page.viewportSize();
+ await page.mouse.move(w/2-h*.15,h*.42);await page.mouse.down();
+ await page.mouse.move(w/2+h*.15,h*.42,{steps:2});await page.mouse.up();
+ await expect.poll(()=>posts.length).toBe(1);
+ expect(posts[0].record).toMatch(/\.1534\.3\.4\.4350\.F\.N\.G\.Y\.1$/);
+ await page.click('#log');await expect(page.locator('#retry')).toBeVisible();
+ await page.click('#retry');await expect(page.locator('#retry')).toBeHidden();
+ expect(posts).toHaveLength(2);expect(posts[0]).toEqual(posts[1]);
+});

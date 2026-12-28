@@ -80,6 +80,7 @@ function refresh(){
   $('journey').hidden=$('profile').hidden=$('lang').hidden=rated;
   $('sky').hidden=rated||mode==='daily';$('sky').textContent='✧ '+t(selectedSky());$('sky').title=t('world');
   stage.dataset.sky=selectedSky();
+  $('log').setAttribute('aria-label',t('report'));$('log').title=t('report');
   $('log').hidden=!record||rated;$('log').textContent=record?.id||'';
   $('nav').hidden=rated;$('exit').hidden=!rated;$('exit').textContent=t('leave');
   $('guide').hidden=!air;$('tutor').hidden=$('sensei').hidden=!course();$('arrow').hidden=!!air||course()||pilot();

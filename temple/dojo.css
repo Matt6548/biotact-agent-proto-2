@@ -113,3 +113,22 @@ nav button{border-radius:20px;gap:4px;flex-direction:column;font-size:clamp(11px
 @media(max-width:380px){header{inset-inline:7px}#head select,#sky,#log{font-size:11px}#sky{padding-inline:6px}.brand{font-size:12px;letter-spacing:1px}.brand svg{width:13px}#journey{top:8.4%;min-height:25px}#target{top:14%}#count{font-size:10px}h1{font-size:23px}#enlarge{bottom:-23%}#status{bottom:42%}}
 @media(max-height:620px){#journey{display:none}#target{top:10.4%}#cue{font-size:14px;bottom:22%}#count{font-size:10px}}
 @media(max-height:510px){#target{top:4%}#sensei{top:19%;width:33vw;max-width:57vh}#enlarge{bottom:0;right:0}#head{gap:2px}#head select,#sky,#log{font-size:10px}#count{display:none}nav button{min-height:38px;padding:3px 7px}#cue{bottom:20%}}
+@media(min-width:741px){#enlarge{top:3%;bottom:auto;left:3%;right:auto}}
+@media(max-width:740px) and (min-height:511px){
+ #sensei{width:min(39vw,22vh);top:36%;left:0}
+ #enlarge{right:auto;left:16%;bottom:-21%}
+}
+@media(max-width:420px){
+ header:has(#log:not([hidden])) .brand{font-size:0;letter-spacing:0}
+ #log{padding:5px 8px}
+}
+@media(max-width:740px) and (max-height:510px){
+ #enlarge{top:0;bottom:auto;right:auto;left:3%}
+ header{inset:7px 8px auto}
+ #head{gap:3px}#head button,#head select{padding:5px 7px;min-height:34px}
+ #head .square{width:31px}
+ .brand{font-size:0}
+ #target{top:14%;width:72%}h1{font-size:21px}
+ #cue{font-size:13px;bottom:19%;max-width:49vw}
+ nav button{padding:4px 7px}
+}
