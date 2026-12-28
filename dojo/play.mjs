@@ -75,7 +75,7 @@ function stopCamera(){
   if(air)air.stop();air=null;tracking='loading';$('marker').hidden=true;$('meter').value=0;$('rate').textContent='';refresh();
 }
 function start(next='classic',player=0){
-  close();down=null;mode=next;phase=player;lock=0;hits=tries=0;first=null;paused=0;
+  stage.hidden=false;$('splash').hidden=true;close();down=null;mode=next;phase=player;lock=0;hits=tries=0;first=null;paused=0;
   begin=perf();flame.reset(begin);say('',0);refresh();
 }
 function profile(){
@@ -147,6 +147,7 @@ function settlePilot(reason){
   record.why=reason;record.elapsed=reason==='T'?60000:Math.min(60000,Math.round(perf()-begin));
   log();mode='classic';lock=0;down=null;refresh();report();
 }
+// Keep both gameplay and the answer out of view until the player chooses.
 function enterPilot(id){
   open(t('testTitle'),t('pilot')+'   /   '+id);
   node('p',t('consent'));note(t('privacy'));note(t('voluntary'));
@@ -266,10 +267,14 @@ window.addEventListener('pagehide',inactive);
 $('mask').src=mentor;refresh();
 try{
   renderer=await rainScene($('scene'),rain);
-  start();requestAnimationFrame(tick);
-  if(validId(wanted)){
+  requestAnimationFrame(tick);
+  if(validId(wanted)&&!record){
+    enterPilot(wanted);
+  }else{
+    start();
+  }
+  if(validId(wanted)&&record){
     if(record&&record.id!==wanted){open(t('used'));btn(t('free'),()=>start(),true)}
-    else if(!record)enterPilot(wanted);
     else if(day()===record.start+7&&!record.back)say(t('done'),1800);
     else report();
   }

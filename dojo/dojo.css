@@ -65,3 +65,5 @@ nav button{border-radius:20px;gap:4px;flex-direction:column;font-size:clamp(11px
 @media(max-height:680px){#target{top:11%}#cue{bottom:23%;font-size:15px}#tutor{margin:0 0 5px}#status{bottom:41%}#arrow{margin-bottom:5px}h1{font-size:25px;margin:6px 0}#count{font-size:11px}#mask{height:32px;width:32px}#foot{bottom:1%}nav{bottom:6%}}
 @media(max-height:510px){#target{top:3%;width:48%}#dots,#foot,#arrow,#mask{display:none}#count{font-size:10px}nav{bottom:2%;width:max-content}nav button{min-height:40px;flex-direction:row;padding:6px 11px}nav svg{width:17px;height:17px}#status{top:51%;bottom:auto}#cue{bottom:22%}#guide{width:16vw}#exit{bottom:4%}header{inset:6px 10px auto}h1{font-size:20px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+#splash{position:absolute;inset:0;display:grid;place-items:center;color:var(--gold);letter-spacing:.3em;font-weight:600;background:radial-gradient(ellipse at center,#133635,#031113 75%)}

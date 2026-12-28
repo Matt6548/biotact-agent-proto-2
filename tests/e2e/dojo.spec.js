@@ -37,6 +37,8 @@ test('P01 real touch, no automatic submission, no overwriting on reload',async({
   p.on('request',r=>requests.push(r));await p.goto('http://127.0.0.1:4173'+path+'#P01');
   const start=p.locator('dialog button').first();
   await expect(start).toBeDisabled();
+  await expect(p.locator("#stage")).toBeHidden();
+  await expect(p.locator("#prompt")).toBeHidden();
   await p.locator('input[type=checkbox]').check();await start.click();
   await expect(p.locator('#cam')).toBeHidden();
   const cd=await ctx.newCDPSession(p);
