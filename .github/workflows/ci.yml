@@ -31,6 +31,7 @@ on:
       - astra/v591-hand-recovery-20261226
       - astra/v592-pilot-evidence-20261226
       - astra/v60-family-pilot-20261228
+      - astra/v61-account-security-20261228
 
 permissions:
   contents: read
