@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow"><meta name="referrer" content="no-referrer">
+<title>SVECHA · 6.3</title>
+<meta name="theme-color" content="#051519">
+<link rel="icon" href="data:,"><link rel="stylesheet" href="./dojo.css">
+</head><body>
+<div id="splash" role="status">SVECHA  ·  6.3</div>
+<main hidden id="stage" tabindex="0" aria-label="SVECHA">
+<canvas id="scene" aria-hidden="true"></canvas><canvas id="weather" aria-hidden="true"></canvas><div id="shade"></div>
+<header>
+<div class="brand"><svg viewBox="0 0 32 42" aria-hidden="true"><path fill="currentColor" d="M16 1C17 13 30 18 30 28A14 14 0 0 1 19 41C30 32 17 23 16 19 15 25 3 33 13 41A14 14 0 0 1 2 28C2 18 15 11 16 1Z"/></svg>SVECHA <small>6.3</small></div>
+<div id="head"><button id="sky" type="button"></button><button id="log" hidden></button><select id="lang" aria-label="Language"><option value="ru">RU</option><option value="uz">UZ</option><option value="en">EN</option></select><button id="profile" class="square" aria-label="Progress"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 19V12M11 19V5M18 19V9"/></svg></button></div>
+</header>
+<section id="target">
+<div id="dots" aria-hidden="true"><i></i><i></i><i></i></div>
+<h1 id="goal"></h1><span id="count"></span>
+</section>
+<div id="status" aria-live="polite"></div>
+<div id="guide" hidden><video id="video" muted autoplay playsinline></video><progress id="meter" max="1" value="0"></progress><span id="rate"></span></div>
+<div id="marker" hidden></div>
+<section id="sensei" hidden>
+<canvas id="figure" width="300" height="300" role="img" aria-label="3D"></canvas>
+<button id="enlarge">3D ⤢</button></section>
+<div id="cue"><div id="tutor" hidden><img id="mask" alt=""><b id="lesson"></b></div>
+<div id="arrow" aria-hidden="true"><i></i></div>
+<div id="prompt"></div>
+</div>
+<nav id="nav">
+<button id="classic" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M12 2C11 8 5 11 5 15a7 7 0 0 0 14 0C19 11 13 7 12 2Z"/><path d="M12 13q-6 8 0 9 6-1 0-9Z"/></svg><span></span></button>
+<button id="school"><svg viewBox="0 0 24 24"><path d="m2 9 10-5 10 5-10 5Zm4 2v6q6 5 12 0v-6M22 9v7"/></svg><span></span></button>
+<button id="daily"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/></svg><span></span></button>
+<button id="cam"><svg viewBox="0 0 24 24"><rect x="2" y="6" width="13" height="12" rx="3"/><path d="m15 10 7-4v12l-7-4"/></svg><span></span></button>
+<button id="vs"><svg viewBox="0 0 24 24"><circle cx="8" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M2 20v-2a6 5 0 0 1 12 0v2M16 14q6 0 6 6"/></svg><span></span></button>
+</nav>
+<button id="exit" hidden></button>
+<div id="foot"></div><button id="journey"></button>
+</main>
+<dialog id="sheet" aria-labelledby="heading"><div id="content"></div></dialog>
+<script type="module" src="./play.mjs"></script></body></html>

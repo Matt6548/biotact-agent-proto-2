@@ -20,3 +20,10 @@ writeFileSync(join(target,'scene.mjs'),[
 ].join('\n'));
 if(!readFileSync(join(out,asset('rain','js').slice(3)),'utf8').includes('rainScene'))throw Error('Missing renderer');
 
+
+// V6.3 is an independent guest exercise. Do not bundle any operator assets here.
+const temple=join(out,'temple');
+mkdirSync(temple,{recursive:true});
+for(const f of ['index.html','dojo.css','motion.mjs','record.mjs','words.mjs','play.mjs','camera.mjs','transfer.mjs','mentor.mjs','journey.mjs'])
+  copyFileSync(join('temple',f),join(temple,f));
+copyFileSync(join(target,'scene.mjs'),join(temple,'scene.mjs'));
