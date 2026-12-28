@@ -142,6 +142,7 @@
       <input id="identity" type="email" maxlength="254" required autocomplete="email" spellcheck="false" autocapitalize="none" placeholder="name@example.com">
       <label id="code-label" for="code" hidden></label>
       <input id="code" required inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" disabled hidden>
+      <label id="consent" hidden><input type="checkbox" id="adult"><span id="adult-label"></span></label>
       <button id="confirm" class="primary"></button>
       <button id="change" type="button" hidden></button>
     </form>
@@ -149,6 +150,7 @@
       <p id="elapsed"></p>
       <button id="erase"></button>
       <button id="logout"></button>
+      <button id="remove-account" type="button" hidden></button>
     </div>
     <section id="family" hidden aria-labelledby="family-title">
       <h3 id="family-title"></h3>

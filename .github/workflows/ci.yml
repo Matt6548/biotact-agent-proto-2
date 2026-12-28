@@ -30,6 +30,7 @@ on:
       - astra/v59-open-practice-20261222
       - astra/v591-hand-recovery-20261226
       - astra/v592-pilot-evidence-20261226
+      - astra/v60-family-pilot-20261228
 
 permissions:
   contents: read

@@ -19,7 +19,7 @@ export function audit(folder,publisher=false){
     count++;bytes+=stats.size;
     if(!/\.(html|css|json|svg|js|mjs|txt)$/i.test(file))return;
     const body=readFileSync(file,"utf8");
-    if(/-----BEGIN [A-Z ]*PRIVATE KEY-----|(?:gh[pousr]_|github_pat_|sk_live_|re_)[a-zA-Z0-9_-]{30,}|postgres(?:ql)?:\/\/[^\s/]+:[^\s/]+@|AKIA[0-9A-Z]{16}/.test(body))
+    if(/SVECHA_PREVIEW_DB|svecha_rpc\.|__Secure-neon-auth\.session_token|-----BEGIN [A-Z ]*PRIVATE KEY-----|(?:gh[pousr]_|github_pat_|sk_live_|re_)[a-zA-Z0-9_-]{30,}|postgres(?:ql)?:\/\/[^\s/]+:[^\s/]+@|AKIA[0-9A-Z]{16}/.test(body))
       throw Error("Possible credential in release");
     if(publisher && /getUserMedia|\/api\/account|svecha\.arcade\.pilot|localStorage|indexedDB|sendBeacon|WebSocket|\bfetch\(|XMLHttpRequest|sessionStorage/i.test(body))
       throw Error("Publisher isolation failure");
