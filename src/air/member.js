@@ -1,6 +1,15 @@
 import {freshMs} from "./flow.js";
 import {family,slots} from "./family.js";
 const copy={
+  "adult-label":["Мне есть 18 лет. Я согласен передать адрес в Neon Auth для входа.","Men 18 yoshga to‘lganman. Kirish uchun email manzilimni Neon Auth xizmatiga yuborishga roziman.","I am 18 or older and agree to send my email to Neon Auth for sign-in."],
+  "remove-account":["Удалить аккаунт","Hisobni o‘chirish","Delete account"],
+  removeTitle:["Удаление аккаунта","Hisobni o‘chirish","Delete account"],
+  removeAsk:["Получить новый код для удаления аккаунта? Подтверждение удалит профиль на сервере и завершит все сеансы. Восстановить профиль нельзя.","Hisobni o‘chirish uchun yangi kod olasizmi? Tasdiqlasangiz, serverdagi profil o‘chadi va barcha seanslar tugaydi. Buni bekor qilib bo‘lmaydi.","Send a fresh code to delete your account? Confirmation permanently removes your server profile and ends all sessions."],
+  removeNote:["Введи новый код из письма в течение 5 минут. Аккаунт и время в этом браузере будут удалены. Время на других устройствах нужно стереть отдельно.","Yangi kodni 5 daqiqa ichida kiriting. Hisob va ushbu brauzerdagi vaqt o‘chadi. Boshqa qurilmalardagi vaqtni alohida tozalang.","Enter the new code within 5 minutes. Your account and time in this browser will be deleted. Clear time on other devices separately."],
+  cancel:["Отмена","Bekor qilish","Cancel"],
+  removed:["Аккаунт удалён. Можно играть без входа.","Hisob o‘chirildi. Hisobsiz o‘ynash mumkin.","Account deleted. You can play as a guest."],
+  localFailed:["Аккаунт удалён. Очисти данные сайта в настройках браузера.","Hisob o‘chirildi. Brauzer sozlamalarida sayt ma’lumotlarini tozalang.","Account deleted. Clear site data in browser settings."],
+  retryRemove:["Удаление не подтверждено. Открой профиль заново.","O‘chirish tasdiqlanmadi. Profilni qayta oching.","Deletion not confirmed. Reopen your profile."],
   "family-title":["Профили на устройстве","Qurilmadagi profillar","Profiles on this device"],
   "device-warning":["Выбери знак, чтобы сохранять время и число занятий с камерой. Их увидят и другие пользователи браузера. Детям — вместе со взрослым.","Kamera bilan mashq vaqti va sonini saqlash uchun belgini tanlang. Brauzerdagi boshqalar ham buni ko‘ra oladi. Bolalar kattalar bilan o‘ynasin.","Choose a symbol to save tracked time and camera sessions. Anyone using this browser can see these totals. Children should play with an adult."],
   "to-guest":["Продолжить как гость","Mehmon sifatida davom etish","Continue as a guest"],
@@ -19,18 +28,18 @@ const copy={
   "email-label":["Электронная почта","Elektron pochta","Email"],
   "code-label":["Код из письма","Xatdagi kod","Code from email"],
   send:["Получить код","Kod olish","Send code"],check:["Подтвердить","Tasdiqlash","Confirm"],
-  sent:["Введи шесть цифр из письма. Никому не сообщай код.","Xatdagi olti raqamni kiriting. Kodni hech kimga bermang.","Enter the six digits from the email. Keep your code private."],
+  sent:["Введи шесть цифр из письма в течение 5 минут. Никому не сообщай код.","Xatdagi olti raqamni 5 daqiqa ichida kiriting. Kodni hech kimga bermang.","Enter the six digits from the email within 5 minutes. Keep your code private."],
   change:["Другой адрес или новый код","Boshqa manzil yoki yangi kod","Change email or get another code"],
   logout:["Выйти","Chiqish","Sign out"],erase:["Стереть время на устройстве","Qurilmadagi vaqtni o‘chirish","Clear time on this device"],
   local:["Учитывается время, когда камера видит кисть и плечи. После остановки таймер сохраняется в этом браузере. Запись видео не ведётся.","Kamera qo‘l va yelkalarni ko‘rgan vaqt hisoblanadi. Mashq to‘xtaganda natija shu brauzerda saqlanadi. Video yozilmaydi.","Time counts while the wrist and shoulders are tracked. When you stop, the total is saved in this browser. Video is never recorded."],
   elapsed:["Время в кадре","Kadrdagi vaqt","Time in view"],
   expired:["Код не подошёл или истёк. Проверь письмо.","Kod noto‘g‘ri yoki eskirgan. Xatni tekshiring.","Invalid or expired code. Check the email."],
-  limited:["Слишком много попыток. Подожди минуту.","Urinishlar ko‘p. Bir daqiqa kuting.","Too many attempts. Wait a minute."],
+  limited:["Слишком много попыток. Попробуй позже.","Urinishlar ko‘p. Keyinroq urinib ko‘ring.","Too many attempts. Try again later."],
   unavailable:["Вход временно недоступен. Можно продолжить тренировку.","Kirish hozircha mavjud emas. Mashqni davom ettirishingiz mumkin.","Sign-in is unavailable. You can keep practising."],
   noStore:["Браузер не разрешил сохранить время.","Brauzer vaqtni saqlashga ruxsat bermadi.","The browser blocked local storage."],
   waiting:["Подожди…","Kuting…","Please wait…"],
   cleared:["Время удалено. Аккаунт сохранён.","Vaqt o‘chirildi. Profil saqlandi.","Time cleared. Your account is unchanged."],
-  retryLogout:["Завершение сеанса не подтверждено. Повтори выход.","Chiqish tasdiqlanmadi. Qayta urinib ko‘ring.","Could not confirm sign-out. Try again."],
+  retryLogout:["Выход на сервере не подтверждён. Открой профиль заново.","Chiqish tasdiqlanmadi. Profilni qayta oching.","Server sign-out not confirmed. Reopen your profile."],
   confirmErase:["Стереть время практики в этом браузере?","Mashq vaqti shu brauzerdan o‘chirilsinmi?","Clear practice time in this browser?"]
 };
 export function accountPanel(lang,before,after){
@@ -40,7 +49,14 @@ export function accountPanel(lang,before,after){
   for(const id in copy)if($(id)&&id!=="dismiss")$(id).textContent=t(id);
   $("dismiss").setAttribute("aria-label",t("dismiss"));
   const guest=import.meta.env.OPEN_PRACTICE;
-  let tabTime=0,slot=null;
+  const adult=$("adult");
+  let tabTime=0,slot=null,removal=false;
+  const channel=!guest&&typeof BroadcastChannel==="function"?new BroadcastChannel("svecha-session"):null;
+  if(channel)channel.onmessage=()=>{
+    version++;
+    clear();
+    if(dialog.open)dialog.close();
+  };
   const device=()=>family(window.localStorage);
   if(guest){
     $("family").hidden=false;
@@ -80,7 +96,17 @@ export function accountPanel(lang,before,after){
     $("account").textContent=guest?t("guest"):t(profile?"profile":$("welcome").hidden?"signIn":"account");
   }
   function render(step){
-    const signed=step==="profile",pending=step==="code";
+    removal=step==="remove";
+    const signed=step==="profile",pending=step==="code"||removal;
+    const entering=!guest&&!signed&&!pending;
+    $("consent").hidden=!entering;
+    adult.disabled=!entering;
+    adult.required=entering;
+    if(!entering)adult.checked=false;
+    $("remove-account").hidden=guest||!signed;
+    form.toggleAttribute("data-removal",removal);
+    $("email-label").hidden=mail.hidden=mail.disabled=removal;
+    $("change").textContent=t(removal?"cancel":"change");
     label();
     $("auth-title").textContent=guest?t("guest"):t(signed?"profile":"entry");
     $("auth-note").textContent=guest?t("guestNote"):t(signed?"local":pending?"sent":"notice");
@@ -90,6 +116,11 @@ export function accountPanel(lang,before,after){
     $("code-label").hidden=code.hidden=code.disabled=$("change").hidden=!pending;
     code.value="";
     $("confirm").textContent=t(pending?"check":"send");
+    if(removal){
+      $("auth-title").textContent=t("removeTitle");
+      $("auth-note").textContent=t("removeNote");
+      $("confirm").textContent=t("remove-account");
+    }
     if(signed){
       const seconds=Math.floor(total()/1000);
       $("elapsed").textContent=t("elapsed")+" · "+Math.floor(seconds/60)+":"+String(seconds%60).padStart(2,"0");
@@ -115,24 +146,37 @@ export function accountPanel(lang,before,after){
     }
     msg(failed&&signed?"noStore":null);
   }
-  function clear(){profile=previous=null;elapsed=0;mail.value=code.value="";render("email");}
+  function clear(){failed=false;adult.checked=false;profile=previous=null;elapsed=0;mail.value=code.value="";render("email");}
   async function send(action,payload={}){
     if(guest)return;
     const id=++version;
     msg("waiting");
+    dialog.setAttribute("aria-busy","true");
     for(const el of dialog.querySelectorAll("button:not(#dismiss)"))el.disabled=true;
     try{
       const response=await fetch("/api/account",{method:"POST",credentials:"same-origin",cache:"no-store",
         redirect:"error",headers:{"Content-Type":"application/json","X-Svecha":"1"},
-        body:JSON.stringify({action,...payload}),signal:AbortSignal.timeout(18000)});
+        body:JSON.stringify({action,...payload}),signal:AbortSignal.timeout(45000)});
       const data=await response.json();
       if(id!==version)return;
       if(!response.ok||!data.ok){
+        if(action==="logout"){clear();channel?.postMessage("end");msg("retryLogout");return;}
+        if(action==="remove"&&response.status!==401&&response.status!==429){clear();msg("retryRemove");return;}
+        if(action==="verify"||action==="remove"){code.value="";code.focus();}
         if(action==="session")clear();
         msg(action==="logout"?"retryLogout":response.status===429?"limited":response.status===401?"expired":"unavailable");
         return;
       }
-      if(action==="request"){render("code");code.focus();return;}
+      if(action==="request"||action==="requestRemoval"){
+        render(action==="request"?"code":"remove");code.focus();return;
+      }
+      if(action==="remove"){
+        if(data.removed!==true){clear();msg("retryRemove");return;}
+        let result="removed";
+        try{localStorage.removeItem(storageKey());}catch{result="localFailed";}
+        clear();channel?.postMessage("end");msg(result);return;
+      }
+      if(action==="logout"||action==="verify")channel?.postMessage("end");
       clear();
       if(typeof data.profile==="string"&&/^[a-f\d]{32}$/.test(data.profile)){
         profile=data.profile;render("profile");
@@ -140,10 +184,11 @@ export function accountPanel(lang,before,after){
       else if(action==="session")mail.focus();
     }catch{
       if(id!==version)return;
-      if(action==="session")clear();
-      msg(action==="logout"?"retryLogout":"unavailable");
+      if(["session","logout","remove"].includes(action))clear();
+      if(action==="logout")channel?.postMessage("end");
+      msg(action==="logout"?"retryLogout":action==="remove"?"retryRemove":"unavailable");
     }finally{
-      if(id===version)for(const el of dialog.querySelectorAll("button"))el.disabled=false;
+      if(id===version){dialog.removeAttribute("aria-busy");for(const el of dialog.querySelectorAll("button"))el.disabled=false;}
     }
   }
   label();
@@ -159,22 +204,32 @@ export function accountPanel(lang,before,after){
     }
     clear();dialog.showModal();send("session");
   };
-  $("dismiss").onclick=()=>dialog.close();
+  dialog.oncancel=e=>{if(dialog.getAttribute("aria-busy")==="true"&&removal)e.preventDefault();};
+  $("dismiss").onclick=()=>{if(!removal||!dialog.hasAttribute("aria-busy"))dialog.close();};
   dialog.onclose=()=>{
+    dialog.removeAttribute("aria-busy");
     version++;
-    mail.value=code.value="";
+    mail.value=code.value="";adult.checked=false;
     if(!profile)render("email");
+    else if(removal)render("profile");
     after();
   };
   form.onsubmit=e=>{
     e.preventDefault();
     if(guest)return;
     if($("confirm").disabled)return;
+    if(removal){send("remove",{otp:code.value});return;}
     const email=mail.value.trim().toLowerCase();
-    if(code.disabled)send("request",{email});
+    if(code.disabled)send("request",{email,adult:adult.checked});
     else send("verify",{email,otp:code.value});
   };
-  $("change").onclick=()=>{render("email");mail.focus();};
+  $("change").onclick=()=>{
+    if(removal){render("profile");$("logout").focus();return;}
+    render("email");mail.focus();
+  };
+  $("remove-account").onclick=()=>{
+    if(!guest&&profile&&window.confirm(t("removeAsk")))send("requestRemoval");
+  };
   $("logout").onclick=()=>send("logout");
   $("erase").onclick=()=>{
     if(!profile||!window.confirm(t(slot?"eraseSlot":"confirmErase")))return;

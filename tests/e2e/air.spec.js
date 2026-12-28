@@ -710,6 +710,9 @@ test("Air welcome passwordless profile handles invalid code, clears inputs and s
   await page.click("#account");
   await page.fill("#identity","guest@example.invalid");
   await page.click("#confirm");
+  expect(actions).toEqual(["session"]);
+  await page.check("#adult");
+  await page.click("#confirm");
   await page.fill("#code","111111");
   await page.click("#confirm");
   await expect(page.locator("#auth-msg")).toContainText("Invalid");
@@ -920,3 +923,38 @@ test("Air identifies stale responses separately and clears feedback on exit",asy
   await page.click("#camera");
   await expect(page.locator("#late-rate")).toHaveText("—");
 });
+
+for(const [language,width,label] of [["ru",320,"Удалить аккаунт"],["uz",390,"Hisobni o‘chirish"],["en",1366,"Delete account"]]){
+  test("Air · account removal requires a separate code · "+language,async({page})=>{
+    const profile="d".repeat(32),key="svecha.practice.v1."+profile;
+    const posted=[];
+    await page.setViewportSize({width,height:680});
+    await page.route("**/api/account",route=>{
+      const payload=route.request().postDataJSON();
+      posted.push(payload);
+      return route.fulfill({json:payload.action==="session"?{ok:true,profile}:
+        payload.action==="remove"?{ok:true,removed:true}:{ok:true}});
+    });
+    await page.goto("/air/?intro=1&lang="+language);
+    await page.evaluate(k=>localStorage.setItem(k,"2000"),key);
+    await page.click("#account");
+    const remove=page.locator("#remove-account");
+    await expect(remove).toHaveText(label);
+    await expect(remove).toBeVisible();
+    page.once("dialog",d=>d.dismiss());
+    await remove.click();
+    expect(posted).toEqual([{action:"session"}]);
+    page.once("dialog",d=>d.accept());
+    await remove.click();
+    await expect(page.locator("#code")).toBeVisible();
+    await expect(page.locator("#identity")).toBeHidden();
+    await expect(page.locator("#confirm")).toHaveText(label);
+    expect(await page.locator("#login").evaluate(d=>d.scrollWidth<=d.clientWidth)).toBe(true);
+    await page.fill("#code","012345");
+    await page.click("#confirm");
+    await expect(page.locator("#identity")).toBeVisible();
+    await expect(page.locator("#auth-msg")).not.toBeEmpty();
+    expect(await page.evaluate(k=>localStorage.getItem(k),key)).toBeNull();
+    expect(posted).toEqual([{action:"session"},{action:"requestRemoval"},{action:"remove",otp:"012345"}]);
+  });
+}

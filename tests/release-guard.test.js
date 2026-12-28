@@ -13,6 +13,9 @@ test("release guard rejects credentials, raw pilot files, symlinks and recording
   assert.throws(()=>audit(root,true),/isolation/);
   save("one.js","ghp_"+"x".repeat(36));
   assert.throws(()=>audit(root),/credential/);
+  for(const value of ["SVECHA_PREVIEW_DB","svecha_rpc.remove_self","__Secure-neon-auth.session_token"]){
+    save("one.js",value);assert.throws(()=>audit(root),/credential/);
+  }
   save("one.js","ok");
   for(const name of [".env.production","P01.solo.json","svecha-pilot.json","secret.key"]){
     save(name,"data");assert.throws(()=>audit(root));rmSync(join(root,name));
