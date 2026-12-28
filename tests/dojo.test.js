@@ -78,3 +78,23 @@ test('languages have the same game prompts',()=>{
     assert.ok(translator(lang)(key).length);assert.notEqual(translator(lang)(key),key);
   }
 });
+test('fast sweeps survive sub-frame offsets without false action after a tracking gap',()=>{
+  for(const hz of [10,11,24,30])for(const w of [.16,.28,.40])
+    for(const dir of [-1,1])for(const phase of [0,.3,.6,.9]){
+      const eye=new AirGuide(),gap=new AirGuide();
+      let count=0;
+      for(let k=0;k<4*hz;k++){
+        const t=k*1000/hz;
+        const dx=Math.max(0,Math.min(.72,(t-1700-phase*100)*.0035))*dir;
+        const lm=pose(dx,w);
+        lm[15].x+=w*Math.sin(phase+k*1.7)*.009;
+        const r=eye.read(lm,t,t+40,125);
+        if(dx===0)assert.ok(!r.g);
+        if(r.g?.out){assert.equal(r.g.sign,dir);count++}
+        const input=k===hz?null:pose(k<hz?0:dir*.7,w);
+        if(input)input.forEach(p=>p.x+=Math.sin(phase+k)*.02);
+        assert.ok(!gap.read(input,t,t+18,145).g);
+      }
+      assert.equal(count,1,JSON.stringify({hz,w,dir,phase}));
+    }
+});

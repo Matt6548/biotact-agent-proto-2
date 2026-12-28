@@ -1,3 +1,4 @@
+const airScale=.51, minOutTravel=.73;
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const median=values=>[...values].sort((a,b)=>a-b)[Math.floor(values.length/2)];
 const point=p=>p && Number.isFinite(p.x)&&Number.isFinite(p.y)&&p.x>=0&&p.x<=1&&p.y>=0&&p.y<=1&&p.visibility>=.65;
@@ -6,13 +7,13 @@ const point=p=>p && Number.isFinite(p.x)&&Number.isFinite(p.y)&&p.x>=0&&p.x<=1&&
 // The game models a screen-space gust, never physical force.
 export function sweep(dx,dy,ms,y,air=false,miss=0){
   if(![dx,dy,ms,y,miss].every(Number.isFinite)||ms<0||ms>12000)return null;
-  const travel=Math.abs(dx), scale=air?.51:.21;
+  const travel=Math.abs(dx), scale=air?airScale:.21;
   if(travel<scale*.42 || Math.abs(dy)>travel*.85)return null;
   const pace=travel/scale*220/Math.max(82,ms);
   const proximity=clamp(1-Math.hypot(y-.425,miss)*1.55,.36,1);
   const strength=clamp(.52*Math.min(1.6,pace)+.48*Math.min(1.25,travel/scale),.12,1.38)*proximity;
   return {power:strength,sign:Math.sign(dx),delay:Math.round(18+85*(1-proximity)),
-    out:miss<=.12&&strength>=.81&&pace>=.8&&travel>=scale*.73,pace,travel};
+    out:miss<=.12&&strength>=.81&&pace>=.8&&travel>=scale*minOutTravel,pace,travel};
 }
 
 export class Flame {
@@ -93,6 +94,9 @@ export class AirGuide {
        (p.elbow-s.elbow)*Math.sign(dx)<.045)return result;
     const g=sweep(dx,dy,t-s.t,.425+clamp((p.y-.24)*.26,-.35,.35),true);
     if(!g)return result;
+    // At high cadence a fast hand can cross the bend threshold one frame
+    // before the travel threshold. Do not lock out the rest of that sweep.
+    if(g.pace>=.8&&g.travel<airScale*minOutTravel&&t-s.t<250)return result;
     this.cross=null;this.until=t+435;
     return {...result,g};
   }
