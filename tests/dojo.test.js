@@ -12,6 +12,7 @@ test('horizontal, speed, direction, distance',()=>{
   assert.ok(g.delay<gesture(.27,140,.85).delay);
   assert.equal(gesture(-.28).sign,-1);
   assert.equal(gesture(.04),null);
+  assert.equal(sweep(.25,0,120,.425,false,.28).out,false);
   assert.equal(sweep(-.12,.18,130,.3),null);
   assert.equal(gesture(NaN),null);
 });
@@ -73,7 +74,7 @@ test('20 slots, fixed calendar, strict report, no replacing first run',()=>{
   assert.equal(parse(encode(r)+'.extra'),null);
 });
 test('languages have the same game prompts',()=>{
-  for(const lang of ['ru','uz','en'])for(const key of ['goal1','ready','game','classic','again','hold','pilot','consent','report','copy'].slice(1)){
+  for(const lang of ['ru','uz','en'])for(const key of ['ready','game','classic','again','hold','pilot','consent','report','copy']){
     assert.ok(translator(lang)(key).length);assert.notEqual(translator(lang)(key),key);
   }
 });

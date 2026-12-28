@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; connect-src 'none'">
+<title>СВЕЧА 6.2 · 20 игроков</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f7f4ea;color:#173a36;font:16px/1.48 system-ui,sans-serif}
+main{max-width:1140px;margin:0 auto;padding:26px clamp(14px,4vw,44px) 70px}header,.row,.side,.grid{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header{justify-content:space-between;padding-bottom:18px;border-bottom:1px solid #b8c9bc}
+b.brand{letter-spacing:3px;font-size:15px}b.brand span{color:#a2541d}
+h1,h2,h3{font-family:Georgia,serif;font-weight:400;letter-spacing:-.03em;line-height:1.05}
+h1{font-size:clamp(36px,5vw,59px);margin:26px 0 13px}h2{font-size:32px;margin:6px 0 15px}h3{font-size:24px;margin:24px 0 11px}
+p{margin:9px 0}.muted,small{font-size:14px;color:#4a645c}a{color:#215d52;text-underline-offset:4px}
+button,input,select,textarea{background:#fffef8;border:1px solid #b0c0b1;border-radius:11px;min-height:44px;color:#183c34;font:inherit;padding:10px 12px;max-width:100%}
+button,select,summary{cursor:pointer}button{font-size:14px;font-weight:580}button:hover{border-color:#295345}button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #c6812d}
+button.main,[aria-pressed=true]{color:white;background:#164b42;border-color:#164b42}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);background:#123e37;color:#fff9e9;border-radius:22px;margin-top:22px;overflow:hidden;box-shadow:0 12px 33px #123e3710}
+.cards div{padding:21px clamp(12px,2.1vw,26px);border-right:1px solid #ffffff25;font-size:15px}
+.cards strong{display:block;font:40px/1.45 Georgia,serif;color:#ffdc96;letter-spacing:-1px}
+.cards small{display:block;color:#c4dcce;font-size:13px}.strip{padding:10px 0 20px;border-bottom:1px solid #bacabe}
+#verdict{font-size:18px;font-weight:600}.side{align-items:flex-start;gap:4%;margin-top:26px}
+.side>section{flex:1;min-width:0}.panel{background:#e4ebdf;border:1px solid #d6e2d3;border-radius:21px;padding:21px}
+#slots{display:grid;grid-template-columns:repeat(5,1fr);gap:7px}
+#slots button{display:grid;justify-items:center;align-content:center;gap:5px;min-height:63px;padding:5px 0;font-weight:600}
+#slots small{font-size:11px;color:inherit;font-weight:400}#slots .full{background:#c4e0cc;border-color:#8fba9e}#slots .sent{background:#ffebc5;border-color:#efd399}
+#slots [aria-pressed=true]{outline:2px solid #185a4f;outline-offset:1px;background:#165346;color:white}
+#slots label{grid-column:span 5;font-size:13px;letter-spacing:1px;text-transform:uppercase;margin-top:10px}
+label{display:block;margin:11px 0 5px;font-size:14px;font-weight:550}
+textarea{width:100%;font-size:14px;resize:vertical;line-height:1.46}#in{font:14px monospace;width:100%;padding:14px 9px}#links{font-size:14px;word-break:break-all}
+#alert{position:sticky;bottom:10px;display:block;border-radius:10px;background:#164b42;color:#fff4db;padding:14px 20px;box-shadow:0 6px 30px #0002}
+#alert:empty{display:none}summary{font-weight:640}details{padding:17px 0;border-bottom:1px solid #c5d0bf}ol,ul{padding-left:22px}li{margin:8px 0}
+#review{padding:14px;border-left:3px solid #b57239;background:#fffcf2;border-radius:3px 14px 14px 3px}
+#review:empty{display:none}.row>*{flex-grow:1}#status{color:#8a451f;font-size:12px;letter-spacing:1.1px;font-weight:700}
+@media(max-width:760px){.cards{grid-template-columns:1fr 1fr}.cards div{padding:13px}.cards strong{font-size:32px}.side{display:block}.panel{margin-top:20px;padding:16px}main{padding-top:16px}#slots{gap:6px}h2{font-size:28px}}
+@media print{main{max-width:none;padding:0}body{background:white}button,.panel,#slots,.side>section.panel,.side section>h2,.side section>.legend,.side .legend,details,header a,header div,output{display:none!important}.cards,.cards strong,.cards small{background:white;color:#143e34}.side{display:block}}
+</style></head><body><main>
+<header><b class="brand">СВЕЧА <span>6.2</span></b>
+<a href="https://svecha-dojo-62.vercel.app/dojo/" target="_blank" rel="noopener noreferrer">Проверить игру без записи ↗</a>
+<div class="row"><button id="backup">Сохранить копию</button><button id="load">Восстановить</button><input id="file" hidden type="file" accept=".json"><button id="print">Печать / PDF</button></div></header>
+<h1>Пилот на 20 игроков</h1><p>Сможет ли новый игрок самостоятельно вызвать отклик пламени за минуту? Цель — 16 из 20. Десять телефонов и десять компьютеров.</p>
+<div class="cards"><div>Начали<strong id="started">0 / 20</strong><small id="num"></small></div><div>Отклик за 60 с<strong id="solo">0 / 20</strong><small>Подтверждён без помощи</small></div><div>Погасили три огня<strong id="all">0 / 20</strong><small>В первой попытке без помощи</small></div><div>Возврат через неделю<strong id="d7">—</strong><small id="mature"></small></div></div>
+<div class="strip"><p id="verdict"></p><p class="muted" id="compare"></p><p class="muted" id="deadline"></p></div>
+<div class="side"><section><h2>Группа</h2><p class="muted legend">Выбери свободный номер. Отправь приглашение лично. Если человек не начал, можно передать номер другому после отказа. После старта место остаётся за участником.</p>
+<div id="slots"></div>
+<p class="muted legend">✓ Получен код &nbsp; · &nbsp; +7 Подтверждён повтор &nbsp; · &nbsp; ○ Начал без кода</p>
+<h3>Что мешало</h3><p id="issues"></p><p id="interest" class="muted"></p>
+<div class="legend"><h3>Проверка возврата</h3><p id="due"></p><p class="muted">Часовой пояс Ташкента. Нужен настоящий взмах в свободном режиме ровно через семь календарных дней и новый код. Отсутствующий код означает, что возврат неизвестен.</p></div>
+</section>
+<section class="panel">
+<div id="status"></div><h2 id="current"></h2>
+<div class="row"><select id="lang" aria-label="Язык сообщения"><option value="ru">Русский</option><option value="uz">O‘zbekcha</option><option value="en">English</option></select><select id="kind" aria-label="Этап"><option value="first">Приглашение</option><option value="after">После игры</option><option value="later">После дня +7</option></select></div>
+<label for="msg">Текст для личного чата</label><textarea id="msg" rows="6" readonly></textarea>
+<div class="row"><button class="main" id="copy">Скопировать</button><button id="mark">Отметить приглашение</button></div>
+<p id="links"></p>
+<h3>Полученный код</h3>
+<label for="in">Вставь строку целиком, включая S62</label><input id="in" placeholder="S62.P…" maxlength="86" autocomplete="off" spellcheck="false">
+<p id="review"></p>
+<div class="row"><button id="save" class="main">Принять код</button><button id="missing">Начал без кода</button></div>
+<p class="muted">Номер, устройство, дата и первая попытка проверяются. Это добровольный отчёт игрока. Переписка и имена в журнал не попадают.</p>
+<button id="clear">Освободить номер / удалить запись</button></section></div>
+<details open><summary>Порядок работы для Азамата</summary>
+<ol><li><b>До начала.</b> Скачай файл, открой в Chrome или Edge на одном компьютере. Сам проверь игру по ссылке вверху. Уточни согласие взрослых добровольцев. В переписке не показывай игру заранее. Можно использовать общий текст приглашения из инструкции по стратегии.</li>
+<li><b>Дни 0–2.</b> Начни с четырёх человек, по два с каждого вида устройств. При одинаковом техническом сбое у двух участников останови набор. После исправления заведи новую группу и не смешивай сборки. Если проблем нет, добери ещё 16 до дня +4. Первые четыре остаются в группе.</li>
+<li><b>Первая минута.</b> Пусть участник откроет ссылку в обычном браузере, а не в режиме инкогнито. Проверь устройство в списке. Не объясняй приём и не помогай, пока не закончится попытка. Если помог, попроси отметить «Да». При закрытии страницы игрок может снова открыть ту же ссылку и забрать первый результат.</li>
+<li><b>Сразу после.</b> Спроси, что было непонятно. Предложи попробовать мастера, дуэль или камеру. Попроси отзыв в одном предложении, без фото и записи экрана. Сохрани присланный код. Если участник начал, но не прислал код, отметь пропуск. Молчание после приглашения не считается стартом.</li>
+<li><b>Возврат.</b> В день +7 не рассылай напоминаний. После его окончания можно один раз запросить код у согласившихся на контакт. Не проси повторять попытку. Отчёт можно забрать по той же ссылке. После +7 новая игра не меняет метку возврата.</li>
+<li><b>Завершение.</b> В дни +12 и +13 подведи итоги. Сохрани только сводку в PDF. Через 14 дней со старта группы удали коды из журнала, локальных копий и рабочих чатов в пределах своего доступа. По просьбе участника удали его запись раньше. Подсчитай минимум подтверждённых результатов, не заполняй пропуски догадками.</li></ol>
+</details>
+<details><summary>Как читать результаты и принять решение</summary><p>Отклик — первый распознанный горизонтальный жест, включая наклон огня. Важно отдельно посчитать, сколько людей действительно погасили три огня. Если не хватает отчётов или отметок о помощи, сначала уточни их. Реальный запуск с камерой проверяется отдельно.</p>
+<p>Рабочие ориентиры этого пилота — 16 самостоятельных откликов, 12 полных прохождений и 5 подтверждённых возвратов из 20. При слабом старте меняй объяснение жеста. При слабом прохождении проверяй отклик и повторное зажигание. При редких возвратах пробуй ежедневный урок. Эти границы выбраны для проверки гипотезы и не являются нормой индустрии.</p></details>
+<details><summary>Локальное хранение и очистка</summary><p id="storage"></p><p>Файл не передаёт данные в сеть. Если браузер ограничивает сохранение, при каждом изменении скачивай JSON. Он содержит только номера, статусы и коды. Не отправляй копию участникам и издателям. Восстановление заменяет текущий журнал после подтверждения. Нажми «Печать / PDF» для сводки без отдельных кодов и приглашений.</p><button id="wipe">Очистить журнал</button></details>
+<output id="alert" aria-live="polite"></output>
+</main><script>
+'use strict';
+/*record*/
+const $=id=>document.getElementById(id),root='https://svecha-dojo-62.vercel.app/dojo/',key='svecha.desk.62';
+const ids=Array.from({length:20},(_,i)=>'P'+String(i+1).padStart(2,'0'));
+let selected='P01',store={},timer,stored=true;
+function notify(msg){$('alert').textContent=msg;clearTimeout(timer);timer=setTimeout(()=>$('alert').textContent='',6300)}
+function clean(s){
+ const raw=JSON.parse(s);if(!raw||Array.isArray(raw)||typeof raw!=='object')throw Error();
+ const out={};
+ for(const [id,x] of Object.entries(raw)){
+   if(!validId(id)||typeof x!=='string')throw Error();
+   if(x==='+'||x==='!'||parse(x)?.id===id)out[id]=x;else throw Error();
+ }
+ return out;
+}
+function save(){try{localStorage.setItem(key,JSON.stringify(store))}catch{stored=false}render()}
+function title(id){return ids.indexOf(id)<10?'Телефон':'Компьютер'}
+function msg(){
+ const id=selected,l=$('lang').value,url=root+'?lang='+l+'#'+id;
+ const prompts={
+ ru:['Привет! Поможешь проверить мою игру «Свеча»? Это займёт до трёх минут. Добровольно, 18+, без входа и камеры. Открой в обычном браузере, попробуй сам и пришли мне код из «Мой результат», даже если не получилось. Можно просто отказаться. Твой номер '+id+'.',
+ 'Спасибо! Что ты попробовал сначала? В какой момент захотелось продолжить или закрыть игру? Если хочешь, проверь «Мастер» или «Вдвоём». Можно мне один раз уточнить результат после недели?',
+ 'Если ты возвращался к игре через семь дней, пришли, пожалуйста, обновлённый код по той же ссылке. Играть заново не нужно. Если не возвращался, можно так и ответить или пропустить.'],
+ uz:['Salom! «Sham» o‘yinimni sinab ko‘rasizmi? Uch daqiqagacha vaqt ketadi. Ixtiyoriy, 18+, kamera va ro‘yxatdan o‘tish kerak emas. Oddiy brauzerda mustaqil urinib ko‘ring. Natija qanday bo‘lsa ham, «Natijam» kodini menga yuboring. Rad etish mumkin. Raqamingiz '+id+'.',
+ 'Rahmat! Avval nima qildingiz? Qachon davom etgingiz yoki chiqib ketgingiz keldi? Xohlasangiz «Ustoz» yoki «Juftlik»ni sinang. Bir haftadan keyin bir marta so‘rasam maylimi?',
+ 'Yetti kundan so‘ng o‘yinga qaytgan bo‘lsangiz, shu havoladan yangilangan kodni yuboring. Qayta o‘ynash shart emas. Qaytmagan bo‘lsangiz aytishingiz yoki javob bermasligingiz mumkin.'],
+ en:['Hi! Would you try SVECHA, my browser game? It takes up to three minutes. Optional, 18+, no login or camera. Open in your usual browser, try on your own, and send the code from My result, even if it did not work. Feel free to decline. Your number is '+id+'.',
+ 'Thanks! What did you try first? When did you want to keep playing or leave? You can also try Master or Duel. May I follow up once after a week?',
+ 'If you played again seven days later, could you send your updated code using the same link? No need to play again. If you did not return, you can say so or skip this.']};
+ const n=$('kind').selectedIndex;
+ $('msg').value=prompts[l][n]+(n===1?'':'\n'+url);
+ $('links').textContent=url;
+}
+const valid=x=>parse(x);
+function render(){
+ const rows=Object.values(store).map(valid).filter(Boolean),n=rows.length;
+ const missing=Object.values(store).filter(x=>x==='!').length;
+ const count=f=>rows.filter(f).length;
+ const ok=count(qualify),full=count(r=>qualify(r)&&r.hits===3),undecided=count(r=>r.help==='?')+missing;
+ const open=count(r=>day()===r.start+7),passed=count(r=>day()>r.start+7);
+ const backs=count(r=>returned(r)&&day()>r.start+7);
+ $('started').textContent=(n+missing)+' / 20';$('num').textContent=n+' кодов · '+missing+' без кода';
+ $('solo').textContent=ok+' / 20';$('all').textContent=full+' / 20';
+ $('d7').textContent=passed?backs+' / '+passed:'—';$('mature').textContent='День +7 завершён у '+passed+' из 20';
+ const phone=count(r=>r.device==='T'),pc=n-phone;
+ let action=n+missing<20?'Осталось мест до старта всех участников — '+(20-n-missing)+'.':
+  undecided?'Уточни пропуски. Итог пока предварительный.':phone!==10?'Баланс устройств отличается от плана. Покажи группы отдельно.':
+  ok<16?'Сначала проверь, понятен ли первый жест.':full<12?'Проверь повторное зажигание и сложность трёх огней.':
+  passed<20?'Дождись окончания дня +7 у последнего игрока.':backs<5?'Уточни возвраты и проверь идею ежедневного урока.':'Рабочие цели достигнуты. Подготовь сводку для издателя.';
+ $('verdict').textContent=action;
+ $('compare').textContent='Самостоятельный отклик · Телефон '+count(r=>qualify(r)&&r.device==='T')+' из '+phone+' · Компьютер '+count(r=>qualify(r)&&r.device==='C')+' из '+pc+' · Неизвестна помощь или нет кода — '+undecided+'.';
+ const first=n?Math.min(...rows.map(r=>r.start)):null;
+ $('deadline').textContent=first?'По самому раннему коду удалить рабочие записи до '+dateLabel(first+14)+'. Если кто-то начал раньше без кода, отсчитай с его старта.':'Запиши дату первого старта. Удали рабочие записи и копии через 14 дней.';
+ $('issues').textContent=[['G','Всё понятно'],['A','Жест'],['B','Отклик'],['D','Экран'],['O','Другое'],['?','Без ответа']].map(([k,v])=>v+' — '+count(r=>r.issue===k)).join(' · ');
+ $('interest').textContent='Хотят ещё раз — '+count(r=>r.again==='Y')+' из '+count(r=>r.again!=='?')+' ответивших. Отдельно получили помощь — '+count(r=>r.help==='Y')+'.';
+ const list=rows.filter(r=>day()===r.start+7).map(r=>r.id);
+ const soon=rows.filter(r=>day()<r.start+7).sort((a,b)=>a.start-b.start);
+ $('due').textContent=(open?'Сегодня — '+list.join(', ')+'. Без напоминаний. ':'')+(soon.length?'Ближайшая дата — '+dateLabel(soon[0].start+7)+'. ':'')+(passed?'Нет подтверждения у '+(passed-backs)+' из '+passed+' с завершённым днём +7.':'')||'Пока нет дат для проверки.';
+ $('slots').replaceChildren();
+ for(const [i,id] of ids.entries()){
+   if(i===0||i===10){let l=document.createElement('label');l.textContent=title(id);$('slots').append(l)}
+   const x=store[id],r=parse(x),el=document.createElement('button');el.textContent=id;el.setAttribute('aria-pressed',String(selected===id));
+   el.className=r?'full':x?'sent':'';
+   let info=document.createElement('small');info.textContent=r?r.back?'+7':'✓ '+r.hits+'/3':x==='!'?'○':x==='+'?'позван':'свободно';el.append(info);el.onclick=()=>{selected=id;$('in').value='';$('kind').value='first';render();if(innerWidth<761)$('status').scrollIntoView({block:'center'})};
+   $('slots').append(el);
+ }
+ $('status').textContent='СЛОТ '+selected.slice(1)+' ИЗ 20';$('current').textContent=selected+' · '+title(selected);
+ const r=parse(store[selected]);$('review').textContent=r?(r.device==='T'?'Телефон':'Компьютер')+' · '+dateLabel(r.start)+' · '+r.hits+'/3 · '+(r.first<0?'нет отклика':r.first/1000+' с')+' · '+({Y:'с помощью',N:'самостоятельно','?':'помощь неизвестна'})[r.help]+' · день +7 '+dateLabel(r.start+7)+(r.back?' ✓':''):'';
+ $('mark').disabled=!!store[selected];$('missing').disabled=!!r;$('clear').disabled=!store[selected];
+ $('storage').textContent=stored?'Журнал хранится в текущем браузере. Делай резервную копию после каждой группы.':'Браузер не сохраняет журнал. Скачай копию перед закрытием.';
+ msg();
+}
+$('lang').onchange=$('kind').onchange=msg;
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('msg').value);notify('Скопировано. Отправь текст выбранному участнику.')}catch{$('msg').select();notify('Скопируй выделенный текст с помощью Ctrl + C.')}};
+$('mark').onclick=()=>{store[selected]='+';save()};
+$('missing').onclick=()=>{store[selected]='!';save()};
+$('save').onclick=()=>{
+ const r=parse($('in').value);if(!r)return notify('Проверь код. Нужна полная строка от S62 до последней цифры.');
+ if(r.id!==selected)return notify('Код относится к '+r.id+'. Выбери этот номер и вставь код снова.');
+ const prev=parse(store[selected]);if(prev&&!sameFirst(prev,r))return notify('Первая попытка отличается. Исходный результат сохранён.');
+ if(prev&&prev.back>r.back)return notify('Этот код старее уже принятого.');
+ if(prev&&encode(prev)!==encode(r)&&['help','issue','again'].some(k=>prev[k]!==r[k])&&!confirm('Изменились ответы участника. Обновить их?'))return;
+ store[selected]=encode(r);$('in').value='';save();notify(r.id+' · учтён один раз.'+((r.device==='T')!==(ids.indexOf(selected)<10)?' Устройство отличается от плана.':''));
+};
+$('clear').onclick=()=>{if(confirm('Удалить запись '+selected+'?')){delete store[selected];$('in').value='';save()}};
+$('wipe').onclick=()=>{if(confirm('Очистить все 20 мест на этом устройстве?')){store={};$('in').value='';save()}};
+$('backup').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(store)],{type:'application/json'}));a.download='SVECHA-62-'+dateLabel(day())+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)};
+$('load').onclick=()=>$('file').click();
+$('file').onchange=async()=>{try{const f=$('file').files[0];if(!f||f.size>4000)throw Error();const data=clean(await f.text());if(!confirm('Заменить этот журнал копией? Записей в копии — '+Object.keys(data).length+'.'))return;store=data;$('in').value='';save()}catch{notify('Файл не подходит. Данные не изменены.')}finally{$('file').value=''}};
+$('print').onclick=()=>window.print();
+try{store=clean(localStorage.getItem(key)||'{}')}catch{stored=false}
+render();if(!stored)notify('Локальное сохранение недоступно. Делай резервные копии.');
+</script></body></html>

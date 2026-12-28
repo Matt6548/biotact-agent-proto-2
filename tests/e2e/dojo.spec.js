@@ -14,19 +14,19 @@ test('guest practice, mentor, progress, duel and reset',async({page})=>{
   await expect(page.locator('#goal')).toHaveText('Погаси три огня');
   await triple(page);
   await expect(page.locator('#heading')).toHaveText('Все три огня погасли');
-  await page.getByRole('button',{name:'Мой прогресс'}).click();
+  await page.locator('dialog').getByRole('button',{name:'Мой прогресс'}).click();
   await expect(page.locator('.won')).toHaveCount(2);
-  await page.getByText('К свече',{exact:true}).click();
+  await page.locator('dialog').getByText('К свече',{exact:true}).click();
   await page.locator('#school').click();
   await page.keyboard.press('Shift+ArrowRight');await page.waitForTimeout(950);
   await page.keyboard.press('ArrowRight');await page.waitForTimeout(950);
   await page.keyboard.press('ArrowLeft');
   await expect(page.locator('#heading')).toHaveText('Урок пройден');
-  await page.getByText('К свече',{exact:true}).click();
+  await page.locator('dialog').getByText('К свече',{exact:true}).click();
   await page.locator('#vs').click();await page.getByText('Игрок 1',{exact:true}).click();
   await triple(page);await page.locator('dialog button').first().click();await triple(page);
   await expect(page.locator('#heading')).toHaveText(/Победа|Ничья/);
-  await page.getByText('К свече',{exact:true}).click();await page.locator('#profile').click();
+  await page.locator('dialog').getByText('К свече',{exact:true}).click();await page.locator('#profile').click();
   await page.locator('dialog button').last().click();await page.locator('dialog button').last().click();
   await expect(page.locator('dialog')).not.toBeVisible();
   await page.locator('#profile').click();await expect(page.locator('.won')).toHaveCount(0);
@@ -71,3 +71,34 @@ for(const [width,height,lang] of [[320,568,'uz'],[390,844,'ru'],[1366,625,'en']]
     await page.screenshot({path:'test-results/dojo-'+lang+'.png'});
   });
 }
+
+import {desk} from '../../scripts/build-dojo-desk.mjs';
+import {startRecord,encode} from '../../dojo/record.mjs';
+test('offline organizer accepts the same first run once and rejects invalid input',async({page})=>{
+  const requests=[];page.on('request',r=>requests.push(r.url()));
+  await page.route('**/desk-check.html',r=>r.fulfill({contentType:'text/html',body:desk()}));
+  await page.goto('/desk-check.html');
+  await expect(page.locator('#slots button')).toHaveCount(20);
+  await expect(page.locator('#msg')).toHaveValue(/lang=ru#P01/);
+  await page.locator('#lang').selectOption('uz');
+  await expect(page.locator('#msg')).toHaveValue(/lang=uz#P01/);
+  const r=startRecord('P01','T');
+  r.start-=8;Object.assign(r,{why:'F',first:500,hits:3,tries:4,elapsed:3300,help:'N'});
+  const submit=async value=>{await page.fill('#in',value);await page.click('#save')};
+  await submit(encode(r));await submit(encode(r));await page.reload();
+  await expect(page.locator('#solo')).toHaveText('1 / 20');
+  await submit(encode({...r,first:20}));await expect(page.locator('#alert')).toContainText('отличается');
+  await submit(encode({...r,back:1}));await expect(page.locator('#d7')).toHaveText('1 / 1');
+  await submit(encode(r));await expect(page.locator('#alert')).toContainText('старее');
+  await submit('S62.P01.wrong');await expect(page.locator('#alert')).toContainText('Проверь');
+  expect(requests.every(u=>u.endsWith('desk-check.html'))).toBe(true);
+});
+test('return requires a sweep on day seven rather than just opening',async({page})=>{
+  await page.goto(path);
+  const r=startRecord('P02','T');r.start-=7;
+  await page.evaluate(s=>localStorage.setItem('svecha.dojo62.slot',s),encode(r));
+  await page.goto(path+'&pilot=1#P02');
+  await expect(page.locator('#log')).toHaveText('P02');
+  await play(page);await page.click('#log');
+  await expect(page.locator('#code')).toHaveValue(encode({...r,back:1}));
+});

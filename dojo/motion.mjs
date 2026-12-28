@@ -4,15 +4,15 @@ const point=p=>p && Number.isFinite(p.x)&&Number.isFinite(p.y)&&p.x>=0&&p.x<=1&&
 
 // x is in units of the short side, or of the player's shoulder width.
 // The game models a screen-space gust, never physical force.
-export function sweep(dx,dy,ms,y,air=false){
-  if(![dx,dy,ms,y].every(Number.isFinite)||ms<0||ms>2600)return null;
+export function sweep(dx,dy,ms,y,air=false,miss=0){
+  if(![dx,dy,ms,y,miss].every(Number.isFinite)||ms<0||ms>12000)return null;
   const travel=Math.abs(dx), scale=air?.51:.21;
   if(travel<scale*.42 || Math.abs(dy)>travel*.85)return null;
   const pace=travel/scale*220/Math.max(82,ms);
-  const proximity=clamp(1-Math.abs(y-.425)*1.38,.36,1);
+  const proximity=clamp(1-Math.hypot(y-.425,miss)*1.55,.36,1);
   const strength=clamp(.52*Math.min(1.6,pace)+.48*Math.min(1.25,travel/scale),.12,1.38)*proximity;
   return {power:strength,sign:Math.sign(dx),delay:Math.round(18+85*(1-proximity)),
-    out:strength>=.81&&pace>=.8&&travel>=scale*.73,pace,travel};
+    out:miss<=.12&&strength>=.81&&pace>=.8&&travel>=scale*.73,pace,travel};
 }
 
 export class Flame {

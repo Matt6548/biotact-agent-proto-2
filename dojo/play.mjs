@@ -21,7 +21,7 @@ function restore(){
 }
 let stats=restore(), record=parse(get(studyKey)), wanted=location.hash.slice(1);
 let mode='classic',begin=0,first=null,tries=0,hits=0,paused=0,phase=0,vsA=null;
-let down=null,lock=0,air=null,tracking='loading',notice=0,noticeText='',renderer,previous=0;
+let slow=false,down=null,lock=0,air=null,tracking='loading',notice=0,noticeText='',renderer,previous=0;
 const vs=()=>mode==='vs',pilot=()=>mode==='test',school=()=>mode==='school';
 const sec=ms=>(ms/1000).toFixed(2)+' '+t('sec');
 function node(tag,text,parent=box,cls=''){
@@ -100,6 +100,7 @@ function enable(){
   btn(t('enable'),()=>{
     start(mode);tracking='loading';
     air=camera($('video'),r=>{
+      slow=!!r.fps&&r.fps<15;
       if(tracking!==r.hint){tracking=r.hint;refresh()}
       $('meter').value=r.level;$('rate').textContent=r.fps?r.fps+' Hz':'';
       $('marker').hidden=!r.x;if(r.x)$('marker').style.left=(r.x*100)+'%';
@@ -197,7 +198,7 @@ function act(g,source){
   if(!accepted){lock=now+210;if(!pilot()&&now>notice)say(t(response));return}
   hits++;lock=now+850;
   if(school())say(t('ok'),800);
-  if(pilot()){record.hits=hits;if(hits===3){settlePilot('F');return}log()}
+  if(pilot()){record.hits=hits;if(hits===3){flame.update(now+g.delay);settlePilot('F');return}log()}
   refresh();
   if(hits===3){
     paused=ms;
@@ -217,8 +218,8 @@ function tick(now){
       else if(flame.out!==null)flame.reset(now);
     }
     if(notice&&now>notice){notice=0;$('status').textContent=''}
-    if(now-previous>=(air?38:quiet.matches?33:16)){
-      const state=flame.update(now);renderer.draw(state,now/1000,state.age,false,quiet.matches);previous=now;
+    if(now-previous>=(air?(slow?62:38):quiet.matches?33:16)){
+      const state=flame.update(now);renderer.draw(state,now/1000,state.age,!!air&&slow,quiet.matches);previous=now;
     }
   }
   requestAnimationFrame(tick);
@@ -227,10 +228,20 @@ stage.onpointerdown=e=>{
   if(sheet.open||!renderer||air||!e.isPrimary||e.button!==0||e.target.closest('button,select,header,nav,#guide')||perf()<lock)return;
   down={x:e.clientX,y:e.clientY,at:perf(),id:e.pointerId};stage.setPointerCapture(e.pointerId);
 };
+// Light preview while dragging. Credit only a released gesture, never a hover.
+stage.onpointermove=e=>{
+  if(!down||down.id!==e.pointerId||pilot()||vs()||air||perf()<lock||flame.out!==null)return;
+  const unit=Math.min(stage.clientWidth,stage.clientHeight);
+  const dx=(e.clientX-down.x)/unit;
+  const distance=Math.hypot((e.clientX-stage.clientWidth/2)/unit,e.clientY/stage.clientHeight-.425);
+  if(Math.abs(dx)>.045&&distance<.26)flame.v=Math.sign(dx)*Math.min(6,Math.abs(dx)*24)*(1-distance/.32);
+};
 stage.onpointerup=e=>{
   if(!down||down.id!==e.pointerId)return;
   const p=down;down=null;const unit=Math.min(stage.clientWidth,stage.clientHeight);
-  act(sweep((e.clientX-p.x)/unit,(e.clientY-p.y)/unit,perf()-p.at,(p.y+e.clientY)/2/stage.clientHeight),'pointer');
+  const center=stage.clientWidth/2;
+  const miss=Math.max(0,Math.min(p.x,e.clientX)-center,center-Math.max(p.x,e.clientX))/unit;
+  act(sweep((e.clientX-p.x)/unit,(e.clientY-p.y)/unit,perf()-p.at,(p.y+e.clientY)/2/stage.clientHeight,false,miss),'pointer');
 };
 stage.onpointercancel=()=>down=null;
 window.addEventListener('keydown',e=>{
