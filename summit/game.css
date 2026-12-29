@@ -206,3 +206,58 @@ nav button{font-size:10.5px}#series b{font-size:24px}}
   #brand img{height:29px}
   #coach .portrait{display:block}
 }
+
+/* Flame echo */
+[data-weather=aurora] #tint{background:linear-gradient(160deg,#294759a6,#394d7c88 32%,#07474b66 60%,#233a6566)}
+#body .echo-scene{height:clamp(145px,29dvh,262px);border:1px solid #c7e4d428;isolation:isolate;background-color:#051e27}
+#body .echo-scene span{top:11px;left:13px;text-align:center;padding:5px 11px;width:auto;letter-spacing:.18em;color:#ffe2a8;border-radius:22px;background:#031417ba;font-size:12px}
+#body .echo-scene b{font-size:16px;padding-bottom:11px;background:linear-gradient(transparent,#021114eb 82%);color:var(--ivory)}
+.echo-track{display:flex;justify-content:center;gap:clamp(4px,1.2vw,8px);margin:13px auto}
+.echo-track span,#panel .echo-track button{height:38px;width:clamp(34px,10.2vw,47px);min-height:0;margin:0;padding:0;border:1px solid #ffffff35;border-radius:11px;display:grid;place-items:center;font-weight:600;background:#102f35;color:#d7e5e0}
+[data-kind=soft] svg{color:#8ae3db}
+[data-kind=fast] svg{color:#ffda99}
+.echo-track .current,.echo-track .current svg{background:#ffe1a7;color:#091d22}
+.echo-track .current{border-color:#ffe1a7;box-shadow:0 0 14px #ffc25846}
+.echo-track .past{background-color:#17433c;border-color:#79d6c47d}
+.echo-track svg,.echo-tools svg{width:26px;height:20px;stroke-width:2.1}
+#sequence .echo-track{margin:0}
+#sequence .echo-track span{height:30px;width:clamp(31px,9.6vw,44px);border-radius:10px}
+#sequence .echo-track span:not(.current){background-color:#021a21c9}
+#sequence .echo-track .past{opacity:.65}
+#body .echo-play button{min-height:40px;padding:6px;font-size:14px;margin-top:0}
+#body .echo-rule{font-size:14px;color:#dae7e3;margin:10px 0;line-height:1.4}
+#body .echo-actions button{font-size:14px;line-height:1.2;padding:8px;min-height:51px}
+#body .echo-tools{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:15px 0}
+#body .echo-tools button{padding:9px 6px;min-height:67px;flex-direction:column;font-size:14px;gap:4px;margin:0}
+#panel .echo-tools button:active{background:#25514e}
+.editor-slots{min-height:64px;display:grid;place-items:center;background:#021419;border-radius:14px}
+.echo-caption{text-align:center;font-size:14px;color:#ffdcab;font-variant-numeric:tabular-nums}
+#enterPattern{margin:7px 0;font:18px system-ui;letter-spacing:.18em;border-radius:9px;border:1px solid var(--line);background:#03171d;color:#ffe2a8;padding:7px 12px;width:44%}
+#body #echo,#body #myEcho,#body #duelEcho{color:var(--gold);border-color:#e5bc7d88}
+#body #myEcho{color:#a1ebe2;border-color:#3f726b}
+[data-check=true] :is(#coach,#breeze,#series,#hand,#wick){display:none}
+[data-check=true] #monitor{width:clamp(90px,23%,215px);top:24%}
+[data-check=true] #goal{color:var(--gold)}
+@media(max-height:700px){
+  #body .echo-scene{height:clamp(120px,23dvh,156px)}
+  #body .echo-track{margin:8px auto}
+  #body .echo-rule{font-size:13px}
+  #body .echo-actions button,#body .echo-play button{font-size:13px}
+  #sequence .echo-track span{height:25px;width:32px}
+}
+@media(max-height:500px){
+  #sequence .echo-track span{height:19px;width:26px;border-radius:6px}
+  #sequence .echo-track svg{height:14px}
+}
+@media(max-width:365px){
+  #body .echo-actions button,#body .echo-play button{font-size:12px}
+  #body .echo-tools button{font-size:13px}
+  #body .echo-track svg{width:22px}
+}
+@media(max-height:630px){
+  #body:has(.echo-scene){padding:12px 15px 15px}
+  #body:has(.echo-scene) h2{margin:0 0 8px;font-size:25px}
+  #body:has(.echo-scene) label{min-height:37px}
+  #body:has(.echo-scene) .echo-actions button{min-height:46px;padding:6px}
+  #body:has(.echo-scene) .echo-track span{height:30px}
+}
