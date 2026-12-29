@@ -166,3 +166,36 @@ test('six gusts in the rain, no journey score, keyboard-only replay',async({page
   await page.click('#mirror');await page.click('#repeatMove');await expect(page.locator('#gauge')).toBeHidden();
   expect(await page.evaluate(()=>localStorage.getItem('svecha.summit.progress'))).toBeNull();
 });
+test('a stalled automatic delegate retries once on CPU on the same track, stop cancels retry',async({page})=>{
+  test.setTimeout(48000);
+  await page.addInitScript(()=>{
+    const open=navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+    window.captures=0;window.initLog=[];window.closed=0;
+    navigator.mediaDevices.getUserMedia=(...args)=>{window.captures++;return open(...args)};
+    window.Worker=class {
+      postMessage(d){
+        if(d.type==='init'){
+          window.initLog.push(d.delegate);this.cpu=d.delegate==='CPU';
+          queueMicrotask(()=>this.onmessage({data:{type:'ready',delegate:this.cpu?'CPU':'GPU'}}));
+        }else if(d.type==='frame'){
+          d.bitmap.close();
+          if(this.cpu)setTimeout(()=>this.onmessage({data:{type:'result',landmarks:null,inferenceMs:20,timestampMs:d.timestampMs}}),20);
+        }
+      }
+      terminate(){window.closed++}
+    };
+  });
+  await begin(page,'en');
+  const enable=async()=>{
+    await page.click('#camera');await page.selectOption('#body select','auto');await page.click('#body .primary');
+  };
+  await enable();await expect(page.locator('#hz')).toContainText('Hz · CPU',{timeout:16000});
+  expect(await page.evaluate(()=>[window.captures,...window.initLog])).toEqual([1,'AUTO','CPU']);
+  await page.click('#camera');await enable();
+  await expect.poll(()=>page.evaluate(()=>window.initLog.length)).toBe(3);
+  const track=await page.locator('#video').evaluateHandle(v=>v.srcObject.getVideoTracks()[0]);
+  await page.click('#camera');await page.waitForTimeout(6350);
+  expect(await track.evaluate(t=>t.readyState)).toBe('ended');
+  expect(await page.evaluate(()=>[window.captures,window.closed,...window.initLog])).toEqual([2,3,'AUTO','CPU','AUTO']);
+  await expect(page.locator('#sequence')).toHaveText('0 / 3');
+});

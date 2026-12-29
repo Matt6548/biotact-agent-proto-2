@@ -52,7 +52,9 @@ export function camera(video,receive,failed){
         const result=eye.read(d.landmarks,d.timestampMs,performance.now(),light,video.videoWidth/video.videoHeight);
         receive(result);if(alive)handle=requestAnimationFrame(frame);
       };
-      worker.postMessage({type:'init',delegate:'AUTO'});
+      // This legacy screen has no delegate selector. Use the same reliable
+      // cold-start default as Summit on devices with software graphics.
+      worker.postMessage({type:'init',delegate:'CPU'});
     }catch{error()}
   }
   open();return {stop,reset:()=>eye.reset()};

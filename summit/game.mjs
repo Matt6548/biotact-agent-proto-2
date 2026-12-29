@@ -28,7 +28,7 @@ const fire=new Plume(),view=painter($('flame')),sfx=effects();
 let round,cam,tracking='loading',low=false,hand=null,player=1,first=null,feedback=null;
 let showTime=0,waitMark=false,hiddenMove=false,pausedUntil=0,down=null,trail=[],speaking=false;
 let closeAction,studioFrame,settled=false,playing=false,lastRender=-100,lastCamera=0;
-let hover=null,lockStart=0,calm=prefs.reduce,waveOpen=false;
+let backend=null,hover=null,lockStart=0,calm=prefs.reduce,waveOpen=false;
 let current=nextChapter(stats),probe=null,useGPU=false;
 const mobile=matchMedia('(pointer:coarse)');
 const chapter=n=>typeof n==='number', isFree=()=>round.n==='free';
@@ -431,7 +431,7 @@ function airPanel(failed=false){
   node('option','CPU',sel).value='cpu';node('option',t('auto'),sel).value='auto';
   sel.value=useGPU?'auto':'cpu';sel.onchange=()=>{useGPU=sel.value==='auto'};
   function launch(measure){
-    dismiss();tracking='loading';round.pause(now());lastCamera=0;down=null;trail=[];
+    dismiss();backend=null;tracking='loading';round.pause(now());lastCamera=0;down=null;trail=[];
     probe=measure?new Meter():null;
     cam=camera($('video'),sample,()=>{stopCamera();refresh();airPanel(true)},useGPU);
     view.resize(true);refresh();
@@ -444,7 +444,7 @@ function measured(result){
   stopCamera();refresh();open(t('measuring'),'SVECHA   /   10 '+t('sec'));
   metrics([['throughput',result.hz.toFixed(1)+' Hz'],['delay',result.median+' ms'],['visibility',result.coverage+'%']]);
   node('p',t(result.hint));
-  note(t('checkNote'));note('Σ  '+result.rawHz.toFixed(1)+' Hz    ·    P95  '+result.p95+' ms');
+  note(t('checkNote'));note((backend||'CPU')+'    ·    Σ  '+result.rawHz.toFixed(1)+' Hz    ·    P95  '+result.p95+' ms');
   btn(t('keep'),resume,result.hint==='slowDevice');
   btn(t('cam'),()=>airPanel(),result.hint!=='slowDevice');
 }
@@ -459,7 +459,8 @@ function sample(r){
     if(tracking!=='ready'&&play.dataset.focus==='true')focusOnly(false);
   }
   $('meter').value=r.level;
-  set($('hz'),r.fps?Math.floor(r.fps)+' Hz':t('reset'));
+  backend=r.delegate;
+  set($('hz'),r.fps?Math.floor(r.fps)+' Hz · '+r.delegate:r.delegate);
   $('hand').hidden=!r.x;
   if(r.x){
     $('hand').style.left=(r.x*100)+'%';
