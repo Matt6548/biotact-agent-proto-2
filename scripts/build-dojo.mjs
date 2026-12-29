@@ -27,3 +27,9 @@ mkdirSync(temple,{recursive:true});
 for(const f of ['index.html','dojo.css','motion.mjs','record.mjs','words.mjs','play.mjs','camera.mjs','transfer.mjs','mentor.mjs','journey.mjs'])
   copyFileSync(join('temple',f),join(temple,f));
 copyFileSync(join(target,'scene.mjs'),join(temple,'scene.mjs'));
+
+// Summit has separate progress, no invitation handling and no data collector.
+const summit=join(out,'summit');
+mkdirSync(summit,{recursive:true});
+for(const file of ['index.html','pass.webp','mark.svg','game.css','strings.mjs','engine.mjs','fire.mjs','sound.mjs','camera.mjs','meter.mjs','game.mjs'])
+  copyFileSync(join('summit',file),join(summit,file));
