@@ -9,7 +9,7 @@ export default defineConfig({
   projects:[
     {
       name:"studio-chromium",
-      testMatch:/(temple|dojo|studio|air|original-experience|advanced|first-response)\.spec\.js/,
+      testMatch:/(summit|temple|dojo|studio|air|original-experience|advanced|first-response)\.spec\.js/,
       use:{
         ...devices["Desktop Chrome"], permissions:["camera"],
         launchOptions:{...browserLaunch,args:["--use-fake-device-for-media-stream","--use-fake-ui-for-media-stream"]}
