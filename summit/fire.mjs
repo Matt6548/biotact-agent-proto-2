@@ -168,6 +168,37 @@ function dust(c,v,t,wind,type,low){
   }
   c.restore();
 }
+// A ribbon of reflected sky for the echo round. Keep the bright centre clear.
+function sky(c,v,t,quiet){
+  c.save();c.globalCompositeOperation='screen';
+  const w=v.w,h=v.h;
+  for(let i=0;i<2;i++){
+    const y=h*(i?.25:.19),amplitude=h*.055;
+    const grad=c.createLinearGradient(0,h*.07,0,h*.43);
+    const tint=i?'#7a8be6':'#3ecab4';
+    stops(grad,0,tint+'00',.45,tint+'8a',1,tint+'00');
+    c.fillStyle=grad;
+    for(let j=0;j<18;j++){
+      c.globalAlpha=(j+1)/18*.037;
+      const a=j/18;
+      c.beginPath();c.moveTo(0,0);
+      for(let k=0;k<=44;k++){
+        const x=k/44;
+        const pulse=.48*sin(6*x+t*.33+i)+.54*cos(9*x+t*.16+i)+.25*sin(14*x-t*.45);
+        c.lineTo(x*w,y+amplitude*(a*1.5+pulse+(quiet?0:.04*sin(t+x*77))));
+      }
+      c.lineTo(w,0);c.closePath();c.fill();
+    }
+  }
+  c.fillStyle='#ffefcd';
+  for(let i=1;i<39;i++){
+    const x=(i*.618034)%1,y=(i*.723607)%1;
+    c.globalAlpha=.4+.26*sin(t*1.7+i*9.1);
+    c.beginPath();c.arc(w*x,h*(.03+y*.28),.44+.51*((i*7)%5)/4,0,PI*2);c.fill();
+  }
+  c.restore();
+}
+
 export function painter(el){
   const c=el.getContext('2d',{alpha:true});
   let v,ratio;
@@ -187,6 +218,7 @@ export function painter(el){
       if(!v)return;
       const age=f.step(now,wind,quiet), t=quiet?0:now/1000;
       c.setTransform(ratio,0,0,ratio,0,0);c.clearRect(0,0,v.w,v.h);
+      if(weather==='aurora'&&!low)sky(c,v,t,quiet);
       if(!quiet)dust(c,v,t,wind,weather,low);
       c.save();c.translate(v.x,v.y);c.scale(v.scale,v.scale);
       flame(c,f,t,age,quiet);

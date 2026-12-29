@@ -9,7 +9,7 @@ function copy(path){
   const dest=join(out,'public',path);
   mkdirSync(dirname(dest),{recursive:true});copyFileSync(join(root,path),dest);
 }
-for(const f of ['index.html','pass.webp','mark.svg','game.css','engine.mjs','camera.mjs','frames.mjs','mirror.mjs','meter.mjs','sound.mjs','fire.mjs','strings.mjs','game.mjs'])copy('summit/'+f);
+for(const f of ['index.html','pass.webp','mark.svg','game.css','engine.mjs','camera.mjs','frames.mjs','mirror.mjs','meter.mjs','sound.mjs','fire.mjs','strings.mjs','game.mjs','path.mjs','echo.mjs','check.mjs'])copy('summit/'+f);
 for(const f of ['motion.mjs','mentor.mjs','words.mjs'])copy('temple/'+f);
 const scene=readFileSync(join(root,'temple','scene.mjs'),'utf8').split('\n').filter(row=>/^export const (mentor|pose)=/.test(row));
 if(scene.length!==2)throw Error('Missing local assets');

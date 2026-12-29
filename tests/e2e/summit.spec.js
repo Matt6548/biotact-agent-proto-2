@@ -199,3 +199,82 @@ test('a stalled automatic delegate retries once on CPU on the same track, stop c
   expect(await page.evaluate(()=>[window.captures,window.stoppedWorkers,...window.initLog])).toEqual([2,3,'AUTO','CPU','AUTO']);
   await expect(page.locator('#sequence')).toHaveText('0 / 3');
 });
+
+test('echo builds a private task link, plays from memory and shares the result only on request',async({page})=>{
+  test.setTimeout(85000);
+  const requests=[],errors=[];
+  page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>requests.push(r));
+  await page.addInitScript(()=>Object.defineProperty(navigator,'clipboard',{value:{writeText:async t=>{window.chosen=t}}}));
+  await page.setViewportSize({width:360,height:640});
+  await page.goto('/summit/?mode=echo&lang=ru&extra=discard#413');
+  await expect(page.locator('#title')).toHaveText('Эхо огня');
+  await page.click('#editEcho');await expect(page.locator('#previewEcho')).toBeDisabled();
+  for(const index of [3,2,0,2])await page.locator('.echo-tools button').nth(index).click();
+  await page.locator('.editor-slots button').nth(1).click();
+  await page.click('#previewEcho');await page.click('#shareEcho');
+  const link=await page.locator('#echoLink').inputValue();
+  expect(link).toBe('https://svecha-summit-72.vercel.app/summit/?lang=ru&mode=echo#413');
+  expect(await page.evaluate(()=>window.chosen)).toBeUndefined();
+  await page.click('#sendEcho');await expect.poll(()=>page.evaluate(()=>window.chosen)).toBe(link);
+  await page.keyboard.press('Escape');await page.check('#echoMemory');await page.click('#startEcho');
+  await expect(page.locator('#sequence svg')).toHaveCount(0);
+  for(const key of ['ArrowRight','ArrowLeft','Shift+ArrowRight'])await hit(page,key);
+  await expect(page.locator('#title')).toHaveText('Серия повторена');
+  await expect(page.locator('.metric b').first()).toHaveText('100%');
+  await page.click('#shareEcho');await page.keyboard.press('Escape');
+  await expect(page.locator('#title')).toHaveText('Серия повторена');
+  await page.click('#scorecard');const card=await page.locator('textarea').inputValue();
+  expect(card).toContain('413   ·   По памяти');expect(card.split('\n')).toHaveLength(7);
+  expect(await page.evaluate(()=>window.chosen)).toBe(link);
+  await page.keyboard.press('Escape');await page.click('#mirror');await page.click('#repeatMove');
+  await expect(page.locator('#chapter')).toHaveText('Повтор движения');
+  expect(await page.evaluate(()=>localStorage.getItem('svecha.summit.progress'))).toBeNull();
+  expect(requests.filter(r=>r.method()!=='GET'||/\.task|#413|\/api\//.test(r.url())||new URL(r.url()).hostname!=='127.0.0.1')).toEqual([]);
+  expect(errors).toEqual([]);
+});
+test('echo rejects malformed input, supports three languages and respects reduced motion',async({page})=>{
+  test.setTimeout(60000);
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.setViewportSize({width:320,height:568});
+  for(const [lang,name] of [['uz','Olov aks-sadosi'],['en','Flame echo'],['ru','Эхо огня']]){
+    await page.goto('/summit/?lang='+lang+'&mode=echo#123x');
+    await expect(page.locator('#openCode')).toBeVisible();
+    await page.fill('#enterPattern','1244444');await page.click('#openCode');
+    await expect(page.locator('#enterPattern')).toBeVisible();
+    await page.fill('#enterPattern','123441');await page.press('#enterPattern','Enter');
+    await expect(page.locator('#title')).toHaveText(name);
+    await expect(page.locator('.echo-track .current')).toHaveCount(1);
+    await expect(page.locator('.echo-track span')).toHaveCount(6);
+    expect(await page.locator('#panel').evaluate(d=>d.scrollWidth<=d.clientWidth+1)).toBe(true);
+    await page.click('#startEcho');await expect(page.locator('#sequence svg')).toHaveCount(6);
+  }
+});
+test('three free sweeps become a replayable challenge, a curved miss gets no credit',async({page})=>{
+  test.setTimeout(60000);
+  await page.setViewportSize({width:390,height:830});await begin(page,'en');
+  await page.mouse.move(70,303);await page.mouse.down();
+  for(const x of [166,222,240])await page.mouse.move(x,118);
+  await page.mouse.move(337,303);await page.mouse.up();
+  await expect(page.locator('#sequence')).toContainText('0 / 3');
+  await expect(page.locator('#prompt')).toContainText('centre');
+  await page.click('#free');await page.click('#body .primary');
+  for(const key of ['Shift+ArrowLeft','ArrowLeft','ArrowRight'])await hit(page,key);
+  await page.click('#free');await page.click('#myEcho');
+  await expect(page.locator('.echo-scene span')).toHaveText('214');
+  await page.click('#startEcho');await expect(page.locator('#goal')).toHaveText('Gently left');
+  expect(await page.evaluate(()=>localStorage.getItem('svecha.summit.progress'))).toBeNull();
+});
+test('sweep rehearsal does not start without consent and a stop discards its state',async({page})=>{
+  test.setTimeout(60000);
+  await begin(page,'en');await hit(page,'ArrowRight');
+  await expect(page.locator('#play')).toHaveAttribute('data-ready','true');
+  await page.click('#camera');expect(await page.locator('#video').evaluate(v=>v.srcObject)).toBeNull();
+  await page.click('#responseTest');
+  await expect(page.locator('#play')).toHaveAttribute('data-check','true');
+  await expect.poll(()=>page.locator('#video').evaluate(v=>!!v.srcObject)).toBe(true);
+  const track=await page.locator('#video').evaluateHandle(v=>v.srcObject.getVideoTracks()[0]);
+  await page.keyboard.press('ArrowLeft');await page.click('#camera');
+  expect(await track.evaluate(t=>t.readyState)).toBe('ended');
+  await expect(page.locator('#sequence')).toContainText('1 / 3');
+  expect(await page.evaluate(()=>localStorage.getItem('svecha.summit.progress'))).toBeNull();
+});

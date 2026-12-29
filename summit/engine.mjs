@@ -1,3 +1,4 @@
+import {decode,firstPattern} from './echo.mjs';
 import {sweep} from '../temple/motion.mjs';
 
 export const chapters = [
@@ -74,9 +75,10 @@ export function lull(elapsed,index,relaxed=false){
 // Active time advances only when the player can act. No calibration,
 // hidden tab, re-ignition or interrupted tracking time is counted.
 export class Round {
-  constructor(n,day=today(),exercise=null){
+  constructor(n,day=today(),exercise=null,pattern=firstPattern){
     this.n=n;this.day=day;this.draft=0;this.exercise=exercise;
-    this.seq=exercise?Array(3).fill(exercise.code):course(n,day);
+    this.seq=exercise?Array(3).fill(exercise.code):n==='echo'?decode(pattern):course(n,day);
+    if(!this.seq)throw new Error('Invalid echo pattern');
     this.extinctions=0;this.hits=0;this.chain=0;this.best=0;this.tries=0;this.first=null;
     this.active=0;this.start=0;this.since=null;this.done=false;
     this.history=[];this.errors={};this.focus=null;this.inputs=new Set();
@@ -139,7 +141,7 @@ export function restore(json){
 }
 export const nextChapter = stats => stats.marks.includes(0)?stats.marks.indexOf(0):total-1;
 export function score(stats,r){
-  if(!r.done||r.credited||r.n==='duel'||r.n==='free'||r.n==='watch'||r.exercise)return null;
+  if(!r.done||r.credited||r.n==='duel'||r.n==='free'||r.n==='watch'||r.n==='echo'||r.exercise)return null;
   r.credited=true;
   const {tries,hits,source}=r.summary();
   stats.runs++;stats.hits+=hits;stats.tries+=tries;

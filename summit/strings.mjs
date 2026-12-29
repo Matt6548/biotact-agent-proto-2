@@ -1,5 +1,43 @@
 import {translator} from '../temple/words.mjs';
-const copy=`watch|Хранитель огня|Olov posboni|Flame keeper
+const copy=`echo|Эхо огня|Olov aks-sadosi|Flame echo
+echoRule|Посмотри на свечу и повтори серию. Прямая стрелка гасит огонь, волнистая наклоняет пламя.|Shamni kuzat va ketma-ketlikni takrorla. To‘g‘ri o‘q olovni o‘chiradi, to‘lqinli o‘q alangani egadi.|Watch the candle and repeat the sequence. A straight arrow puts the flame out. A wavy one bends it.
+echoReady|Повторить серию|Ketma-ketlikni takrorlash|Repeat the sequence
+echoHidden|По памяти|Yoddan|From memory
+echoShown|С подсказками|Ko‘rsatma bilan|Guided
+echoCustom|Собрать свою серию|O‘z ketma-ketligingni tuz|Build your own
+echoFrom|Из моих взмахов|Harakatlarimdan|Use my sweeps
+echoRuleEdit|Выбери от трёх до шести движений. Нажми на шаг в серии, чтобы убрать его.|Uchtadan oltitagacha harakat tanla. Olib tashlash uchun tanlangan qadamni bos.|Pick three to six moves. Tap a step in your sequence to remove it.
+echoEmpty|Добавь первое движение|Birinchi harakatni qo‘sh|Add your first move
+echoClear|Очистить|Tozalash|Clear
+echoTry|Посмотреть серию|Ketma-ketlikni ko‘rish|Preview sequence
+echoUse|По коду|Kod bilan|Enter code
+echoCode|Код серии|Ketma-ketlik kodi|Sequence code
+echoSend|Ссылка для друга|Do‘st uchun havola|Link for a friend
+echoSendNote|В ссылке только язык и порядок заданий. Счёт, время и данные камеры в неё не входят. Друг откроет серию у себя.|Havolada faqat til va topshiriqlar tartibi bor. Hisob, vaqt va kamera ma’lumotlari kiritilmaydi. Do‘sting o‘z qurilmasida o‘ynaydi.|The link includes only the language and the order of moves. It contains no score, timing or camera data. Your friend plays on their own device.
+echoBad|Нужны 3–6 цифр от 1 до 4. Проверь код или собери свою серию.|1 dan 4 gacha bo‘lgan 3–6 ta raqam kerak. Kodni tekshir yoki o‘z ketma-ketligingni tuz.|Use 3–6 digits from 1 to 4. Check your code or make a new sequence.
+echoDone|Серия повторена|Ketma-ketlik bajarildi|Sequence complete
+echoCopy|Скопировать ссылку|Havolani nusxalash|Copy link
+echoSteps|Шаг|Qadam|Step
+echoRemove|Убрать шаг|Qadamni olib tashlash|Remove step
+echoSaved|Последние удачные взмахи из практики|Mashqdagi so‘nggi to‘g‘ri harakatlar|Last successful practice sweeps
+echoByHand|Сделай три взмаха в свободной практике, чтобы собрать серию из них.|O‘z ketma-ketligingni yaratish uchun erkin mashqda uch marta to‘g‘ri harakat qil.|Make three successful sweeps in free practice to build a sequence from them.
+normalPace|Обычный ритм|Oddiy marom|Standard pace
+response|Проверка взмахов|Harakatlar sinovi|Sweep check
+responseBtn|Проверить взмахи · 30 с|Harakatlarni tekshirish · 30 s|Check sweeps · 30 s
+responseInfo|После настройки держи руку неподвижно 5 секунд. Затем делай по одному движению по стрелке. Всего 10 сигналов. Результат остаётся на экране до закрытия.|Moslangach, qo‘lingni 5 soniya qimirlatma. Keyin har bir o‘q bo‘yicha bir marta harakat qil. Jami 10 ta ishora. Natija oyna yopilguncha ko‘rinadi.|After setup, hold still for 5 seconds. Then make one sweep per arrow. There are ten cues. Results disappear when you close the panel.
+responseStill|Замри на месте|Qimirlamay tur|Hold still
+responseOnce|Один взмах по стрелке|O‘q bo‘yicha bir marta sur|One sweep in the arrow’s direction
+responseRight|Вправо|O‘ngga|Right
+responseLeft|Влево|Chapga|Left
+responseWrong|В другую сторону|Teskari tomonga|Opposite
+responseBlank|Без отклика|Javobsiz|No response
+responseRest|В покое|Tinch holatda|At rest
+responseExtra|Лишние|Qo‘shimcha|Extra
+responseBlind|Сигналы без отслеживания|Kuzatuvsiz ishoralar|Cues without tracking
+responseNote|Считается первый отклик на каждый сигнал. Пустое окно может означать пропуск взмаха или потерю руки. Сравни с тем, что делал. Эти числа не измеряют точность камеры.|Har bir ishoradagi birinchi javob hisoblanadi. Bo‘sh oraliqda harakat bo‘lmagan yoki qo‘l ko‘rinmagan bo‘lishi mumkin. O‘z harakatlaring bilan solishtir. Bu kamera aniqligi o‘lchovi emas.|Only the first response to each cue counts. An empty window may mean no sweep or lost tracking. Compare with what you did. This does not measure camera accuracy.
+responseLost|Не удалось настроить отслеживание за 15 секунд. Проверь свет и покажи плечи, локоть и кисть.|15 soniyada kuzatuv sozlanmadi. Yorug‘likni tekshir, yelka, tirsak va qo‘lingni ko‘rsat.|Tracking was not ready within 15 seconds. Check the light and show your shoulders, elbow and wrist.
+responseAgain|Повторить проверку|Qayta tekshirish|Run again
+watch|Хранитель огня|Olov posboni|Flame keeper
 watchRule|Шесть порывов. Когда метка войдёт в золотую зону, мягко проведи против ветра. Заверши взмах до выхода метки. Можно пропустить порыв и дождаться следующего.|Olti marta shamol esadi. Belgi oltin rangli maydonga kirganda shamolga qarshi sekin sur. Belgi chiqishidan oldin tugat. Keyingi shamolni kutish ham mumkin.|Six gusts. When the marker enters the gold zone, sweep gently against the wind. Finish before it leaves. You can wait for the next gust.
 calm|Медленный ритм|Sekin marom|Slower pace
 timing|Заверши взмах, пока метка в золотой зоне|Belgi oltin rangli maydonda turganda harakatni tugat|Finish while the marker is in the gold zone

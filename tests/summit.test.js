@@ -234,3 +234,117 @@ test('a mistimed bend, a reversed gust and a blown-out wick are different outcom
   r.run(6000);assert.equal(r.attempt(6100,gesture(-1,false),'key').move.result,'softer');
   assert.equal(r.extinctions,1);assert.equal(r.hits,0);
 });
+
+import {moves,patternFrom,validPattern,decode,echoLink} from '../summit/echo.mjs';
+import {Stroke} from '../summit/path.mjs';
+import {ResponseCheck,runMs,cueAt} from '../summit/check.mjs';
+test('echo accepts only the four concrete moves and no extra data',()=>{
+  for(const s of [undefined,null,123,'','1','41','010','155','13522','1234121',' 123','123\n','123#','123&user','1.2','<b>','1'.repeat(5000)]){
+    assert.equal(validPattern(s),false);
+    assert.equal(decode(s),null);
+    assert.throws(()=>echoLink(s,'ru'));
+  }
+  assert.throws(()=>echoLink('123','ru&pilot=1'));
+  assert.deepEqual(decode('1234'),moves);
+  for(const lang of ['ru','uz','en']){
+    const url=new URL(echoLink('4221',lang));
+    assert.equal(url.protocol,'https:');
+    assert.equal(url.hash,'#4221');
+    assert.deepEqual([...url.searchParams],[['lang',lang],['mode','echo']]);
+  }
+});
+test('all 5440 echo patterns can be finished without medals, records or daily credit',()=>{
+  const stats=cleanStats();let count=0;
+  for(let n=3;n<=6;n++)for(let k=0;k<4**n;k++){
+    const code=[...k.toString(4).padStart(n,'0')].map(x=>String(+x+1)).join('');
+    const r=play(new Round('echo',500,null,code));count++;
+    assert.equal(patternFrom(r.history),code);
+    assert.equal(score(stats,r),null);
+    assert.equal(r.summary().accuracy,100);
+  }
+  assert.equal(count,5440);assert.deepEqual(stats,cleanStats());
+});
+test('pattern uses the last six valid responses only, without raw motion',()=>{
+  const r=new Round('free');
+  const add=(i,g)=>{r.run(200*i);r.attempt(200*i+20,g,'touch')};
+  add(1,gesture(1));add(2,gesture(-1));add(3,{g:null,mistake:'wider'});
+  assert.equal(patternFrom(r.history),null);
+  for(const [i,step] of decode('243112').entries())add(i+4,gesture(direction(step),soft(step)));
+  add(10,{g:gesture(-1).g,mistake:'aim'});
+  assert.equal(patternFrom(r.history),'243112');
+});
+test('replay of an echo mistake is independent of the pattern and daily stages',()=>{
+  const r=new Round('echo',5,null,'314');r.run(0);
+  assert.equal(r.attempt(100,gesture(1),'air').move.result,'softer');
+  const drill=play(new Round('echo',5,r.focus,'314'));
+  assert.deepEqual(drill.seq,['softR','softR','softR']);
+  assert.equal(score(cleanStats(),drill),null);
+});
+test('a bowed path must actually meet the flame even when its end points line up',()=>{
+  for(const [w,h] of [[320,568],[393,851],[1366,768],[844,390]]){
+    const v=geometry(w,h),unit=Math.min(w,h);
+    for(const sign of [-1,1])for(const up of [-1,1]){
+      const p=(n,r=0)=>({at:145*n,x:v.x+sign*(n-.5)*unit*.55,y:v.mid+up*r*h});
+      const stroke=new Stroke(p(0),v);
+      stroke.add(p(.36,.20));stroke.add(p(.64,.20));
+      const missed=stroke.finish(p(1));
+      assert.equal(missed.mistake,'aim');
+      assert.equal(blow(missed.g,0,missed.mistake).out,false);
+      const ok=new Stroke(p(0),v);
+      ok.add(p(.36,.06));ok.add(p(.64,.06));
+      assert.ok(ok.finish(p(1)).g.out);
+    }
+  }
+});
+test('slow continuous sweeps, stationary endpoint holds and unsampled movement differ',()=>{
+  const v=geometry(400,760);
+  const p=(x,ms)=>({x:v.x+x,y:v.mid,at:ms});
+  const a=new Stroke(p(-60,0),v);
+  a.add(p(-60,680));a.add(p(0,750));a.add(p(60,820));
+  assert.ok(a.finish(p(60,1680)).g.out);
+  const b=new Stroke(p(-60,0),v);
+  for(let n=1;n<=100;n++)b.add(p(-60+n*1.2,n*10));
+  assert.equal(b.finish(p(60,1010)).g.out,false);
+  assert.equal(new Stroke(p(-60,0),v).finish(p(60,1200)).g.out,false);
+  assert.equal(new Stroke(p(0,0),v).finish(p(0,300)).mistake,'wider');
+});
+test('response check requires timely calibration, stops if no wrist was found',()=>{
+  const m=new ResponseCheck();
+  m.add(400,{hint:'frame',late:1});m.add(520,{hint:'ready',late:181});
+  assert.equal(m.phase(3000),null);
+  assert.equal(m.report(15399),null);assert.deepEqual(m.report(15400),{unavailable:true});
+  assert.equal(cueAt(4999).index,-1);assert.equal(cueAt(5000).sign,1);
+  assert.equal(cueAt(7500).sign,-1);assert.equal(cueAt(runMs),null);
+});
+test('ten cues count first response separately from rest, extras and losses',()=>{
+  const m=new ResponseCheck(),sample=(at,sign=0,late=35)=>m.add(at,{hint:'ready',late,g:sign?{sign}:null,x:42,landmarks:[1]});
+  sample(0);sample(1100,-1);sample(1100,-1);
+  for(let i=0;i<10;i++){
+    const t=5000+2500*i;
+    if(i===0){sample(t+450,1,181);continue}
+    if(i===1){sample(t+450);continue}
+    sample(t+450,i===2?-1:i%2?-1:1);
+    if(i===5)sample(t+750,-1);
+  }
+  assert.equal(m.report(29999),null);
+  const r=m.report(runMs);
+  assert.deepEqual(r,{right:3,left:4,opposite:1,blank:2,blind:1,rest:1,extra:1,coverage:92});
+  sample(runMs,-1);assert.deepEqual(m.report(runMs+300),r);
+  assert.doesNotMatch(JSON.stringify(m),/landmarks|bitmap|user|video|\.jpg|"x"/);
+});
+test('identified arm motion across 10–30 Hz feeds ten alternating cues',()=>{
+  for(const hz of [10,11,20,24,30]){
+    const eye=new AirGuide(),testRun=new ResponseCheck();
+    let cursor=-.35;
+    for(let frame=0;frame<33*hz;frame++){
+      const t=frame*1000/hz,slot=testRun.phase(t+26);
+      if(slot?.sign){
+        const f=Math.min(1,Math.max(0,(2500-slot.left-440)/230));
+        cursor=slot.sign*(.7*f-.35);
+      }
+      const r=eye.read(pose(cursor,.27),t,t+26,140);
+      testRun.add(t+26,{...r,late:26});
+    }
+    assert.deepEqual(testRun.report(33000),{right:5,left:5,opposite:0,blank:0,blind:0,rest:0,extra:0,coverage:100});
+  }
+});
