@@ -1,5 +1,41 @@
 import {translator} from '../temple/words.mjs';
-const copy=`drill|Повтор движения|Harakatni takrorlash|Focused practice
+const copy=`watch|Хранитель огня|Olov posboni|Flame keeper
+watchRule|Шесть порывов. Когда метка войдёт в золотую зону, мягко проведи против ветра. Заверши взмах до выхода метки. Можно пропустить порыв и дождаться следующего.|Olti marta shamol esadi. Belgi oltin rangli maydonga kirganda shamolga qarshi sekin sur. Belgi chiqishidan oldin tugat. Keyingi shamolni kutish ham mumkin.|Six gusts. When the marker enters the gold zone, sweep gently against the wind. Finish before it leaves. You can wait for the next gust.
+calm|Медленный ритм|Sekin marom|Slower pace
+timing|Заверши взмах, пока метка в золотой зоне|Belgi oltin rangli maydonda turganda harakatni tugat|Finish while the marker is in the gold zone
+watchWait|Следи за меткой. Дождись затишья|Belgiga qara. Shamol pasayishini kut|Watch the marker. Wait for the lull
+watchDone|Шесть порывов позади|Olti shamol ortda qoldi|Six gusts weathered
+watchGoal|Сохрани огонь|Olovni saqla|Keep it lit
+watchNote|Попробуй пройти все шесть порывов, ни разу не погасив свечу. Печати и рекорды пути не меняются.|Shamni o‘chirmay oltita shamoldan o‘tishga urin. Yo‘l natijalari o‘zgarmaydi.|Try all six gusts without putting out the flame. Your Journey records stay unchanged.
+extinctions|Погасло раз|O‘chishlar|Flame outs
+watchDrill|Три повтора при постоянном ветре без отсчёта|Vaqt cheklovisiz bir xil shamolda uch marta takrorla|Three untimed repeats with a steady wind
+mirror|Зеркало огня|Olov ko‘zgusi|Flame mirror
+mine|Твой взмах|Sening harakating|Your sweep
+example|Пример мастера|Ustoz namunasi|Coach’s example
+contrast|Другой взмах|Boshqa harakat|Another sweep
+simulation|Повтор показывает, как могло отреагировать пламя при том же ветре. Видео и координат в нём нет.|Namuna bir xil shamolda alanga qanday o‘zgarishini ko‘rsatadi. Unda video yoki koordinatalar yo‘q.|A simulation of the flame under the same wind. No video or coordinates are used.
+rewind|С начала|Boshidan|Replay
+filmPlay|Смотреть|Ko‘rish|Play
+filmPause|Пауза|Pauza|Pause
+seek|Момент повтора|Takrorlash vaqti|Replay position
+older|Предыдущий взмах|Oldingi harakat|Previous sweep
+newer|Следующий взмах|Keyingi harakat|Next sweep
+tryMove|Повторить три раза|Uch marta takrorlash|Practise three times
+return|Назад|Orqaga|Back
+scorecard|Карточка результата|Natija kartasi|Result card
+copyText|Скопировать текст|Matnni nusxalash|Copy text
+copied|Скопировано|Nusxa olindi|Copied
+copyHelp|Текст выделен. Скопируй его вручную.|Matn tanlandi. Uni o‘zing nusxala.|Text selected. Copy it manually.
+yourChoice|Здесь только итог этого раунда. Передавай его, если хочешь. Игра ничего не отправляет.|Bu yerda faqat shu raund natijasi bor. Istasang, uni ulash. O‘yin hech narsa yubormaydi.|Only this round’s summary is shown. Share it if you wish. The game sends nothing.
+minimal|Только свеча|Faqat sham|Candle only
+unhide|Вернуть меню|Menyuga qaytish|Show controls
+float|Двигай мышью рядом с огнём. Зажми кнопку и проведи поперёк, чтобы погасить.|Sichqonchani olov yonida yurgiz. O‘chirish uchun tugmani bosib, yon tomonga sur.|Move the mouse near the flame. Press and sweep across to put it out.
+none|Без движения|Harakatsiz|No sweep
+stillBurns|Наклон|Egilish|Bend
+expCamera|Камера в разработке. На этом устройстве движение может запаздывать.|Kamera rejimi sinovda. Bu qurilmada harakat kechikishi mumkin.|Experimental camera. Motion may lag on this device.
+retryGate|До сигнала оставалось|Belgigacha qolgan vaqt|Time left before cue
+outside|Попробуй противоположный эффект|Teskari ta’sirni sinab ko‘r|Try the opposite effect
+drill|Повтор движения|Harakatni takrorlash|Focused practice
 work|Отработать ошибку|Xatoni tuzatish|Practise the missed move
 three|Повтори движение три раза. Ветер и сигнал останутся прежними. Упражнение не меняет рекорд.|Harakatni uch marta takrorla. Shamol va belgi o‘zgarmaydi. Mashq rekordga ta’sir qilmaydi.|Repeat the move three times with the same wind and cue. Your record stays unchanged.
 drillDone|Движение отработано|Mashq tugadi|Practice complete
@@ -94,8 +130,8 @@ duelNote|Один экран, одинаковые пять движений. И
 ended|Завершить|Tugatish|Finish
 replay|Повторить показ|Qayta ko‘rsatish|Replay demo
 restart|Начать заново|Qayta boshlash|Restart
-erase|Стереть прогресс 7.0|7.0 natijalarini o‘chirish|Erase 7.0 progress
-sure|Стереть результаты 7.0 в этом браузере?|Shu brauzerdan 7.0 natijalari o‘chirilsinmi?|Erase 7.0 results in this browser?
+erase|Стереть прогресс|Natijalarni o‘chirish|Erase progress
+sure|Стереть результаты «Вершины» на этом сайте?|Bu saytdagi «Cho‘qqi» natijalari o‘chirilsinmi?|Erase Summit results on this site?
 days|Дней игры|Kunlar|Days played
 wins|Этапы|Bosqichlar|Stages
 empty|Пройди любой этап, чтобы увидеть первый результат.|Birinchi natija uchun biror bosqichni yakunla.|Finish a stage to see your first result.
