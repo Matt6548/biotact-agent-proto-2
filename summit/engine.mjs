@@ -22,12 +22,13 @@ export function course(n, day) {
     return seq;
   }
   if(n==='free')return ['free'];
+  if(n==='watch')return ['softL','softR','softR','softL','softR','softL'];
   if(n==='duel')return ['out','right','left','bend','out'];
   return [...chapters[n]];
 }
 export const direction = code => ['softR','right'].includes(code)?1:['softL','left'].includes(code)?-1:0;
 export const soft = code => ['bend','softL','softR'].includes(code);
-export const windAt = (n,i) => n===3||n===6||n==='daily' ? [1,1,-1,-1,1,-1][i%6] : 0;
+export const windAt = (n,i) => n==='watch'? -direction(course(n)[i]):n===3||n===6||n==='daily' ? [1,1,-1,-1,1,-1][i%6] : 0;
 export const waitAt = (n,i) => n===4 || (n===6 && i%2) ? [1400,1900,1050,1650,1300,2100][i%6] : 0;
 export const today = (ms=Date.now())=>Math.floor((ms+18e6)/864e5);
 const clamp=(x,a,b)=>Math.max(a,Math.min(x,b));
@@ -61,20 +62,33 @@ export function judge(code,g,reason='',wait=false){
   return g.out?'ok':'faster';
 }
 
+// The challenge clock runs only while a move can actually be made.
+// There is no penalty for watching a whole gust pass.
+export function lull(elapsed,index,relaxed=false){
+  const cycle=[5200,4800,4400][Math.min(2,Math.floor(index/2))]*(relaxed?1.6:1);
+  const fraction=(Math.max(0,elapsed)%cycle)/cycle;
+  const offset=2*Math.abs(fraction-.5);
+  return {fraction,open:offset<=.45,strength:.32+.68*offset,cycle};
+}
+
 // Active time advances only when the player can act. No calibration,
 // hidden tab, re-ignition or interrupted tracking time is counted.
 export class Round {
   constructor(n,day=today(),exercise=null){
-    this.n=n;this.day=day;this.exercise=exercise;
+    this.n=n;this.day=day;this.draft=0;this.exercise=exercise;
     this.seq=exercise?Array(3).fill(exercise.code):course(n,day);
-    this.hits=0;this.chain=0;this.best=0;this.tries=0;this.first=null;
+    this.extinctions=0;this.hits=0;this.chain=0;this.best=0;this.tries=0;this.first=null;
     this.active=0;this.start=0;this.since=null;this.done=false;
     this.history=[];this.errors={};this.focus=null;this.inputs=new Set();
   }
   get index(){return Math.min(this.hits,this.seq.length-1)}
   get target(){return this.seq[this.index]}
-  get wind(){return this.exercise?.wind??windAt(this.n,this.index)}
+  get wind(){return this.n==='free'?this.draft:this.exercise?.wind??windAt(this.n,this.index)}
+  setWind(value){if(this.n==='free'&&[-1,0,1].includes(value))this.draft=value}
   get gate(){return this.exercise?.wait??waitAt(this.n,this.index)}
+  get wave(){return this.n==='watch'&&!this.exercise}
+  phase(at){return lull(this.at(at)-this.start,this.index,this.relaxed)}
+  field(at){return this.wind*(this.wave?this.phase(at).strength:1)}
   get accuracy(){return this.tries?Math.round(100*this.hits/this.tries):0}
   at(now){return this.active+(this.since===null?0:Math.max(0,now-this.since))}
   remaining(now){return Math.max(0,this.gate-(this.at(now)-this.start))}
@@ -83,11 +97,13 @@ export class Round {
   attempt(now,stroke,source){
     if(this.since===null||this.done)return null;
     const {g:raw,mistake=''}=stroke;
-    const g=blow(raw,this.wind,mistake);
-    const result=judge(this.target,g,mistake,this.remaining(now)>0);
+    const wind=this.field(now),g=blow(raw,wind,mistake);
+    let result=judge(this.target,g,mistake,this.remaining(now)>0);
+    if(result==='ok'&&this.wave&&!this.phase(now).open)result='timing';
     const ok=result==='ok';
+    if(g?.out)this.extinctions++;
     this.pause(now);this.tries++;this.inputs.add(source);
-    const move={index:this.index,code:this.target,result,sign:g?.sign??0,out:!!g?.out,power:g?.power||0,ms:Math.round(this.active-this.start),input:source};
+    const move={index:this.index,code:this.target,result,sign:g?.sign??0,out:!!g?.out,power:g?.power||0,wind,wait:this.gate,delay:g?.delay??0,ms:Math.round(this.active-this.start),input:source};
     this.history.push(move);if(this.history.length>24)this.history.shift();
     if(ok){
       this.first??=Math.round(this.active);
@@ -95,7 +111,7 @@ export class Round {
       if(this.n!=='free'&&this.hits===this.seq.length)this.done=true;
       this.start=this.active;
     }else{
-      this.focus??={index:this.index,code:this.target,wind:this.wind,wait:this.gate,result};
+      this.focus??={index:this.index,code:this.target,wind,wait:this.gate,result};
       this.chain=0;this.errors[result]=(this.errors[result]||0)+1;
     }
     return {g,ok,move};
@@ -123,7 +139,7 @@ export function restore(json){
 }
 export const nextChapter = stats => stats.marks.includes(0)?stats.marks.indexOf(0):total-1;
 export function score(stats,r){
-  if(!r.done||r.credited||r.n==='duel'||r.exercise)return null;
+  if(!r.done||r.credited||r.n==='duel'||r.n==='free'||r.n==='watch'||r.exercise)return null;
   r.credited=true;
   const {tries,hits,source}=r.summary();
   stats.runs++;stats.hits+=hits;stats.tries+=tries;

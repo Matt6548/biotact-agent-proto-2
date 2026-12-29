@@ -158,3 +158,51 @@ nav button{font-size:10.5px}#series b{font-size:24px}}
 @media(max-height:500px) and (max-width:740px){#brand{display:none}header{justify-content:flex-end;left:auto}#target{left:4%;width:69%}nav button{min-width:0;flex-basis:auto}}
 @media(max-height:500px) and (max-width:550px){nav button svg{display:none}nav button{padding:5px 6px;font-size:11px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* Focus view leaves an exit and any active camera stop control in reach. */
+#hideUI,#returnUI{position:absolute;right:3.5%;top:47%;width:auto;gap:10px;padding:0 15px;color:var(--gold)}
+#returnUI{top:max(16px,env(safe-area-inset-top));width:44px;padding:0}
+#play[data-focus=true] :is(nav,#target,#cue,#coach,#version,#veil,#hideUI,#breeze,#brand,#pad,#wick,#hand),
+#play[data-focus=true] .tools>:not(#camera),#play[data-focus=true] #camera[aria-pressed=false]{display:none}
+#play[data-focus=true] header{justify-content:flex-start;right:auto;top:max(16px,env(safe-area-inset-top))}
+#play[data-focus=true] #monitor{display:none}
+#play[data-focus=true] #camera span{display:inline}
+#play[data-focus=true] #camera{width:auto;padding:0 14px}
+#wick{position:absolute;left:var(--cx);top:calc(var(--aim) + 12%);transform:translateX(-50%);background:#160f0bc7;width:68px;height:4px;overflow:hidden;border-radius:5px;pointer-events:none}
+#wick i{display:block;width:100%;height:100%;background:var(--gold);transform-origin:left;box-shadow:0 0 7px #ff9843}
+#body .mirror-head{display:grid;grid-template-columns:46px 1fr 46px;align-items:center;margin:4px 0 13px;gap:6px;text-align:center}
+#body .mirror-head button{margin:0;font-size:18px;line-height:1}
+.mirror-head small{display:block;font-size:12px;color:var(--gold);font-variant-numeric:tabular-nums}
+.mirror-head strong{display:block;font-size:15px;font-weight:550}
+.dual{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.mini-scene{position:relative;min-width:0;background:#0a2127 url(pass.webp) center 46%/cover no-repeat;overflow:hidden;border-radius:16px;height:clamp(180px,32dvh,280px)}
+.mini-scene canvas{display:block;width:100%;height:100%}
+.mini-scene span,.mini-scene b{position:absolute;left:0;width:100%;text-align:center;text-shadow:0 1px 5px #000c;font-size:clamp(11px,3.2vw,14px);font-weight:550}
+.mini-scene span{top:0;padding:9px 2px 26px;background:linear-gradient(#001018e8,transparent);color:#fff0d6}
+.mini-scene b{bottom:0;padding:30px 2px 10px;background:linear-gradient(transparent,#001018fa)}
+#scrub{width:100%;accent-color:var(--gold);height:32px;margin:3px 0 0;cursor:pointer;touch-action:pan-y}
+#body .transport button{margin-top:0;font-size:14px;padding:7px 8px}
+#body .hint{font-size:15px;color:#ffe6ba}
+#body textarea{width:100%;font:inherit;line-height:1.7;background:#03151a;border:1px solid var(--line);border-radius:15px;color:#ffedc9;padding:15px;resize:vertical}
+#body #mirror{border-color:#deb97470;color:#ffdfab;gap:12px}
+#body #mirror:before{content:'◈';font-size:19px}
+@media(max-width:810px),(max-height:550px){#hideUI span{display:none}#hideUI{padding:0;width:44px;height:44px}}
+@media(max-height:650px){.mini-scene{height:164px}#body .mirror-head{margin:3px 0 6px}#body .transport button{min-height:40px}}
+#gauge{position:absolute;top:26.5%;left:50%;width:min(44%,325px);transform:translateX(-50%);background:#06151ed9;border-radius:20px;border:1px solid #e1f5f65c;pointer-events:none;height:10px;box-shadow:0 0 9px #01101770}
+#gauge div{position:absolute;inset:0 27.5%;background:#ffc67688;border-left:2px solid var(--gold);border-right:2px solid var(--gold)}
+#gauge i{position:absolute;top:50%;height:14px;width:14px;background:#fff9ea;transform:translate(-50%,-50%) rotate(45deg);border:1px solid #756450;box-shadow:0 0 6px #ffbd72}
+#gauge[data-open=true] div{background:#ffd083;box-shadow:0 0 20px #ffa846bb}
+#gauge[data-open=true] i{background:#102329;border:2px solid #ffebc2}
+[data-wave=true] #wick{display:none}
+@media(max-height:700px){#gauge{top:26.8%}}
+@media(max-height:500px){#gauge{top:21.5%;width:34%}#gauge i{height:10px;width:10px}}
+@media(max-width:365px){#body .transport button{font-size:12px;padding:6px 2px}}
+@media(max-height:500px) and (min-width:741px){
+  #target{width:48%;left:26%}
+  #target h1{max-width:100%}
+}
+@media(max-height:500px){
+  #lang{width:57px;padding:0 2px 0 8px}
+  #brand img{height:29px}
+  #coach .portrait{display:block}
+}

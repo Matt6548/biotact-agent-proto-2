@@ -19,7 +19,7 @@ export class Plume{
     this.trigger={...g,at:now+Math.min(g.delay,42)};
   }
   relight(now){
-    this.out=null;this.born=now;this.q=0;this.v=0;this.sway.fill(0);this.preview=0;
+    this.out=null;this.trigger=null;this.born=now;this.q=0;this.v=0;this.sway.fill(0);this.preview=0;
   }
   step(now,wind=0,quiet=false){
     const dt=min(.09,max(0,(now-this.t)*.001));this.t=now;
@@ -65,9 +65,18 @@ function flame(c,f,t,age,quiet){
   const a=sat(age/.21),s=f.sway[8],lift=(.2+.8*l)*(1-.24*abs(s))*k;
   const tip=(f.sway[16]*86+f.sway[5]*29)*(1-a)+a*f.direction*182;
   const base=s*21+a*f.direction*33;
-  const top=-159*lift+12;
+  const top=-163*lift+12;
   const b=(.15+.85*l)*(1-.15*abs(s))/k;
   const p=l*(.8+.17*k-.15*abs(s));
+  const ripple=quiet?0:sin(t*8.6)*.038+sin(t*16.8)*.029;
+  // Light on the wax lip, the brass rim and the water follows the same
+  // temperature, leaning slightly toward the moving tip.
+  glow(c,-15+tip*.14,64,'ff9826',118,22,(.38+ripple)*p);
+  glow(c,-18+tip*.16,276,'ffaa4c',89,7,(.32+ripple)*p);
+  for(let j=0;j<7;j++){
+    const wave=quiet?0:sin(j*3+t*(1.5+j*.16));
+    glow(c,-16+tip*.17+wave*(j+2),334+13*j+wave,'ffab51',56-4*j,3.5,(.17+.048*wave)*p);
+  }
   glow(c,base,45,'ff9c32',151,103,.49*p);
   glow(c,-12,110,'ff8428',112,179,.26*p);
   glow(c,tip*.32,-56,'ff5b0d',321,326,.28*p);
@@ -93,7 +102,8 @@ function flame(c,f,t,age,quiet){
     const x=(f.sway[i]*88+f.sway[4]*28)*(1-a)*u**1.17
        +a*f.direction*(27+155*u)+3.5*sin(7*t-6*u)*u*(quiet?0:1)-5*(1-u);
     const y=15+u*(top-15);
-    const r=34*b*(1-u)**1.18*Math.pow(1-exp(-u*10),.54)*1.45;
+    const eddy=quiet?0:.042*sin(12*t-7*u)+.022*sin(17*t-13*u);
+    const r=32*b*(1-u)**1.24*Math.pow(1-exp(-u*11),.54)*1.45*(1+eddy);
     points.push([x,y,r]);
   }
   function layer(width,height,fill,opacity){
@@ -117,6 +127,11 @@ function flame(c,f,t,age,quiet){
   c.save();c.beginPath();c.rect(-64,-60,128,74);c.clip();c.translate(-6+a*f.direction*33,-2);c.scale(b,1.07*b);c.globalAlpha=l*.86;
   c.fillStyle=stops(c.createRadialGradient(0,3,1,0,3,24),0,'#170c18ec',.46,'#29172abb',.68,'#4a3e9366',1,'#829aff00');
   c.fillRect(-24,-24,48,48);c.restore();
+  // The blue sheath partly reveals the tip of the wick.
+  c.save();c.globalAlpha=.73*l*(1-a);c.lineCap='round';
+  c.strokeStyle=stops(c.createLinearGradient(-18,9,-1,0),0,'#572716',.5,'#341715',1,'#ff6f2a');
+  c.lineWidth=5.1;c.beginPath();c.moveTo(-18,14);c.quadraticCurveTo(-13,1,-1,0);c.stroke();
+  c.restore();
   glow(c,base,-43,'ffce36',64,71,.43*p);
   glow(c,-1,0,'ff7b21',7,6,.85*l);
 }
@@ -147,7 +162,7 @@ function dust(c,v,t,wind,type,low){
     c.globalAlpha=(.22+.19*sin(i*13+t*1.8))*s;
     c.fillStyle=type==='snow'||type==='rain'?'#e9f6ff':'#ffcb75';
     if(type==='rain'||wind){
-      c.beginPath();c.moveTo(x,y);c.lineTo(x-(wind?26:2)*s,y-(wind?2:18)*s);
+      c.beginPath();c.moveTo(x,y);c.lineTo(x-(wind?Math.sign(wind)*16:2)*s,y-(type==='rain'?18:2)*s);
       c.strokeStyle=c.fillStyle;c.lineWidth=.8;c.stroke();
     }else{c.beginPath();c.arc(x,y,s*(type==='snow'?2.45:1.65),0,PI*2);c.fill()}
   }

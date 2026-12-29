@@ -34,6 +34,7 @@ on:
       - astra/v61-account-security-20261228
       - astra/v62-dojo-pilot-20261228
       - astra/v63-master-pilot-20261228
+      - astra/v70-summit-20261229
 
 permissions:
   contents: read

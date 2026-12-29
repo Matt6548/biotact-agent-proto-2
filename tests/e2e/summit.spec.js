@@ -110,3 +110,59 @@ test('device check closes the camera and does not change a live score',async({pa
   await hit(page,'ArrowLeft',140);await expect(page.locator('#sequence')).toHaveText('2 / 3');
   expect(await page.evaluate(()=>localStorage.getItem('svecha.summit.progress'))).toBeNull();
 });
+
+test('direct unscored practice, hide UI and restore, opposite response and no camera',async({page})=>{
+  await page.setViewportSize({width:360,height:640});
+  const requests=[];page.on('request',r=>requests.push(r));
+  await page.goto('/summit/?lang=uz&mode=free');await expect(page.locator('#goal')).toHaveText('Erkin mashq');
+  await page.click('#hideUI');await expect(page.locator('nav')).toBeHidden();
+  await page.keyboard.press('Escape');await expect(page.locator('nav')).toBeVisible();
+  await page.click('#free');await page.locator('#body select').last().selectOption('-1');await page.click('#body .primary');
+  await expect(page.locator('#breeze')).toContainText('←');await hit(page,'ArrowRight');
+  await page.click('#free');await page.click('#mirror');await expect(page.locator('.mini-scene canvas')).toHaveCount(2);
+  await expect(page.locator('.mini-scene b').first()).toContainText('Olov o‘chdi');
+  await expect(page.locator('.mini-scene b').last()).toContainText('Egilish');
+  await page.click('#body .primary');await expect(page.locator('#panel')).not.toBeVisible();
+  expect(await page.evaluate(()=>localStorage.getItem('svecha.summit.progress'))).toBeNull();
+  expect(requests.filter(r=>r.method()!=='GET'||r.url().includes('.task'))).toEqual([]);
+});
+
+test('replay, rewind, choose a sweep and copy a preview without double scoring',async({page})=>{
+  test.setTimeout(45000);
+  await page.addInitScript(()=>Object.defineProperty(navigator,'clipboard',{value:{writeText:async v=>{window.copied=v}}}));
+  await page.setViewportSize({width:320,height:568});await begin(page,'ru');
+  await stage(page,1);
+  for(const key of ['ArrowRight','Shift+ArrowLeft','Shift+ArrowRight','Shift+ArrowLeft'])await hit(page,key);
+  await page.click('#mirror');await expect(page.locator('.mini-scene b').first()).toContainText('Огонь погас');
+  const seek=page.locator('#scrub');
+  await seek.focus();await page.keyboard.press('Home');await expect(seek).toHaveValue('0');
+  await page.locator('.transport button').first().click();
+  await expect.poll(()=>seek.inputValue()).not.toBe('0');
+  await page.locator('.mirror-head button').last().click();await expect(page.locator('.mirror-head small')).toContainText('2 / 4');
+  await page.keyboard.press('Escape');await page.click('#scorecard');
+  const result=await page.locator('textarea').inputValue();
+  expect(result).toContain('75%');expect(result).not.toMatch(/https|@|landmark|device|userId/);
+  expect(await page.evaluate(()=>window.copied)).toBeUndefined();
+  await page.click('#copyText');await expect.poll(()=>page.evaluate(()=>window.copied)).toBe(result);
+  await page.keyboard.press('Escape');await page.click('#mirror');await page.click('#repeatMove');
+  await expect(page.locator('#chapter')).toHaveText('Повтор движения');
+  expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('svecha.summit.progress')).runs)).toBe(1);
+});
+
+test('six gusts in the rain, no journey score, keyboard-only replay',async({page})=>{
+  test.setTimeout(80000);
+  await page.goto('/summit/?lang=en&mode=watch');
+  await expect(page.locator('#title')).toHaveText('Flame keeper');
+  await page.click('#body .primary');
+  await expect(page.locator('#play')).toHaveAttribute('data-weather','rain');
+  for(const sign of ['Left','Right','Right','Left','Right','Left']){
+    await expect(page.locator('#play')).toHaveAttribute('data-ready','true');
+    await expect(page.locator('#gauge')).toHaveAttribute('data-open','true',{timeout:11500});
+    await hit(page,'Shift+Arrow'+sign);
+  }
+  await expect(page.locator('#title')).toHaveText('Six gusts weathered');
+  await expect(page.locator('.metric b').first()).toHaveText('100%');
+  await expect(page.locator('.metric b').nth(1)).toHaveText('0');
+  await page.click('#mirror');await page.click('#repeatMove');await expect(page.locator('#gauge')).toBeHidden();
+  expect(await page.evaluate(()=>localStorage.getItem('svecha.summit.progress'))).toBeNull();
+});

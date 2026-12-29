@@ -146,3 +146,91 @@ test('the 20 Hz boundary requires visible tracking as well as timeliness',()=>{
     assert.equal(a.hz,TARGET_HZ);assert.equal(a.hint,ready>=130?'steady':'frameAdvice');
   }
 });
+
+import {FrameGate} from '../summit/frames.mjs';
+import {breeze,comparison,impact,still} from '../summit/mirror.mjs';
+import {lull} from '../summit/engine.mjs';
+test('no second bitmap or replay of discarded notifications',()=>{
+  const q=new FrameGate();
+  q.see(0,10);assert.equal(q.take(10).id,0);
+  q.see(1,40);q.see(2,70);assert.equal(q.take(70),null);
+  q.release(60);assert.deepEqual(q.take(78),{id:2,at:70});
+  q.release();q.see(2,110);assert.equal(q.take(110),null);
+  q.see(3,130);assert.equal(q.take(143),null);
+  q.see(4,150);assert.equal(q.take(150).id,4);
+  q.see(5,211);q.release(62);assert.equal(q.take(211),null);
+  q.see(6,240);q.reset();assert.equal(q.take(240),null);
+});
+test('slow and fast devices cannot count more notifications than supplied',()=>{
+  for(const speed of [26,38,45,62,87,130]){
+    const q=new FrameGate(),ids=[];
+    let next=null,sent=0;
+    for(let ms=0;ms<10000;ms++){
+      const arrival=ms%33===0,done=ms===next;
+      if(arrival)q.see(++sent,ms);
+      if(done){q.release(speed);next=null}
+      if(done||arrival){
+        const used=q.take(ms);
+        if(used){assert.equal(next,null);ids.push(used.id);next=ms+speed}
+      }
+    }
+    assert.deepEqual(ids,[...new Set(ids)].sort((a,b)=>a-b));
+    assert.ok(ids.length>0&&ids.length<=sent);
+    if(speed===38)assert.ok(ids.length>152);
+  }
+});
+test('free wind affects the very same physical swipe, and has no scoring side effects',()=>{
+  for(const sign of [1,-1]){
+    const r=new Round('free');r.setWind(sign);r.setWind(99);r.run(0);
+    const g=sweep(.21,0,265,.425);
+    const m=r.attempt(400,{g},'touch').move;
+    assert.equal(m.out,sign===1);assert.equal(m.wind,sign);
+    assert.equal(comparison(m).guide.out,!m.out);assert.equal(score(cleanStats(),r),null);
+  }
+});
+test('reconstruction is deterministic in both directions and does not expose positions',()=>{
+  const r=new Round(1);r.run(0);
+  const before=r.attempt(200,gesture(1),'air').move,model=comparison(before);
+  assert.equal(before.result,'softer');
+  const a=still(model.input,0,impact+240);
+  assert.equal(a.light,0);assert.equal(still(model.guide,0,impact+240).light,1);
+  assert.equal(still(model.input,0,100).light,1);assert.deepEqual(still(model.input,0,impact+240),a);
+  assert.deepEqual(Object.keys(model.input).sort(),['delay','out','power','sign']);
+  r.run(1500);const miss=r.attempt(1700,{g:null,mistake:'flat'},'touch');
+  assert.equal(comparison(miss.move).input,null);
+  assert.equal(still(null,0,1200).light,1);
+});
+test('hover preview only near the wick, no jump on reentry',()=>{
+  const v=geometry(400,700),p={at:110,x:v.x,y:v.mid},a={...p,x:v.x-30,at:95};
+  assert.ok(breeze(a,p,v)>0);assert.equal(breeze(null,p,v),0);
+  assert.equal(breeze(a,{...p,at:550},v),0);
+  assert.equal(breeze(a,{...p,y:660},v),0);
+});
+test('Flame keeper responds to the active-time lull at either speed, no journey medals',()=>{
+  for(const relaxed of [true,false]){
+    let ms=0;
+    const r=new Round('watch');r.relaxed=relaxed;
+    for(const [i,c] of r.seq.entries()){
+      r.run(ms);const {cycle}=r.phase(ms);
+      assert.equal(cycle,[5200,4800,4400][Math.floor(i/2)]*(relaxed?1.6:1));
+      assert.ok(!r.phase(ms).open);
+      assert.equal(r.field(ms),-direction(c));
+      ms+=cycle*1.5;r.pause(ms);ms+=5000;
+      assert.ok(r.phase(ms).open);r.run(ms);
+      const hit=r.attempt(ms,gesture(direction(c),true),'key');
+      assert.equal(hit.ok,true);assert.equal(hit.g.out,false);
+      assert.ok(Math.abs(hit.move.wind)<.34);
+      assert.equal(comparison(hit.move).guide.out,false);
+      ms+=500;
+    }
+    assert.ok(r.done);assert.equal(r.tries,6);assert.equal(score(cleanStats(),r),null);
+    assert.equal(lull(0,0).open,false);
+  }
+});
+test('a mistimed bend, a reversed gust and a blown-out wick are different outcomes',()=>{
+  const r=new Round('watch');r.run(0);
+  assert.equal(r.attempt(50,gesture(-1,true),'key').move.result,'timing');
+  r.run(2000);assert.equal(r.attempt(4550,gesture(1,true),'key').move.result,'reverse');
+  r.run(6000);assert.equal(r.attempt(6100,gesture(-1,false),'key').move.result,'softer');
+  assert.equal(r.extinctions,1);assert.equal(r.hits,0);
+});
