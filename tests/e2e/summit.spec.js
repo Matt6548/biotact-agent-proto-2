@@ -170,7 +170,7 @@ test('a stalled automatic delegate retries once on CPU on the same track, stop c
   test.setTimeout(48000);
   await page.addInitScript(()=>{
     const open=navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
-    window.captures=0;window.initLog=[];window.closed=0;
+    window.captures=0;window.initLog=[];window.stoppedWorkers=0;
     navigator.mediaDevices.getUserMedia=(...args)=>{window.captures++;return open(...args)};
     window.Worker=class {
       postMessage(d){
@@ -182,7 +182,7 @@ test('a stalled automatic delegate retries once on CPU on the same track, stop c
           if(this.cpu)setTimeout(()=>this.onmessage({data:{type:'result',landmarks:null,inferenceMs:20,timestampMs:d.timestampMs}}),20);
         }
       }
-      terminate(){window.closed++}
+      terminate(){window.stoppedWorkers++}
     };
   });
   await begin(page,'en');
@@ -196,6 +196,6 @@ test('a stalled automatic delegate retries once on CPU on the same track, stop c
   const track=await page.locator('#video').evaluateHandle(v=>v.srcObject.getVideoTracks()[0]);
   await page.click('#camera');await page.waitForTimeout(6350);
   expect(await track.evaluate(t=>t.readyState)).toBe('ended');
-  expect(await page.evaluate(()=>[window.captures,window.closed,...window.initLog])).toEqual([2,3,'AUTO','CPU','AUTO']);
+  expect(await page.evaluate(()=>[window.captures,window.stoppedWorkers,...window.initLog])).toEqual([2,3,'AUTO','CPU','AUTO']);
   await expect(page.locator('#sequence')).toHaveText('0 / 3');
 });
